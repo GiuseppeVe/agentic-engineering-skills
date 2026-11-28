@@ -5,14 +5,15 @@ import { relative, resolve, sep } from 'node:path';
 const defaultWrites = /\b(?:\w*Transaction|transaction|(?:start|commit|abort|end)Session|(?:find(?:One|ById)And(?:Update|Delete|Replace|Remove)|update|insert|delete|replace|bulkWrite|upsert|create|save|remove|drop|migrat|reap)\w*|(?:unique|createIndex|dropIndex)|\w*(?:[Ee]xpir|[Dd]eadline|[Tt][Tt][Ll]|[Rr]etry|[Bb]ackoff|[Tt]imestamp)\w*|Date|setTimeout|now|INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER|DROP)\b/;
 const escapeRegex = (value) => value.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
 
-function git(args, allowed = [0]) {
+function git(args, allowed = [0], options = {}) {
   const result = spawnSync('git', ['--literal-pathspecs', ...args], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    ...options,
   });
   if (result.error) throw result.error;
   if (!allowed.includes(result.status)) {
-    throw new Error(result.stderr.trim() || 'git command failed');
+    throw new Error(result.stderr.toString().trim() || 'git command failed');
   }
   return result.stdout;
 }
@@ -90,13 +91,35 @@ function codeLines(contents, path) {
   });
 }
 
-function changedLines(base, head, path) {
-  const patch = git(['diff', '--no-renames', '--no-ext-diff', '--no-textconv', '--no-color', '--output-indicator-new=+', '--output-indicator-old=-', '-U0', base, head, '--', path]);
-  const contents = {};
+function diffRange(base, head, paths) {
+  const output = git(['diff', '--raw', '--patch', '-z', '--no-abbrev', '--no-renames',
+    '--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short',
+    '--output-indicator-new=+', '--output-indicator-old=-', '-U0', base, head, '--', ...paths]);
+  if (!output) return new Map();
+  // With -z, metadata and paths are NUL-separated and another NUL ends the
+  // raw part. With rename detection disabled, each record has exactly one path.
+  const separator = output.indexOf('\0\0');
+  const entries = output.slice(0, separator).split('\0');
+  const patches = output.slice(separator + 2).split(/^diff --git /m).slice(1);
+  if (separator < 0 || entries.length !== patches.length * 2) {
+    throw new Error('Unexpected git raw patch shape');
+  }
+  return new Map(patches.map((patch, index) => {
+    const [oldMode, newMode, oldOid, newOid] = entries[index * 2].split(' ');
+    const path = entries[index * 2 + 1];
+    return [path, {
+      patch,
+      before: oldMode === ':160000' ? undefined : oldOid,
+      after: newMode === '160000' ? undefined : newOid,
+    }];
+  }));
+}
+
+function changedLines(change, criteria) {
   const lines = [];
   let before;
   let after;
-  for (const patchLine of patch.split('\n')) {
+  for (const patchLine of change.patch.split('\n')) {
     const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(patchLine);
     if (hunk) {
       before = Number(hunk[1]);
@@ -107,13 +130,34 @@ function changedLines(base, head, path) {
     if (before === undefined || (sign !== '-' && sign !== '+')) continue;
     const side = sign === '-' ? 'before' : 'after';
     const line = sign === '-' ? before++ : after++;
-    contents[side] ??= codeLines(git(['show', (sign === '-' ? base : head) + ':' + path]), path);
-    lines.push({ location: path + ':' + line, side, code: contents[side][line - 1] });
+    const oid = change[side];
+    if (oid && criteria.some((pattern) => pattern.test(patchLine.slice(1)))) {
+      lines.push({ line, side, oid });
+    }
   }
   return lines;
 }
 
-function classify(domain, current, baseline, previous, touched, readChanges) {
+function readBlobs(objectIds) {
+  if (!objectIds.length) return new Map();
+  const output = git(['cat-file', '--batch'], [0], {
+    encoding: null,
+    input: objectIds.join('\n') + '\n',
+  });
+  let offset = 0;
+  return new Map(objectIds.map((oid) => {
+    const headerEnd = output.indexOf(10, offset);
+    const [actual, kind, size] = output.toString('ascii', offset, headerEnd).split(' ');
+    if (headerEnd < 0 || actual !== oid || kind !== 'blob' || !/^\d+$/.test(size)) {
+      throw new Error('Could not read git blob ' + oid);
+    }
+    const start = headerEnd + 1;
+    offset = start + Number(size) + 1;
+    return [oid, output.toString('utf8', start, offset - 1)];
+  }));
+}
+
+function prepareDomain(domain, current, baseline, previous, touched) {
   const membership = new Set([...current, ...baseline, ...previous]);
   const added = current.filter((path) => !baseline.includes(path));
   const removed = baseline.filter((path) => !current.includes(path));
@@ -121,13 +165,59 @@ function classify(domain, current, baseline, previous, touched, readChanges) {
     domain.paths.some((seed) => file === seed || file.startsWith(seed.replace(/\/$/, '') + '/')));
   const criteria = [...domain.patterns, ...domain.fields.map((field) =>
     new RegExp('(?<![\\p{L}\\p{N}_])' + escapeRegex(field) + '(?![\\p{L}\\p{N}_])', 'u'))];
-  const triggers = files.flatMap(readChanges)
+  return { id: domain.id, files, criteria, mentions: { added, removed } };
+}
+
+function* pathGroups(paths) {
+  // Keep the Windows argv length below the CreateProcess limit.
+  let group = [];
+  let size = 0;
+  for (const path of paths) {
+    const length = path.length + 3;
+    if (size + length > 16000 && group.length) {
+      yield group;
+      group = [];
+      size = 0;
+    }
+    group.push(path);
+    size += length;
+  }
+  if (group.length) yield group;
+}
+
+function readCandidates(base, head, domains) {
+  const criteriaByPath = new Map();
+  for (const domain of domains) {
+    for (const path of domain.files) {
+      criteriaByPath.set(path, [...criteriaByPath.get(path) ?? [], ...domain.criteria]);
+    }
+  }
+  const candidates = [];
+  for (const paths of pathGroups(criteriaByPath.keys())) {
+    for (const [path, range] of diffRange(base, head, paths)) {
+      candidates.push([path, changedLines(range, criteriaByPath.get(path))]);
+    }
+  }
+  const objects = new Set(candidates.flatMap(([, lines]) => lines.map(({ oid }) => oid)));
+  const blobs = readBlobs([...objects]);
+  return new Map(candidates.map(([path, lines]) => {
+    const code = new Map();
+    return [path, lines.map(({ line, side, oid }) => {
+      if (!code.has(oid)) code.set(oid, codeLines(blobs.get(oid), path));
+      return { location: path + ':' + line, side, code: code.get(oid)[line - 1] };
+    })];
+  }));
+}
+
+function classify({ id, files, criteria, mentions }, candidates) {
+  const triggers = files.flatMap((path) => candidates.get(path) ?? [])
     .filter((change) => change.code.trim() && criteria.some((pattern) => pattern.test(change.code)))
     .map(({ location, side }) => ({ location, side }));
-  const mentions = { added, removed };
-  if (triggers.length) return { outcome: 'agent', triggers, mentions };
-  const reason = files.length || added.length || removed.length ? 'no-write-lines' : 'no-domain-files';
-  return { outcome: 'skip', reason, mentions };
+  if (triggers.length) return { domain: id, outcome: 'agent', triggers, mentions };
+  const reason = files.length || mentions.added.length || mentions.removed.length
+    ? 'no-write-lines'
+    : 'no-domain-files';
+  return { domain: id, outcome: 'skip', reason, mentions };
 }
 
 function main([file, range, ...flags]) {
@@ -161,20 +251,14 @@ function main([file, range, ...flags]) {
   }
 
   const touched = fileList(git(['diff', '--no-renames', '--name-only', '-z', base, head, '--']));
-  const cache = new Map();
-  const readChanges = (path) => {
-    if (!cache.has(path)) cache.set(path, changedLines(base, head, path));
-    return cache.get(path);
-  };
   const historical = flags.includes('--historical');
-  const results = domains.map((domain) => {
+  const prepared = domains.map((domain) => {
     const previous = scan(base, domain.fields, inventoryPath);
-    return {
-      domain: domain.id,
-      ...classify(domain, scan(head, domain.fields, inventoryPath), historical ? previous : domain.mentions,
-        previous, touched, readChanges),
-    };
+    return prepareDomain(domain, scan(head, domain.fields, inventoryPath),
+      historical ? previous : domain.mentions, previous, touched);
   });
+  const candidates = readCandidates(base, head, prepared);
+  const results = prepared.map((domain) => classify(domain, candidates));
   if (flags.includes('--json')) {
     console.log(JSON.stringify(results, null, 2));
     return;
