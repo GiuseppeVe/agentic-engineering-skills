@@ -3,6 +3,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 
 const defaultWrites = /\b(?:\w*Transaction|transaction|(?:start|commit|abort|end)Session|(?:find(?:One|ById)And(?:Update|Delete|Replace|Remove)|update|insert|delete|replace|bulkWrite|upsert|create|save|remove|drop|migrat|reap)\w*|(?:unique|createIndex|dropIndex)|\w*(?:[Ee]xpir|[Dd]eadline|[Tt][Tt][Ll]|[Rr]etry|[Bb]ackoff|[Tt]imestamp)\w*|Date|setTimeout|now|INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER|DROP)\b/;
+const mongoMutationOrPredicate = /\$(?:addToSet|all|and|bit|currentDate|elemMatch|eq|exists|expr|gt|gte|in|inc|lt|lte|max|min|mul|ne|nin|nor|not|or|pop|pull|pullAll|push|regex|rename|set|setOnInsert|size|type|unset)\b/;
+const filterOrIndex = /\b(?:\w*Filter|(?:ensure|sync)\w*[Ii]ndex(?:es)?)\s*\(/;
 const escapeRegex = (value) => value.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
 
 function git(args, allowed = [0], options = {}) {
@@ -45,7 +47,7 @@ function validateDomain(domain, ids) {
     path.includes('\\') || path.startsWith('/') || /(^|\/)\.\.?($|\/)/.test(path))) {
     throw new Error('Paths must be relative to the repository root: ' + domain.id);
   }
-  return { paths, fields, mentions, patterns: [defaultWrites, ...patterns.map((pattern) => new RegExp(pattern))] };
+  return { paths, fields, mentions, patterns: [defaultWrites, mongoMutationOrPredicate, filterOrIndex, ...patterns.map((pattern) => new RegExp(pattern))] };
 }
 
 function fileList(output) {
