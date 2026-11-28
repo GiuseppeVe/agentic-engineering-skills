@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 
-const defaultWrites = /\b(?:\w*Transaction|transaction|(?:start|commit|abort|end)Session|(?:findOneAnd|update|insert|delete|replace|bulkWrite|upsert|create|save|remove|drop|migrat|reap)\w*|(?:unique|createIndex|dropIndex)|\w*(?:[Ee]xpir|[Dd]eadline|[Tt][Tt][Ll]|[Rr]etry|[Bb]ackoff|[Tt]imestamp)\w*|Date|setTimeout|now|INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER|DROP)\b/;
+const defaultWrites = /\b(?:\w*Transaction|transaction|(?:start|commit|abort|end)Session|(?:find(?:One|ById)And(?:Update|Delete|Replace|Remove)|update|insert|delete|replace|bulkWrite|upsert|create|save|remove|drop|migrat|reap)\w*|(?:unique|createIndex|dropIndex)|\w*(?:[Ee]xpir|[Dd]eadline|[Tt][Tt][Ll]|[Rr]etry|[Bb]ackoff|[Tt]imestamp)\w*|Date|setTimeout|now|INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER|DROP)\b/;
 const escapeRegex = (value) => value.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
 
 function git(args, allowed = [0]) {

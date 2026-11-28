@@ -57,7 +57,7 @@ test('formal filter classifies changed lines and records tracked field mentions'
 
   rmSync(join(cwd, 'src/removed.js'));
   write('src/add with spaces.js', 'const key = "receiptId";\n');
-  write('src/seed.js', '/*\n * update new\n update internal again\n */\nconst key = "receiptId";\n// update\npublishOnce();\nstore.update({});\n');
+  write('src/seed.js', '/*\n * update new\n update internal again\n */\nconst key = "receiptId";\n// update\npublishOnce();\nstore.update({});\nstore.findByIdAndUpdate(key, {});\nstore.findByIdAndDelete(key);\n');
   const head = commit('writes');
   const [launch] = json(comments, head);
   assert.deepEqual(launch, {
@@ -68,6 +68,8 @@ test('formal filter classifies changed lines and records tracked field mentions'
       { location: 'src/removed.js:1', side: 'before' },
       { location: 'src/seed.js:7', side: 'after' },
       { location: 'src/seed.js:8', side: 'after' },
+      { location: 'src/seed.js:9', side: 'after' },
+      { location: 'src/seed.js:10', side: 'after' },
     ],
     mentions: { added: ['src/add with spaces.js'], removed: ['src/removed.js'] },
   });
