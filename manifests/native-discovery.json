@@ -117,8 +117,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:d507f9966bfb5948a0c11b44d769fa6442bfa49a562e4badefd33e3e1f53b86a",
-        "fullTreeHash": "sha256:880e951feae95ca435b1bd7e43ecc2b5b369ea7aed5c0d8e1a0b6b80a1f787a0",
+        "treeHash": "sha256:4ad235d26bc0d6129d718f49814c25a42d7edacf89fbf2b9b4eabc43d92db471",
+        "fullTreeHash": "sha256:5d2453e66265c0ecee4c217a92560d8bd6f35fa8fc9e5800a87e68cf23a8fba7",
         "fileCount": 512
       },
       "commands": [
@@ -216,8 +216,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:04f6db68672f47bc5cbfcb96d8d78d7e32c00e21f3d3ebf71aff5a1dbfe22f5c",
-        "fullTreeHash": "sha256:880e951feae95ca435b1bd7e43ecc2b5b369ea7aed5c0d8e1a0b6b80a1f787a0",
+        "treeHash": "sha256:dc353aeeb647170b4a79c09cb95724bdcc4cd18de5676c7768bd704b48845c43",
+        "fullTreeHash": "sha256:5d2453e66265c0ecee4c217a92560d8bd6f35fa8fc9e5800a87e68cf23a8fba7",
         "fileCount": 512
       },
       "installedAgents": [
