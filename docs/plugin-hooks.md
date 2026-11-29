@@ -18,6 +18,12 @@ Without a `gates:lint` or `gates:pr` script it prints nothing and writes nothing
 
 Limits: only pull requests opened or marked ready through the `gh` command line in a shell tool are seen. A pull request opened in the browser, through an API call or through an MCP tool does not trigger the launch. Each matching command launches once; the hook keeps no state between calls.
 
+## Conditional simplify notice
+
+The shell `PostToolUse` group also runs [`simplify-review.mjs`](../plugins/agentic-engineering-skills/hooks/simplify-review.mjs) after a draft is opened through `gh`. It reads the PR base and head from GitHub, requires the local checkout to match the PR head, then counts the merge-base diff with `git diff --numstat`. When the diff has at least two product files and at least 150 additions plus deletions, it sends a single context message for the agent to run `simplify` after fast checks and before independent review. All other cases produce no context from this hook, including a missing Git object or unavailable PR metadata.
+
+Product files are recognized source extensions outside hidden, documentation, test, example, tooling-script, vendor and build paths. Test, spec and config filenames are excluded. Renames count once, and binary entries contribute zero lines. The 150-line threshold uses the whole PR diff.
+
 ## Fast static check on edited JS/TS files
 
 The plugin registers a second `PostToolUse` hook matched on edit tools (`Edit|Write|MultiEdit|apply_patch`). When a tool call modifies one or more JS/TS files, [`edit-lint.mjs`](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs) checks whether an ancestor up to the Git root contains `.oxlintrc.json` and a local `node_modules/oxlint/bin/oxlint`.
