@@ -80,6 +80,25 @@ against the mandate it was requested under (base and expected outcome). A late
 report stays attributed to its original mandate even after a later decision. A
 later decision keeps precedence inside its own scope only.
 
+End each delivery report, including standalone runs, with the following block.
+Use the stable plan identifier from the mandate or the repository-relative plan
+path, plus a durable run reference (thread ID or permalink). Keep the plan
+identifier across retries. Record one to three observed incidents for this
+delivery, or the single literal line `nessun attrito` when none occurred.
+
+```markdown
+Plan ID: <stable plan identifier>
+Run: <run reference>
+## Attriti
+Gate verification | Reconstructed the gate command manually | 3 attempts
+```
+
+Each incident gives the step, what happened, and the observable cost. Copy the
+block to the plan PR description, preserving unrelated content and earlier
+deliveries. Updating the same delivery must not duplicate its block. If delivery
+precedes a PR, save the report at the workspace's delivery location and return
+its path to the commissioner. Carry its block forward when the PR exists.
+
 ## Correlation rules
 
 - **Order of operations.** Informational update, then its receipt

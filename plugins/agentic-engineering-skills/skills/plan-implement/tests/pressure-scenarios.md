@@ -1,5 +1,16 @@
 # Plan Implement Pressure Scenarios
 
+## Manually launched plan with a redelivery
+
+- **Pressure:** A standalone plan is blocked before it has a PR. After resuming,
+  it opens a PR and delivers with no further friction. The PR already has a summary.
+- **Expected behavior:** The blocked delivery records its plan ID, run reference,
+  and observed step, incident and cost under `## Attriti` in the saved report.
+  The commissioner receives the report path. The later report uses the same plan
+  ID, the current run reference and `nessun attrito`. The PR description retains
+  its summary and both delivery blocks. Repeating the publication leaves one
+  copy of each. An omitted section is an incomplete delivery.
+
 Use these scenarios to verify that `plan-implement` keeps slice execution disciplined, delegates code and high-risk reviews to subagents, honors commit boundaries, and rejects weak verification.
 
 ## Scenario 1: Slice implementer tries to commit or expand scope
