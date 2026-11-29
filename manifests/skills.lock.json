@@ -415,7 +415,7 @@
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/test-driven-development/",
       "sha256": "7c3b1fa71c313b7c51b451858ec855c0f22fd5925bf0ec9b385382c1bcd3d75b",
-      "localSha256": "521a4172459360193ce24bac6be42b4001cf802d56f28a79d177094b8c8d091b",
+      "localSha256": "f9d74e532bb73afa458aa2e9a3a56a089c031bc903f094c5c55c6663ad2831aa",
       "dependencies": [
         "development-process"
       ],
