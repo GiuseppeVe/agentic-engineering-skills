@@ -137,8 +137,8 @@
     {
       "name": "development-process",
       "sourceType": "original",
-      "localSha256": "f358a971345c407abfd7a89f0221d90633c82f4e9e6853e81139b4e7257f1e81",
-      "releaseCommit": "063b0eaf93db35dcd9dde943f6fd5d2b643de247",
+      "localSha256": "f37090a4fe046fd03b0ed412a4f3e4298e9d7b40322466d7748bf2ef912127d4",
+      "releaseCommit": "ecbe7df5802dc18f107370db8469f073cfebc27a",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
