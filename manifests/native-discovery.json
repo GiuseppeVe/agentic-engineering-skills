@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "evidenceSource": "isolated-native-installs",
-  "capturedAt": "2026-11-29",
+  "capturedAt": "2026-11-30",
   "environment": {
     "isolation": "Separate temporary Windows profiles for Codex and Claude Code, each with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, CODEX_HOME, and CLAUDE_CONFIG_DIR redirected.",
     "commandNotation": "Native commands ran from the local marketplace.",
@@ -117,8 +117,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:4ad235d26bc0d6129d718f49814c25a42d7edacf89fbf2b9b4eabc43d92db471",
-        "fullTreeHash": "sha256:5d2453e66265c0ecee4c217a92560d8bd6f35fa8fc9e5800a87e68cf23a8fba7",
+        "treeHash": "sha256:d5b92ce0fe93b598b5bac24e7293beac7b2202957049f8044b84cdbc85a9363d",
+        "fullTreeHash": "sha256:1d0179d52903f1578523d8242e72bcb487624bb614bf242a794436c1c0747dd3",
         "fileCount": 512
       },
       "commands": [
@@ -144,7 +144,7 @@
       ]
     },
     "claude": {
-      "version": "2.1.330 (Claude Code)",
+      "version": "2.1.332 (Claude Code)",
       "discoveredSkills": [
         "archify",
         "brainstorming",
@@ -216,8 +216,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:dc353aeeb647170b4a79c09cb95724bdcc4cd18de5676c7768bd704b48845c43",
-        "fullTreeHash": "sha256:5d2453e66265c0ecee4c217a92560d8bd6f35fa8fc9e5800a87e68cf23a8fba7",
+        "treeHash": "sha256:1c62108bf78aa818d600a1a2e8fa7ca5d95fd908c9fcbcedd0bc88ce95d84654",
+        "fullTreeHash": "sha256:1d0179d52903f1578523d8242e72bcb487624bb614bf242a794436c1c0747dd3",
         "fileCount": 512
       },
       "installedAgents": [

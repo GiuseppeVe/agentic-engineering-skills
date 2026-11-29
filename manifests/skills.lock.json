@@ -137,8 +137,8 @@
     {
       "name": "development-process",
       "sourceType": "original",
-      "localSha256": "f37090a4fe046fd03b0ed412a4f3e4298e9d7b40322466d7748bf2ef912127d4",
-      "releaseCommit": "ecbe7df5802dc18f107370db8469f073cfebc27a",
+      "localSha256": "8365f259a2241bd63993a0d81add3b8b11618e9649bd688be44dc5dc2f40d476",
+      "releaseCommit": "00ddb4a30cbe5c7cb2514d024864d59a09753c6e",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -323,8 +323,8 @@
     {
       "name": "plan-implement",
       "sourceType": "original",
-      "localSha256": "53962245a8edfb64e5a0b2ca3da6924c761b18f3ea93c9047cbb5cae93ebc194",
-      "releaseCommit": "cf4296c74320bb62e8ba70ed8a09e4da5fe2f3f0",
+      "localSha256": "293f734648aabd1327298223624cad3ef9300f16217b1cfa7a87b1378243b86c",
+      "releaseCommit": "00ddb4a30cbe5c7cb2514d024864d59a09753c6e",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": [
