@@ -23,6 +23,8 @@ The main thread coordinates an approved implementation plan from its specificati
 
 ## Programme coordination and references
 
+For every delivery, including manually launched plans, use the [delivery report](references/programme-messages.md#delivery-report).
+
 Process rules live in one place; this skill and its briefs point to them and do not restate them: [Daily workflow](../development-process/references/daily-workflow.md) (`Verification` and `PR Phase`) and [Program orchestration](../development-process/references/program-orchestration.md) (`Run Conduct`, `Plan and Package Lifecycle`, and `Plans and Convergence Limits`).
 
 - **Required:** read [runtime protocol](references/runtime-protocol.md) before dispatch or resume; pass [slice contract](references/slice-contract.md) to every slice-implementer subagent.
