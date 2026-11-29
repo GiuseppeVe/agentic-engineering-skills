@@ -2,7 +2,7 @@
 
 ## Unreleased: occasional formal verification
 
-`development-process` adds a deterministic draft-PR filter, a product boundary inventory format, and a separate verifier protocol (ADR 0011). Fresh isolated Codex and Claude Code installations on 2026-11-29 each matched all 511 packaged files. The receipt in `manifests/native-discovery.json` covers this candidate. The v1.8.0 evidence below describes the released payload.
+`development-process` adds a deterministic draft-PR filter, a product boundary inventory format, and a separate verifier protocol (ADR 0011). Fresh isolated Codex and Claude Code installations on 2026-11-29 each matched all 512 packaged files. The receipt in `manifests/native-discovery.json` covers this candidate. The v1.8.0 evidence below describes the released payload.
 
 ## v1.8.0 release: 2026-11-28
 
