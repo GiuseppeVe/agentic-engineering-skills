@@ -432,3 +432,10 @@ test('all relative Markdown links resolve to Git-tracked files', () => {
     }
   }
 });
+
+test('the PR workflow gates simplify on both diff thresholds', () => {
+  const workflow = read('plugins/agentic-engineering-skills/skills/development-process/references/daily-workflow.md');
+  assert.match(workflow, /at least 2 product files and at least 150 lines/);
+  assert.match(workflow, /additions plus deletions/);
+  assert.match(workflow, /git diff --numstat/);
+});
