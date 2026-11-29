@@ -89,15 +89,20 @@ delivery, or the single literal line `nessun attrito` when none occurred.
 ```markdown
 Plan ID: <stable plan identifier>
 Run: <run reference>
+Delivery: <sequence number within this plan, starting at 1>
 ## Attriti
 Gate verification | Reconstructed the gate command manually | 3 attempts
 ```
 
 Each incident gives the step, what happened, and the observable cost. Copy the
 block to the plan PR description, preserving unrelated content and earlier
-deliveries. Updating the same delivery must not duplicate its block. If delivery
-precedes a PR, save the report at the workspace's delivery location and return
-its path to the commissioner. Carry its block forward when the PR exists.
+deliveries. Identify a block by plan ID and delivery number. Reuse its number
+when publishing the same report again. Assign the next number to a new report.
+If delivery precedes a PR, use the workspace's configured collection path. By
+default, write the report under the repository root in
+`delivery-reports/<plan-key>/<delivery-number>.md`, where plan-key is the
+lowercase SHA-256 hex digest of the UTF-8 plan ID. Return the path to the
+commissioner. Carry its block forward when the PR exists.
 
 ## Correlation rules
 
