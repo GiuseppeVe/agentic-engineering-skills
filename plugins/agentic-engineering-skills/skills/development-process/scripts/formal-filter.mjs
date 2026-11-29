@@ -36,28 +36,42 @@ function validateDomain(domain, ids) {
   }
   const paths = domain.paths.map((seed) => typeof seed === 'string' ? seed : seed?.path);
   const fields = names(domain.fields);
+  const scoped = (domain.fields ?? []).filter((field) => field?.scope === 'collection');
+  const collections = names(domain.collections);
+  const aliases = (domain.collections ?? []).flatMap((entry) => entry?.aliases ?? []);
+  if ((domain.fields ?? []).some((field) => field?.scope !== undefined && field.scope !== 'collection') ||
+      (scoped.length && !collections.length) ||
+      (domain.collections ?? []).some((entry) => entry?.aliases !== undefined && !Array.isArray(entry.aliases))) {
+    throw new Error('Invalid collection scope in domain: ' + domain.id);
+  }
+  const discovery = [...new Set([...fields.filter((name) => !scoped.some((field) => field.name === name)),
+    ...collections, ...aliases, ...names(domain.indexes)])];
+  const prose = domain.proseDirectories ?? [];
   const mentions = domain.mentionFiles ?? [];
   const patterns = domain.writePatterns ?? [];
-  for (const values of [paths, fields, mentions, patterns, names(domain.collections), names(domain.indexes)]) {
+  for (const values of [paths, fields, mentions, patterns, discovery, prose]) {
     if (!Array.isArray(values) || values.some((value) => typeof value !== 'string' || !value || /[\r\n\0]/.test(value))) {
       throw new Error('Invalid list in domain: ' + domain.id);
     }
   }
-  if ([...paths, ...mentions].some((path) =>
+  if ([...paths, ...mentions, ...prose].some((path) =>
     path.includes('\\') || path.startsWith('/') || /(^|\/)\.\.?($|\/)/.test(path))) {
     throw new Error('Paths must be relative to the repository root: ' + domain.id);
   }
-  return { paths, fields, mentions, patterns: [defaultWrites, mongoMutationOrPredicate, filterOrIndex, ...patterns.map((pattern) => new RegExp(pattern))] };
+  return { paths, fields: [...new Set([...fields, ...discovery])], discovery, prose, mentions,
+    patterns: [defaultWrites, mongoMutationOrPredicate, filterOrIndex, ...patterns.map((pattern) => new RegExp(pattern))] };
 }
 
 function fileList(output) {
   return output.split('\0').filter(Boolean);
 }
 
-function scan(revision, fields, inventoryPath) {
+function scan(revision, { discovery: fields, prose }, inventoryPath) {
   if (!fields.length) return [];
   const output = git(['grep', '-I', '-l', '-z', '-F', '-w', ...fields.flatMap((field) => ['-e', field]), revision, '--'], [0, 1]);
-  return fileList(output).map((entry) => entry.slice(revision.length + 1)).filter((path) => path !== inventoryPath).sort();
+  return fileList(output).map((entry) => entry.slice(revision.length + 1))
+    .filter((path) => path !== inventoryPath &&
+      !(/\.md$/i.test(path) && prose.some((dir) => path.startsWith(dir.replace(/\/$/, '') + '/')))).sort();
 }
 
 function codeLines(contents, path) {
@@ -246,7 +260,7 @@ function main([file, range, ...flags]) {
   const record = flags.includes('--record');
   if (record) {
     boundaries.domains.forEach((domain, index) => {
-      domain.mentionFiles = scan(head, domains[index].fields, inventoryPath);
+      domain.mentionFiles = scan(head, domains[index], inventoryPath);
     });
     writeFileSync(file, JSON.stringify(boundaries, null, 2) + '\n');
     return;
@@ -255,8 +269,8 @@ function main([file, range, ...flags]) {
   const touched = fileList(git(['diff', '--no-renames', '--name-only', '-z', base, head, '--']));
   const historical = flags.includes('--historical');
   const prepared = domains.map((domain) => {
-    const previous = scan(base, domain.fields, inventoryPath);
-    return prepareDomain(domain, scan(head, domain.fields, inventoryPath),
+    const previous = scan(base, domain, inventoryPath);
+    return prepareDomain(domain, scan(head, domain, inventoryPath),
       historical ? previous : domain.mentions, previous, touched);
   });
   const candidates = readCandidates(base, head, prepared);

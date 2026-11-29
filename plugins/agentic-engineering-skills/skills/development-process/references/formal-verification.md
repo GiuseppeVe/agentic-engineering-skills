@@ -12,7 +12,9 @@ Keep the inventory in the product repository's documentation. Use a JSON object 
 - `paths`: repository-relative file or directory paths, using forward slashes. Each entry is a path string or an object with `path` and a `source` citation (`file:line`).
 - `collections`, `fields` and `indexes`: optional arrays of names or objects with `name` and a `source` citation. Use field names as they appear in source. An entry deferred until the first run may leave these arrays out.
 - `writePatterns`: optional additional JavaScript regular expression sources for write lines in this domain.
-- `mentionFiles`: generated list of tracked text files, excluding the inventory itself, that mention at least one protected field as a whole word. Recalculate it with the script.
+- Mark shared field names such as `status` with `"scope": "collection"`. They trigger inside candidate files. Discover candidates through seed paths, distinctive fields, collection names and model `aliases` on each collection, or named indexes. Include adapter paths for writers that receive an anonymous collection. The match is conservative at file level.
+- `proseDirectories`: optional repository-relative directories whose Markdown documents are prose. Other file types there and explicit seed paths still participate.
+- `mentionFiles`: generated list of tracked files containing a discovery name as a whole word, excluding the inventory and configured prose. Recalculate it with the script.
 
 Run `node <skill-dir>/scripts/formal-filter.mjs <boundaries.json> <base>..<head>` from the repository root. Add `--json` for structured output. Add `--record` by itself to update the inventory from the head commit. For historical trials, add `--historical` to calculate the comparison inventory at the base commit of each range.
 

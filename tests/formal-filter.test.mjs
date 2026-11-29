@@ -83,4 +83,23 @@ test('formal filter classifies changed lines and records tracked field mentions'
   assert.deepEqual(json(comments, head, '--historical')[0], launch);
   assert.equal(json(base, comments)[0].reason, 'no-write-lines');
   assert.equal(run('node', [script, 'boundaries.json', 'missing..HEAD']).status, 1);
+
+  write('boundaries.json', JSON.stringify({ domains: [{
+    id: 'jobs', rule: 'One transition per job.', mode: 'permanent', paths: ['src/seed.js'],
+    fields: [{ name: 'status', scope: 'collection' }],
+    collections: [{ name: 'jobs', aliases: ['PlanJob'] }], proseDirectories: ['docs'],
+  }] }));
+  mkdirSync(join(cwd, 'docs'));
+  write('unrelated', 'other.update({ status: "done" });\n');
+  write('docs/report.md', 'PlanJob.update({ status: "done" });\n');
+  git('add', 'docs');
+  const unrelated = commit('unrelated writes and prose');
+  assert.equal(json(head, unrelated, '--historical')[0].outcome, 'skip');
+  write('src/external.js', 'const orders = PlanJob;\norders.update({ status: "done" });\n');
+  write('src/migrate.js', 'db.collection("jobs").updateMany({}, { $set: { status: 1 } });\n');
+  const writers = commit('external writers');
+  assert.deepEqual(json(unrelated, writers, '--historical')[0].mentions.added,
+    ['src/external.js', 'src/migrate.js']);
+  assert.equal(json(unrelated, writers, '--historical')[0].outcome, 'agent');
+  assert.equal(json(writers, unrelated, '--historical')[0].outcome, 'agent');
 });
