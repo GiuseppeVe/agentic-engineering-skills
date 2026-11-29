@@ -110,7 +110,8 @@ function codeLines(contents, path) {
 function diffRange(base, head, paths) {
   const output = git(['diff', '--raw', '--patch', '-z', '--no-abbrev', '--no-renames',
     '--no-ext-diff', '--no-textconv', '--no-color', '--submodule=short',
-    '--output-indicator-new=+', '--output-indicator-old=-', '-U0', base, head, '--', ...paths]);
+    '--output-indicator-new=+', '--output-indicator-old=-', '-U0',
+    '--inter-hunk-context=0', base, head, '--', ...paths]);
   if (!output) return new Map();
   // With -z, metadata and paths are NUL-separated and another NUL ends the
   // raw part. With rename detection disabled, each record has exactly one path.

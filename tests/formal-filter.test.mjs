@@ -102,4 +102,14 @@ test('formal filter classifies changed lines and records tracked field mentions'
     ['src/external.js', 'src/migrate.js']);
   assert.equal(json(unrelated, writers, '--historical')[0].outcome, 'agent');
   assert.equal(json(writers, unrelated, '--historical')[0].outcome, 'agent');
+
+  git('config', 'diff.interHunkContext', '2');
+  write('src/seed.js', 'console.log("old");\nconst stable = true;\nstore.update({ status: "old" });\n');
+  const before = commit('separated hunks base');
+  write('src/seed.js', 'console.log("new");\nconst stable = true;\nstore.update({ status: "new" });\n');
+  const after = commit('separated hunks change');
+  assert.deepEqual(json(before, after, '--historical')[0].triggers, [
+    { location: 'src/seed.js:3', side: 'before' },
+    { location: 'src/seed.js:3', side: 'after' },
+  ]);
 });
