@@ -19,7 +19,9 @@ test('PostToolUse registers the PR-gate launcher and the fast edit-lint hook', (
 
   const [prGatesGroup, editLintGroup] = groups;
   assert.equal(prGatesGroup.matcher, 'Bash|PowerShell');
-  assert.equal(prGatesGroup.hooks.length, 1);
+  assert.equal(prGatesGroup.hooks.length, 2);
+  assert.equal(prGatesGroup.hooks[1].type, 'command');
+  assert.equal(prGatesGroup.hooks[1].command, 'node "${CLAUDE_PLUGIN_ROOT}/hooks/simplify-review.mjs"');
   assert.equal(prGatesGroup.hooks[0].type, 'command');
   assert.equal(prGatesGroup.hooks[0].command, 'node "${CLAUDE_PLUGIN_ROOT}/hooks/pr-gates.mjs"');
   // The launcher does not wait for the gates, but on Windows it starts them
@@ -36,10 +38,10 @@ test('PostToolUse registers the PR-gate launcher and the fast edit-lint hook', (
   assert.ok(editLintGroup.hooks[0].timeout <= 10, 'the edit-lint hook must stay short');
 });
 
-test('plugin ships no reminder, verifier or marker scripts', () => {
-  assert.deepEqual(readdirSync(hookDirectory).sort(), ['edit-lint.mjs', 'hooks.json', 'pr-gates.mjs']);
+test('hook inventory contains only the registered scripts', () => {
+  assert.deepEqual(readdirSync(hookDirectory).sort(), ['edit-lint.mjs', 'hooks.json', 'pr-gates.mjs', 'simplify-review.mjs']);
   assert.doesNotMatch(JSON.stringify(manifest), /post-pr|post-merge|pr-skills|pr-workflow/);
-  for (const script of ['pr-gates.mjs', 'edit-lint.mjs']) {
+  for (const script of ['pr-gates.mjs', 'edit-lint.mjs', 'simplify-review.mjs']) {
     const source = readFileSync(path.join(hookDirectory, script), 'utf8');
     assert.doesNotMatch(source, /pr-skills|pr-workflow|preflight|claimPrReminder|"decision"|process\.exit\(/);
   }

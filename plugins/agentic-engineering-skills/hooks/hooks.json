@@ -10,6 +10,12 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pr-gates.mjs\"",
             "timeout": 30,
             "statusMessage": "Checking for PR gates"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/simplify-review.mjs\"",
+            "timeout": 30,
+            "statusMessage": "Checking simplify eligibility"
           }
         ]
       },

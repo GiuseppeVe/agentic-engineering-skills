@@ -75,5 +75,3 @@ Report this as regression verification, not a claim that the original implementa
 ## Completion evidence
 
 Report relevant contracts, observed RED failures, GREEN commands/results, affected L1–L3 checks, and remaining gaps following [Verification](../development-process/references/daily-workflow.md#verification). Classify observed RED as `process` evidence and identify its pre-fix revision or reproducible state, command, expected behavioral failure, and observation time. Classify GREEN and affected acceptance checks as `final_state` evidence, rerun them after the last relevant fix, and bind them to the final commit SHA or exact uncommitted diff. Do not rerun RED on the fixed commit merely to make its revision current. Distinguish passed, failed, and not run; never label missing verification complete.
-
-This skill covers test-first implementation and behavioral test verification; independent code review uses the host's native code-review capability under [PR phase](../development-process/references/daily-workflow.md#pr-phase).

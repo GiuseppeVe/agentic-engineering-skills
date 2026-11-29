@@ -137,8 +137,8 @@
     {
       "name": "development-process",
       "sourceType": "original",
-      "localSha256": "a189deb250713264c6ac7b1a644af5c622be0f3450e1ec2bc5e54eb6762e4991",
-      "releaseCommit": "e11258a752d903333fb8d9970566fe5b7eb89c9c",
+      "localSha256": "f358a971345c407abfd7a89f0221d90633c82f4e9e6853e81139b4e7257f1e81",
+      "releaseCommit": "063b0eaf93db35dcd9dde943f6fd5d2b643de247",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -323,8 +323,8 @@
     {
       "name": "plan-implement",
       "sourceType": "original",
-      "localSha256": "d44460bbd12ec49608f3fbff95a8389c13fbfb7bcc35062959f1254899b88f83",
-      "releaseCommit": "289b08dc8f3c6cfcd80cd6a42d3aa04ebe9b9450",
+      "localSha256": "53962245a8edfb64e5a0b2ca3da6924c761b18f3ea93c9047cbb5cae93ebc194",
+      "releaseCommit": "cf4296c74320bb62e8ba70ed8a09e4da5fe2f3f0",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": [
@@ -415,7 +415,7 @@
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/test-driven-development/",
       "sha256": "7c3b1fa71c313b7c51b451858ec855c0f22fd5925bf0ec9b385382c1bcd3d75b",
-      "localSha256": "521a4172459360193ce24bac6be42b4001cf802d56f28a79d177094b8c8d091b",
+      "localSha256": "f9d74e532bb73afa458aa2e9a3a56a089c031bc903f094c5c55c6663ad2831aa",
       "dependencies": [
         "development-process"
       ],

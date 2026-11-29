@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findGitRoot, pullRequestEvent } from './pr-gates.mjs';
+
+const SOURCE = /\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|kt|kts|cs|fs|swift|vue|svelte|astro|php|c|cc|cpp|h|hpp|html|css|scss|sass|less|sql|sh)$/i;
+const NON_PRODUCT = /(?:^|\/)(?:\.[^/]+|docs?|tests?|__tests__|__mocks__|fixtures?|testdata|samples?|examples?|scripts|agentic|vendor|node_modules|dist|build|coverage)(?:\/|$)|(?:^|\/)(?:test_[^/]+|[^/]+[._-](?:test|spec|config))\.[^/]+$|^tools\/check_documentation/iu;
+
+function isProduct(file) {
+  return SOURCE.test(file) && !NON_PRODUCT.test(file);
+}
+
+function summarize(stats) {
+  const fields = stats.split('\0');
+  let productFiles = 0;
+  let lines = 0;
+  for (let i = 0; i < fields.length - 1; i++) {
+    const entry = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(fields[i]);
+    if (!entry) return null;
+    const [, added, deleted, file] = entry;
+    const paths = file ? [file] : [fields[++i], fields[++i]];
+    if (paths.some(name => !name)) return null;
+    if (paths.some(isProduct)) productFiles++;
+    lines += (Number(added) || 0) + (Number(deleted) || 0);
+  }
+  return { productFiles, lines };
+}
+
+function readDiff(root, ref) {
+  const options = { cwd: root, encoding: 'utf8', timeout: 7000, windowsHide: true, maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] };
+  const { baseRefOid, headRefOid } = JSON.parse(execFileSync('gh', ['pr', 'view', ref, '--json', 'baseRefOid,headRefOid'], options));
+  const sha = /^[a-f0-9]{40}$/i;
+  if (![baseRefOid, headRefOid].every(value => typeof value === 'string' && sha.test(value))) return null;
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], options).trim();
+  if (head !== headRefOid) return null;
+  return execFileSync('git', ['diff', '--no-ext-diff', '--no-textconv', '--find-renames', '--numstat', '-z', `${baseRefOid}...${headRefOid}`, '--'], options);
+}
+
+export function run(text, diff = readDiff) {
+  try {
+    const event = pullRequestEvent(JSON.parse(text));
+    if (event?.action !== 'draft' || !event.ref) return null;
+    const root = findGitRoot(event.cwd);
+    if (!root) return null;
+    const stats = diff(root, event.ref);
+    if (typeof stats !== 'string' || !stats.endsWith('\0')) return null;
+    const counts = summarize(stats);
+    if (!counts || counts.productFiles < 2 || counts.lines < 150) return null;
+    const context = `[simplify-review] The draft PR diff touches ${counts.productFiles} product files and ${counts.lines} lines (additions plus deletions). Run simplify after the draft fast checks and before independent review.`;
+    return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: context } };
+  } catch {
+    return null;
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = run(readFileSync(0, 'utf8'));
+  if (result) process.stdout.write(JSON.stringify(result));
+}
