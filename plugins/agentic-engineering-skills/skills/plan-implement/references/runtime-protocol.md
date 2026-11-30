@@ -50,7 +50,7 @@ When the assignment includes a PR, open one plan-level PR (not per-slice PRs) on
 
 A ready PR targeting a non-`main` branch is merged by the plan thread within mandate order, dependencies, and stops, followed by the continuous integration branch update in [Program orchestration](../../development-process/references/program-orchestration.md#plan-and-package-lifecycle). Any merge into `main` waits for explicit owner authorization. Complete authorized cleanup without deleting worktrees still holding unfinished work.
 
-A plan that belongs to a package stays reachable until the package is in `main`: a defect of this plan found on the package PR returns here through the master, and its fix reaches `pkg/*` under the plan mandate. When the master assigns this thread the closeout of a single-plan package, follow [package closeout](../../development-process/references/package-closeout.md).
+A plan that belongs to a package stays reachable until the package is in `main`: a finding that belongs to this plan on the package PR returns here through the master under a new mandate revision, and its fix reaches `pkg/*` through a new PR with `Plan: <id>`. When a mandate revision makes this thread close a single-plan package, follow [package closeout](../../development-process/references/package-closeout.md).
 
 ## Escalation and reporting
 

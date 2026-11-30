@@ -103,12 +103,19 @@ test("package closeout names one owning thread and routes findings", async () =>
   assert.match(coordinator, /development-process\/references\/package-closeout\.md/);
   assert.match(coordinator, /the package closeout thread of section 4\s+is not a duplicate/);
   assert.match(coordinator, /stays open until that package is in `main`/);
-  assert.match(coordinator, /Never close a\s+package yourself/);
+  assert.match(coordinator, /Never edit product code or close a package yourself/);
+  assert.match(coordinator, /touches no reserved decision is not an\s+owner decision/);
+  assert.match(coordinator, /closeout thread owns the conflicts\s+with `main`/);
   assert.match(closeout, /\*\*Package with more than one plan:\*\*/);
   assert.match(closeout, /\*\*Package with one plan:\*\*/);
-  assert.match(closeout, /No owner decision is needed/);
-  assert.match(closeout, /delivers `blocked` with the conflicting sources/);
+  assert.match(closeout, /The\s+master never edits product code and never closes a package itself/);
+  assert.match(closeout, /even\s+when the fix edits files inside a plan's paths/);
+  assert.match(closeout, /\| Belongs to one plan \| That plan's thread\. The closeout thread reports file, check, and evidence to the master, who routes it/);
+  assert.match(closeout, /\| The closeout thread, on `pkg\/\*`, as long as the fix stays inside the specs and plans of the map and touches no reserved decision of the brief\.[^|]*No owner decision is needed\. \|/);
+  assert.match(closeout, /sends the master a question that names the conflicting texts and the blocked step/);
+  assert.match(closeout, /merge `pkg\/\*` into `integration\/<map>` and rerun\s+the integration suite/);
   assert.match(closeout, /only after the owner's authorization for that PR and\s+head/);
+  assert.match(protocol, /stays reachable until the package is in `main`/);
   assert.match(protocol, /development-process\/references\/package-closeout\.md/);
 });
 
@@ -131,6 +138,7 @@ test("development-process splits daily workflow and program orchestration in Eng
   assert.match(program, /## Plan and Package Lifecycle/);
   assert.match(program, /## Plans and Convergence Limits/);
   assert.match(program, /one thread owns the package closeout/);
+  assert.match(program, /returns to that plan's thread through the master/);
   assert.match(program, /\(package-closeout\.md\)/);
   await assert.rejects(access(path.join(skillsRoot, "development-process", "references", "PROCESSO.md")), { code: "ENOENT" });
   await assert.rejects(access(path.join(skillsRoot, "development-process", "references", "ORCHESTRAZIONE.md")), { code: "ENOENT" });

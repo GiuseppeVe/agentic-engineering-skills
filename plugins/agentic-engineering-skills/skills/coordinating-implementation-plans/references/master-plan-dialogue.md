@@ -140,6 +140,16 @@ inclusion.
 | Source unavailable, mandate changed, or gate skipped | State residual proof and scoped exception explicitly |
 | Pre-existing programme with direct PR to `main` | Preserve direct path and apply the same evidence rules |
 
+## Package closeout
+
+The thread that closes a package
+([package closeout](../../development-process/references/package-closeout.md))
+is a subordinate thread: the same question, decision, and delivery rules
+apply, with its brief in place of a plan mandate. Settle its questions about a
+contract adjustment inside the map's specs and plans yourself; they are not
+owner decisions. Before asking the owner for the merge into `main`, list the
+contract adjustments made during closeout.
+
 ## Resources, stops, and resumption
 
 A question pauses only its dependent action; independent authorized work keeps
