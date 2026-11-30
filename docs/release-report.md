@@ -1,8 +1,14 @@
 # Release verification report
 
-## Unreleased: occasional formal verification
+## v1.9.0 release: 2026-11-30
 
-`development-process` adds a deterministic draft-PR filter, a product boundary inventory format, and a separate verifier protocol (ADR 0011). Fresh isolated Codex and Claude Code installations on 2026-11-29 each matched all 512 packaged files. The receipt in `manifests/native-discovery.json` covers this candidate. The v1.8.0 evidence below describes the released payload.
+Bumps the plugin, both marketplaces, and the package to `1.9.0`, publishing the changes merged after `1.8.0`. The hooks changed behavior twice under `1.8.0`, so the version number did not identify the installed behavior; this release gives the current behavior its own number.
+
+- Hooks (#50, #53, #55): a draft PR starts no lint and no gate. `gh pr ready`, or `gh pr create` without `--draft`, launches only `gates:pr`. A new hook, `simplify-review.mjs`, sends one `[simplify-review]` notice when the diff of a draft reaches two product files and 150 changed lines. The hook manifest description and `docs/plugin-hooks.md` now state this behavior.
+- Occasional formal verification (#49, ADR 0011): `development-process` adds a deterministic draft-PR filter, a product boundary inventory format, and a separate verifier protocol.
+- `plan-implement` records friction in deliveries and PR descriptions (#52). `test-driven-development` drops a redundant review line (#51).
+
+The payload holds 31 skills for both hosts and 512 files. Fresh isolated installs on Windows (Codex `codex-cli 0.172.0`, Claude Code `2.1.332`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:e8f11e6aee0700704b3bc3e2dade5a1b039a44b0767f6bc612cc6cd33f24dede`, Claude Code `sha256:9374ec19640bc969cf06605622a8ebe61d21b674c37d6ea1b6b09acc5f7ccca6`, and full tree `sha256:79234bad9dd973c459599287d6e609e36a73f9909844cadeb66a8f8ca04268fe`. These installs check packaging only: they run no hook and no model. Codex asks the user to review and trust a changed plugin hook before it runs: after updating to `1.9.0`, check the hook trust in Codex and start a fresh session.
 
 ## v1.8.0 release: 2026-11-28
 

@@ -1,12 +1,12 @@
 # Plugin hooks
 
-The plugin bundles one PR-gate launcher (ratchet lint and full gates) and one fast read-only static-analysis hook for edited JS/TS files. Both hosts use the standard [hook configuration](../plugins/agentic-engineering-skills/hooks/hooks.json) and run the [PR-gate launcher](../plugins/agentic-engineering-skills/hooks/pr-gates.mjs) and the [edit linter](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs).
+The plugin bundles one PR-gate launcher (the full gates, once a pull request is ready), one conditional simplify notice for draft pull requests, and one fast read-only static-analysis hook for edited JS/TS files. Both hosts use the standard [hook configuration](../plugins/agentic-engineering-skills/hooks/hooks.json) and run the [PR-gate launcher](../plugins/agentic-engineering-skills/hooks/pr-gates.mjs) and the [edit linter](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs).
 
 Invoke `Caveman` explicitly on either host. The plugin retired its startup hooks in v1.6.0.
 
-## PR lint on a draft, lint and gates when a pull request leaves draft
+## Full gates when a pull request is ready
 
-The plugin registers a `PostToolUse` hook matched on the shell tools (`Bash|PowerShell`). It acts only when the command that just ran was a successful `gh pr create` — as a draft, or `gh pr create` without `--draft` — or a `gh pr ready` without `--undo`. A draft gets only the lint, the fast check of PR phase step 2; the gates wait for `gh pr ready <number>` on the head that review closed (step 7). When one text opens a draft and then marks it ready, the ready wins. Chained commands, quoted bodies, heredocs and a repository flag before the subcommand are read; whenever the command cannot be read with confidence, the hook does nothing.
+The plugin registers a `PostToolUse` hook matched on the shell tools (`Bash|PowerShell`). It acts only when the command that just ran was a successful `gh pr create` — as a draft, or `gh pr create` without `--draft` — or a `gh pr ready` without `--undo`. A draft starts no gate: the gates wait for `gh pr ready <number>` on the head that review closed (step 7). The fast checks of PR phase step 2, lint included, are run by the agent and by the repository's own hooks, not by this launcher. When one text opens a draft and then marks it ready, the ready wins. Chained commands, quoted bodies, heredocs and a repository flag before the subcommand are read; whenever the command cannot be read with confidence, the hook does nothing.
 
 What it does:
 
