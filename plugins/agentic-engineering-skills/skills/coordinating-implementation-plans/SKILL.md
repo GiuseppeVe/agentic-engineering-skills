@@ -46,7 +46,9 @@ to affected plans; keep independent plans moving. Respect host capacity limits.
 Preserve checkouts, forks, sessions, and processes outside the programme,
 including during cleanup. Bring source conflicts, contract changes, or
 uncovered behaviors to the owner; use already-granted mandate authority for
-ordinary steps.
+ordinary steps. A contract adjustment made during package closeout that stays
+inside the map's specs and plans and touches no reserved decision is not an
+owner decision (section 4).
 
 Authorize plan threads only within the perimeter of the contracts map, specs,
 and approved plans. Each out-of-perimeter request requires explicit user
@@ -63,7 +65,8 @@ authorized merge, and cleanup.
 Plan coordination requires visible subordinate threads, **not substitute CLI
 loops**. If the host cannot create them, report `blocked`. Repository gate and
 review commands remain allowed. The master does not launch a duplicate PR
-verification thread.
+verification thread for a plan PR; the package closeout thread of section 4
+is not a duplicate.
 
 Before delegating a plan thread, commit the
 [plan mandate document](../plan-implement/references/plan-mandate.md) in its
@@ -112,7 +115,8 @@ Update the contracts map after merges, decisions, or dependency changes with
 evidence and revisions; notify affected threads. When adding a plan or opening
 its PR, update the package manifest in the same step; a perimeter change is a
 new committed revision of the plan mandate. Resolve content conflicts in the
-owning thread.
+owning thread; during package closeout the closeout thread owns the conflicts
+with `main`.
 
 ## 4. Verify readiness, authorize, and close
 
@@ -131,10 +135,25 @@ order, dependencies, and stops; only merges into `main` wait for explicit owner
 authorization. After merge, the plan thread updates the target, runs the
 integration branch check, and finishes required cleanup and index updates.
 
+When the last plan of a package is merged into `pkg/*` and its thread has
+delivered the integration update, assign the
+[package closeout](../development-process/references/package-closeout.md):
+open one visible closeout thread for a package with more than one plan, or
+assign it to the plan's thread through a mandate revision when the package has
+one plan. That thread owns the PR from `pkg/*` to `main`, its PR phase, and
+the fixes that belong to no single plan, including contract adjustments inside
+the map's specs and plans; record each in the map, notify affected threads,
+and list them when asking the owner for the merge. Route a finding that
+belongs to one plan back to its thread under a new mandate revision. Specs and
+plans that cannot both hold, a fix outside them, or a reserved decision go to
+the owner. Never edit product code or close a package yourself.
+
 Master-declared readiness never widens the mandate: respect explicit owner
 approval for `main` and repository command gates, reusing valid green statuses.
 Verify integration SHA, checks, and cleanup in the closing report; update the
-map and archive the thread only after verified closure. Unblock dependent items
+map and archive a thread only after verified closure. A plan thread that
+belongs to a package stays open until that package is in `main`; once it has
+delivered it holds no capacity slot. Unblock dependent items
 immediately per the map without waiting for unrelated plans.
 
 Report status per plan/package, next actions, blockers, and decisions needed,
