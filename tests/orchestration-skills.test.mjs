@@ -109,7 +109,8 @@ test("package closeout names one owning thread and routes findings", async () =>
   assert.match(closeout, /\*\*Package with more than one plan:\*\*/);
   assert.match(closeout, /\*\*Package with one plan:\*\*/);
   assert.match(closeout, /The\s+master never edits product code and never closes a package itself/);
-  assert.match(closeout, /even\s+when the fix edits files inside a plan's paths/);
+  assert.match(closeout, /even when no stated requirement names the\s+defect/);
+  assert.match(closeout, /even when the fix\s+edits files inside a plan's paths/);
   assert.match(closeout, /\| Belongs to one plan \| That plan's thread\. The closeout thread reports file, check, and evidence to the master, who routes it/);
   assert.match(closeout, /\| The closeout thread, on `pkg\/\*`, as long as the fix stays inside the specs and plans of the map and touches no reserved decision of the brief\.[^|]*No owner decision is needed\. \|/);
   assert.match(closeout, /sends the master a question that names the conflicting texts and the blocked step/);

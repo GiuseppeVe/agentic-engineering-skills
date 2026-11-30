@@ -135,7 +135,8 @@ order, dependencies, and stops; only merges into `main` wait for explicit owner
 authorization. After merge, the plan thread updates the target, runs the
 integration branch check, and finishes required cleanup and index updates.
 
-When the last plan of a package is merged into `pkg/*`, assign the
+When the last plan of a package is merged into `pkg/*` and its thread has
+delivered the integration update, assign the
 [package closeout](../development-process/references/package-closeout.md):
 open one visible closeout thread for a package with more than one plan, or
 assign it to the plan's thread through a mandate revision when the package has

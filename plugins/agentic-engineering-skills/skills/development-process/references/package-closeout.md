@@ -8,16 +8,19 @@ master never edits product code and never closes a package itself.
 ## Who closes
 
 - **Package with more than one plan:** when the last plan PR is merged into
-  `pkg/*`, the master opens one user-visible closeout thread for the package.
+  `pkg/*` and that plan's thread has delivered its integration update, green
+  or stopped on a red or conflict that is not its own, the master opens one
+  user-visible closeout thread for the package.
   That thread invokes `development-process` and follows this reference. It is
   not a duplicate PR verification thread: no plan thread owns the PR to `main`.
 - **Package with one plan:** that plan's thread closes the package; no new
   thread is opened. The master first commits on `pkg/*` a new revision of the
-  plan mandate that makes the PR from `pkg/*` to `main` the delivery, and adds
-  in a further revision any path that a conflict with `main` requires. The
-  thread keeps working under its own skill, so fixes still go through its
-  subagents. Every fix is its own: the first row of the routing table does not
-  apply.
+  plan mandate that makes the PR from `pkg/*` to `main` the delivery, then
+  sends the brief below, which cites that revision. The mandate still bounds
+  the paths: the master adds in a further revision any path that a fix against
+  `main` requires. The thread keeps working under its own skill, so fixes
+  still go through its subagents. Every fix is its own: the first row of the
+  routing table does not apply.
 - The master keeps every plan thread of the package reachable until the
   package is in `main`, because closeout findings return to them. A plan thread
   that has delivered and only waits there holds no capacity slot.
@@ -39,10 +42,12 @@ brief is a new recorded revision, not a chat-only message. Include:
 
 ## What the closeout thread does
 
-1. Check the package on `integration/<map>`. From the last plan merge on, a red
-   or a merge conflict there that belongs to no single plan is the closeout
-   thread's to fix. One caused by another package does not hold this closeout:
-   report it to the master.
+1. Check that `integration/<map>` contains the `pkg/*` head, then read its
+   suite result. The master routes here every integration red or merge
+   conflict of this package that belongs to no single plan, and the closeout
+   thread fixes it. When the cause lies in another package, report it to the
+   master and open the PR only after the master confirms that this package
+   holds no cause of that red.
 2. When `main` has moved and the PR conflicts, or the repository requires an
    up-to-date head, merge `main` into `pkg/*` and resolve the conflicts. No
    rebase, reset, or force-push: the plan merge commits stay in the history
@@ -54,7 +59,9 @@ brief is a new recorded revision, not a chat-only message. Include:
    only what spans plans. The two-round limit counts the closeout thread's own
    fix rounds.
 4. After each push to `pkg/*`, merge `pkg/*` into `integration/<map>` and rerun
-   the integration suite, as plan threads do after their merges.
+   the integration suite, as plan threads do after their merges. Resolve on
+   `integration/<map>` a conflict that this merge produces; when the resolution
+   needs a change in another package, send the master a question.
 5. After review is closed, run `gh pr ready <number>`, verify the gates on the
    final head, and deliver the status line of
    [Program orchestration](program-orchestration.md#child-delivery) to the
@@ -65,10 +72,12 @@ brief is a new recorded revision, not a chat-only message. Include:
 
 ## Routing a finding
 
-A finding belongs to one plan when that plan fails one of its own requirements
-or acceptance criteria. When every plan meets its own and they fail only
-together, or only against `main`, the finding belongs to no single plan, even
-when the fix edits files inside a plan's paths.
+A finding belongs to one plan when the fault is in that plan's own work: the
+plan fails one of its requirements or acceptance criteria, or code that it
+delivered is defective on its own, even when no stated requirement names the
+defect. When every plan is sound on its own and they fail only together, or
+only against `main`, the finding belongs to no single plan, even when the fix
+edits files inside a plan's paths.
 
 | Finding | Who fixes it |
 | --- | --- |

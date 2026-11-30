@@ -145,8 +145,12 @@ inclusion.
 The thread that closes a package
 ([package closeout](../../development-process/references/package-closeout.md))
 is a subordinate thread: the same question, decision, and delivery rules
-apply, with its brief in place of a plan mandate. Settle its questions about a
-contract adjustment inside the map's specs and plans yourself; they are not
+apply, with its brief as its mandate; for a single-plan package the brief
+cites the plan mandate revision that assigns the closeout. Classify each
+integration red or conflict of a complete package and route it: to the plan
+it belongs to, or to the closeout thread when it belongs to no single plan.
+Settle yourself its questions about a contract adjustment that stays inside
+the map's specs and plans and touches no reserved decision; they are not
 owner decisions. Before asking the owner for the merge into `main`, list the
 contract adjustments made during closeout.
 
