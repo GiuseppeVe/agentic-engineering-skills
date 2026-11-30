@@ -94,6 +94,24 @@ test("coordinating-implementation-plans is English, explicit-only on both hosts,
   assert.doesNotMatch(`${source}\n${dialogue}\n${manifest}`, /plan-orchestrator|PROCESSO\.md|ORCHESTRAZIONE\.md/);
 });
 
+test("package closeout names one owning thread and routes findings", async () => {
+  const [coordinator, closeout, protocol] = await Promise.all([
+    skill("coordinating-implementation-plans"),
+    readSkillFile("development-process", "references/package-closeout.md"),
+    readSkillFile("plan-implement", "references/runtime-protocol.md"),
+  ]);
+  assert.match(coordinator, /development-process\/references\/package-closeout\.md/);
+  assert.match(coordinator, /the package closeout thread of section 4\s+is not a duplicate/);
+  assert.match(coordinator, /stays open until that package is in `main`/);
+  assert.match(coordinator, /Never close a\s+package yourself/);
+  assert.match(closeout, /\*\*Package with more than one plan:\*\*/);
+  assert.match(closeout, /\*\*Package with one plan:\*\*/);
+  assert.match(closeout, /No owner decision is needed/);
+  assert.match(closeout, /delivers `blocked` with the conflicting sources/);
+  assert.match(closeout, /only after the owner's authorization for that PR and\s+head/);
+  assert.match(protocol, /development-process\/references\/package-closeout\.md/);
+});
+
 test("development-process splits daily workflow and program orchestration in English", async () => {
   const [source, daily, program] = await Promise.all([
     skill("development-process"),
@@ -112,6 +130,8 @@ test("development-process splits daily workflow and program orchestration in Eng
   assert.match(program, /## Run Conduct/);
   assert.match(program, /## Plan and Package Lifecycle/);
   assert.match(program, /## Plans and Convergence Limits/);
+  assert.match(program, /one thread owns the package closeout/);
+  assert.match(program, /\(package-closeout\.md\)/);
   await assert.rejects(access(path.join(skillsRoot, "development-process", "references", "PROCESSO.md")), { code: "ENOENT" });
   await assert.rejects(access(path.join(skillsRoot, "development-process", "references", "ORCHESTRAZIONE.md")), { code: "ENOENT" });
 });

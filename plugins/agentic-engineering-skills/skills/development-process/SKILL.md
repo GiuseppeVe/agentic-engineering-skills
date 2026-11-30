@@ -13,6 +13,7 @@ Read only the reference needed for the task:
 - [Occasional formal verification](references/formal-verification.md) covers the draft-PR filter, product boundary inventory, and separate verifier.
 - [Behavior model](references/behavior-model.md): for behavior that depends on state or event order — model and diagram at design, owner approval, plan criteria, review against code.
 - [Program orchestration](references/program-orchestration.md): loaded only for multi-task plans or multi-package programmes — subagent delegation, run conduct, plan/package lifecycle, child delivery, and convergence limits.
+- [Package closeout](references/package-closeout.md): who owns the PR from a package to `main` and who fixes what it finds.
 
 Repository-specific instructions override where more specific: exact gate commands, status names, static-analysis configs, and document paths live in the receiving repository. Operator-local defaults (workspace index, machines, model routing, report language) live in the operator workspace, not here.
 
