@@ -1,5 +1,14 @@
 # Release verification report
 
+## v1.10.0 release: 2026-11-30
+
+Bumps the plugin, both marketplaces, and the package to `1.10.0`. The package lifecycle said what happens on the PR from `pkg/*` to `main` but named no actor, and the master does not edit product code.
+
+- Package closeout: a new reference, `development-process/references/package-closeout.md`, names one owning thread. The master opens a closeout thread for a package with more than one plan; the plan's own thread closes a single-plan package. That thread opens the PR from `pkg/*` to `main`, runs the PR phase on the whole package, and fixes what belongs to no single plan, including contract adjustments that stay inside the map's specs and plans. A finding is attributed by where the fault is, not by where the fix lands: one that belongs to a single plan returns to that plan's thread through the master. Specs and plans that cannot both hold, a fix outside them, or a reserved decision go to the owner, and the master shows the contract adjustments with the merge request.
+- `coordinating-implementation-plans` assigns the closeout, states that the closeout thread is not a duplicate PR verification thread, and keeps the plan threads of a package open until the package is in `main`. `program-orchestration.md`, the master–plan dialogue, and the `plan-implement` runtime protocol point to the same reference.
+
+The payload holds 31 skills for both hosts and 513 files. Fresh isolated installs on Windows (Codex `codex-cli 0.172.0`, Claude Code `2.1.332`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:0cdf9b71274b7847f211571a75c4bcb58fedc5afa19236c940d98674ee4623bc`, Claude Code `sha256:2e6066011c0270691ee073d2a936af8a75e6c026c5573c6128b068196e27fa21`, and full tree `sha256:274e8d19aff5cc49e950404603abd4e15245eb53ec612e6d61ce8fad1c18b587`. These installs check packaging only: they run no hook and no model. No hook changed in this release. Not yet verified in a live programme: a master opening a closeout thread and a closeout thread routing a finding.
+
 ## v1.9.0 release: 2026-11-30
 
 Bumps the plugin, both marketplaces, and the package to `1.9.0`, publishing the changes merged after `1.8.0`. The hooks changed behavior twice under `1.8.0`, so the version number did not identify the installed behavior; this release gives the current behavior its own number.
