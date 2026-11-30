@@ -301,51 +301,26 @@ test('the hook launches gates:pr without --pr when the pull request is unknown',
   } finally { remove(base); }
 });
 
-test('the hook runs gates:lint before gates:pr, and a red lint does not skip the gates', async () => {
-  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs pr', 'gates:lint': 'node gate.mjs lint' });
-  const done = path.join(repository, 'pr.json');
-  writeFileSync(path.join(repository, 'gate.mjs'), [
-    "import { appendFileSync, writeFileSync } from 'node:fs';",
-    "const [role, ...rest] = process.argv.slice(2);",
-    "appendFileSync('order.txt', role + '\\n');",
-    "writeFileSync(role + '.json', JSON.stringify(rest));",
-    "if (role === 'lint') { console.log('lint error line'); process.exit(1); }",
-  ].join('\n'));
-  try {
-    const input = { tool_name: 'Bash', cwd: repository, tool_input: { command: 'gh pr create --fill' }, tool_response: { stdout: `${pullUrl}\n` } };
-    const result = runHook(input, home);
-    assert.equal(result.status, 0, result.stderr);
-    const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext;
-    assert.match(context, /^\[pr-gates\] Launched `npm run gates:lint`, then `npm run gates:pr` in the background for PR https:/);
-    assert.ok(await waitFor(done), 'the gates:pr run never started after a red lint');
-    assert.equal(readFileSync(path.join(repository, 'order.txt'), 'utf8'), 'lint\npr\n');
-    assert.deepEqual(JSON.parse(readFileSync(path.join(repository, 'lint.json'), 'utf8')), []);
-    assert.deepEqual(JSON.parse(readFileSync(done, 'utf8')), ['--pr', pullUrl]);
-    const [log] = readdirSync(path.join(home, '.agentic', 'pr-gates'));
-    const deadline = Date.now() + 30_000;
-    let text = '';
-    while (Date.now() < deadline && !/npm run gates:pr exited with/.test(text)) {
-      text = readFileSync(path.join(home, '.agentic', 'pr-gates', log), 'utf8');
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-    assert.match(text, /lint error line/);
-    assert.match(text, /npm run gates:lint exited with 1/);
-    assert.match(text, /npm run gates:pr exited with 0/);
-  } finally { remove(base); }
-});
-
-test('a draft PR gets gates:lint only; the gates wait for gh pr ready', async () => {
+test('direct create runs only the full gate when both scripts are defined', async () => {
   const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs pr', 'gates:lint': 'node gate.mjs lint' });
   writeFileSync(path.join(repository, 'gate.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync(process.argv[2] + '.json', JSON.stringify(process.argv.slice(3)));\n");
   try {
-    const result = runHook({ tool_name: 'Bash', cwd: repository, tool_input: { command: 'gh pr create --draft --fill' }, tool_response: { stdout: `${pullUrl}\n` } }, home);
+    const result = runHook({ tool_name: 'Bash', cwd: repository, tool_input: { command: 'gh pr create --fill' }, tool_response: { stdout: pullUrl } }, home);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /^\[pr-gates\] Launched `npm run gates:lint` in the background for PR https:/);
-    assert.ok(await waitFor(path.join(repository, 'lint.json')), 'the draft never got its lint run');
-    const [log] = readdirSync(path.join(home, '.agentic', 'pr-gates'));
-    const deadline = Date.now() + 30_000;
-    while (Date.now() < deadline && !/gates:lint exited with/.test(readFileSync(path.join(home, '.agentic', 'pr-gates', log), 'utf8'))) await new Promise(resolve => setTimeout(resolve, 100));
-    assert.ok(!existsSync(path.join(repository, 'pr.json')), 'a draft must not start gates:pr');
+    assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /^\[pr-gates\] Launched .npm run gates:pr. in the background for PR https:/);
+    assert.ok(await waitFor(path.join(repository, 'pr.json')));
+    assert.deepEqual(JSON.parse(readFileSync(path.join(repository, 'pr.json'), 'utf8')), ['--pr', pullUrl]);
+    assert.ok(!existsSync(path.join(repository, 'lint.json')));
+  } finally { remove(base); }
+});
+
+test('draft creation launches no gate even when both scripts are defined', () => {
+  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs pr', 'gates:lint': 'node gate.mjs lint' });
+  try {
+    const result = runHook({ tool_name: 'Bash', cwd: repository, tool_input: { command: 'gh pr create --draft --fill' }, tool_response: { stdout: pullUrl } }, home);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.ok(!existsSync(path.join(home, '.agentic', 'pr-gates')));
   } finally { remove(base); }
 });
 

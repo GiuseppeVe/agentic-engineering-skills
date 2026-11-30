@@ -1,10 +1,6 @@
 #!/usr/bin/env node
-// PostToolUse hook: after a shell command opened a draft pull request, start
-// the repository's own `gates:lint` script in the background; after one opened
-// a non-draft pull request, start `gates:lint` and then `gates:pr`.
-// On ready, start only `gates:pr`. Each script runs only if defined. It launches
-// and reports where the log is; it never blocks, verifies or reminds. Any
-// doubt about the command means: do nothing.
+// PostToolUse hook: start the repository's gates:pr in the background after
+// a successful gh pr ready or non-draft gh pr create.
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import os from 'node:os';
@@ -12,9 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = 'gates:pr';
-const LINT_SCRIPT = 'gates:lint';
-// Run order: the fast ratchet lint on the PR diff first, then the full gates.
-const SCRIPTS = [LINT_SCRIPT, SCRIPT];
+const SCRIPTS = [SCRIPT];
 const RUN_FLAG = '--run-gates';
 const DYNAMIC = '\0';
 const PULL_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/i;
@@ -452,8 +446,6 @@ function startDetached(args, cwd) {
 }
 
 // The detached side: npm is a .cmd file on Windows and needs a shell there.
-// Every script runs whatever the previous one returned: a red lint does not
-// hide the gates, and each outcome gets its own line in the log.
 function runGates(log, list, ref) {
   const safeRef = pullReference(ref);
   const names = String(list ?? '').split(',').filter(name => SCRIPTS.includes(name));
@@ -474,13 +466,10 @@ export function run(text, options) {
   let input;
   try { input = JSON.parse(text); } catch { return null; }
   const event = pullRequestEvent(input);
-  if (!event) return null;
+  if (!event || event.action === 'draft') return null;
   const root = findGitRoot(event.cwd);
   if (!root) return null;
-  // A draft gets the fast lint only (PR phase step 2); the full gates wait for
-  // `gh pr ready`, on the head that review closed (step 7).
-  const scripts = gateScripts(root).filter(name => event.action === 'create' ||
-    name === (event.action === 'draft' ? LINT_SCRIPT : SCRIPT));
+  const scripts = gateScripts(root);
   if (!scripts.length) return null;
   const { log, ref } = launchGates(root, event.ref, { ...options, scripts });
   const launched = scripts.map(name => `\`npm run ${name}\``).join(', then ');

@@ -4,7 +4,7 @@
   "capturedAt": "2026-11-30",
   "environment": {
     "isolation": "Separate temporary Windows profiles for Codex and Claude Code, each with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, CODEX_HOME, and CLAUDE_CONFIG_DIR redirected.",
-    "commandNotation": "Native commands ran from the local marketplace.",
+    "commandNotation": "Codex used the local marketplace. Claude Code installed the marketplace from the pull request branch.",
     "payloadRefresh": "Fresh installations verified on both hosts."
   },
   "installedPayload": {
@@ -117,9 +117,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:d5b92ce0fe93b598b5bac24e7293beac7b2202957049f8044b84cdbc85a9363d",
-        "fullTreeHash": "sha256:1d0179d52903f1578523d8242e72bcb487624bb614bf242a794436c1c0747dd3",
-        "fileCount": 512
+        "treeHash": "sha256:bdc4c1a896aa68693acf5bb1ee013849cd1853dadc390d6bb997addce7f619de",
+        "fullTreeHash": "sha256:4527ec58262f18813b71f3ad56f6a0b80ce54ffc583834676ec310483c6131e8"
       },
       "commands": [
         {
@@ -138,9 +137,6 @@
           "command": "codex plugin list --available --json",
           "exitCode": 0
         }
-      ],
-      "limitations": [
-        "Isolated local marketplace installation, plugin listing, manifest-selected skill inventory and byte comparison only; no model invocation, live agent discovery, or hook execution."
       ]
     },
     "claude": {
@@ -216,32 +212,9 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:1c62108bf78aa818d600a1a2e8fa7ca5d95fd908c9fcbcedd0bc88ce95d84654",
-        "fullTreeHash": "sha256:1d0179d52903f1578523d8242e72bcb487624bb614bf242a794436c1c0747dd3",
-        "fileCount": 512
+        "treeHash": "sha256:5989efeb04a32051fedd39e76bf31419bcf701c267dee41258439615e7a1a841",
+        "fullTreeHash": "sha256:4527ec58262f18813b71f3ad56f6a0b80ce54ffc583834676ec310483c6131e8"
       },
-      "installedAgents": [
-        {
-          "path": "agents/impeccable-asset-producer.md",
-          "sha256": "sha256:06ebf8c4cd2eb252c6e0138aa7ddbe9eb6696d711612f37ed9eb9ffd933b51bc",
-          "bytes": 8435
-        },
-        {
-          "path": "agents/impeccable-documenter.md",
-          "sha256": "sha256:f879e6cb889e22308426f9df04861c09e2aaddcb8b4c4ffd69db3b8fce9421d3",
-          "bytes": 3360
-        },
-        {
-          "path": "agents/impeccable-finish-reviewer.md",
-          "sha256": "sha256:02bb8bbf93ba1a8d4693ae97eb9b702642621c17f657474c8c4f3336f129902b",
-          "bytes": 15897
-        },
-        {
-          "path": "agents/impeccable-manual-edit-applier.md",
-          "sha256": "sha256:ac672f69e0bfddde453850ccc30fdb329ed3623a6a5a89d564c252d37684b718",
-          "bytes": 7199
-        }
-      ],
       "commands": [
         {
           "command": "claude --version",
@@ -252,11 +225,7 @@
           "exitCode": 0
         },
         {
-          "command": "claude plugin validate plugins/agentic-engineering-skills",
-          "exitCode": 0
-        },
-        {
-          "command": "claude plugin marketplace add ./ --scope user",
+          "command": "claude plugin marketplace add https://github.com/GiuseppeVe/agentic-engineering-skills.git#chore/remove-pr-lint-gate --scope user",
           "exitCode": 0
         },
         {
@@ -267,9 +236,6 @@
           "command": "claude plugin list --json",
           "exitCode": 0
         }
-      ],
-      "limitations": [
-        "Isolated local marketplace installation, plugin listing, manifest-selected skill inventory and byte comparison only; no model invocation, live agent discovery, or hook execution."
       ]
     }
   }
