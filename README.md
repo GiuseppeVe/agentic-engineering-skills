@@ -116,7 +116,7 @@ The [process rules](plugins/agentic-engineering-skills/skills/development-proces
 
 The plugin registers one PR-gate launcher and one fast read-only edit-lint hook as `PostToolUse` hooks. Invoke `Caveman` explicitly when you want compact communication.
 
-A `PostToolUse` hook starts the repository’s `npm run gates:pr` in the background after `gh pr ready` or `gh pr create` without `--draft`. The hook reports the log path when the root `package.json` defines the script.
+A `PostToolUse` hook starts the repository’s `npm run gates:pr` in the background after `gh pr ready` or `gh pr create` without `--draft`. The hook never blocks the tool call and reports the log path when the root `package.json` defines the script.
 
 After an edit tool modifies JS/TS files (`Edit`, `Write`, `MultiEdit`, `apply_patch`), a second `PostToolUse` hook (`edit-lint.mjs`) runs the repository's local Oxlint in fast syntactic read-only mode on only the edited files when `.oxlintrc.json` and local `oxlint` are present, returning only blocking errors and staying silent otherwise. Shared presets live in [`standards/static-analysis/`](standards/static-analysis/README.md).
 
