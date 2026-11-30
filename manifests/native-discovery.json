@@ -117,8 +117,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:bdc4c1a896aa68693acf5bb1ee013849cd1853dadc390d6bb997addce7f619de",
-        "fullTreeHash": "sha256:4527ec58262f18813b71f3ad56f6a0b80ce54ffc583834676ec310483c6131e8"
+        "treeHash": "sha256:1e6e3c2ea54f19e7542b43c75e3de028e83974d67c8a63921e52ab1872d16b8e",
+        "fullTreeHash": "sha256:5bbc0da4dd6298cc9c4d1c59f48fc32a38541ec8bd4ac65ec4add44377515e7f"
       },
       "commands": [
         {
@@ -212,8 +212,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:5989efeb04a32051fedd39e76bf31419bcf701c267dee41258439615e7a1a841",
-        "fullTreeHash": "sha256:4527ec58262f18813b71f3ad56f6a0b80ce54ffc583834676ec310483c6131e8"
+        "treeHash": "sha256:8f963f25ac9d906972808231b90f809e307bbc21c9d2c08bf4b03b2ba200d1f0",
+        "fullTreeHash": "sha256:5bbc0da4dd6298cc9c4d1c59f48fc32a38541ec8bd4ac65ec4add44377515e7f"
       },
       "commands": [
         {
@@ -225,7 +225,7 @@
           "exitCode": 0
         },
         {
-          "command": "claude plugin marketplace add https://github.com/GiuseppeVe/agentic-engineering-skills.git#chore/remove-pr-lint-gate --scope user",
+          "command": "claude plugin marketplace add https://github.com/GiuseppeVe/agentic-engineering-skills.git#chore/provide-native-git-hooks --scope user",
           "exitCode": 0
         },
         {
