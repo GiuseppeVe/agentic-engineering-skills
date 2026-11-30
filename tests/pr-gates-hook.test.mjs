@@ -349,16 +349,16 @@ test('a draft PR gets gates:lint only; the gates wait for gh pr ready', async ()
   } finally { remove(base); }
 });
 
-test('a repository with only gates:lint gets the lint run', async () => {
-  const { base, repository, home } = temporaryRepository({ 'gates:lint': 'node lint.mjs' });
-  const marker = path.join(repository, 'marker.json');
-  writeFileSync(path.join(repository, 'lint.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync('marker.json', JSON.stringify(process.argv.slice(2)));\n");
+test('ready runs only the full gate when both scripts are defined', async () => {
+  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs pr', 'gates:lint': 'node gate.mjs lint' });
+  writeFileSync(path.join(repository, 'gate.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync(process.argv[2] + '.json', JSON.stringify(process.argv.slice(3)));\n");
   try {
     const result = runHook({ tool_name: 'Bash', cwd: repository, tool_input: { command: 'gh pr ready 12' }, tool_response: { stdout: '' } }, home);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /^\[pr-gates\] Launched `npm run gates:lint` in the background for PR 12 /);
-    assert.ok(await waitFor(marker), 'the detached gates:lint run never wrote its marker');
-    assert.deepEqual(JSON.parse(readFileSync(marker, 'utf8')), []);
+    assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /^\[pr-gates\] Launched .npm run gates:pr. in the background for PR 12 /);
+    assert.ok(await waitFor(path.join(repository, 'pr.json')));
+    assert.deepEqual(JSON.parse(readFileSync(path.join(repository, 'pr.json'), 'utf8')), ['--pr', '12']);
+    assert.ok(!existsSync(path.join(repository, 'lint.json')));
   } finally { remove(base); }
 });
 

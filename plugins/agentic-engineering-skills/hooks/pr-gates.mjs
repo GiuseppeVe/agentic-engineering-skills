@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // PostToolUse hook: after a shell command opened a draft pull request, start
 // the repository's own `gates:lint` script in the background; after one opened
-// a non-draft pull request or marked one ready, start `gates:lint` and then
-// `gates:pr` (each only if defined). It launches
+// a non-draft pull request, start `gates:lint` and then `gates:pr`.
+// On ready, start only `gates:pr`. Each script runs only if defined. It launches
 // and reports where the log is; it never blocks, verifies or reminds. Any
 // doubt about the command means: do nothing.
 import { spawn, spawnSync } from 'node:child_process';
@@ -479,7 +479,8 @@ export function run(text, options) {
   if (!root) return null;
   // A draft gets the fast lint only (PR phase step 2); the full gates wait for
   // `gh pr ready`, on the head that review closed (step 7).
-  const scripts = gateScripts(root).filter(name => event.action !== 'draft' || name === LINT_SCRIPT);
+  const scripts = gateScripts(root).filter(name => event.action === 'create' ||
+    name === (event.action === 'draft' ? LINT_SCRIPT : SCRIPT));
   if (!scripts.length) return null;
   const { log, ref } = launchGates(root, event.ref, { ...options, scripts });
   const launched = scripts.map(name => `\`npm run ${name}\``).join(', then ');
