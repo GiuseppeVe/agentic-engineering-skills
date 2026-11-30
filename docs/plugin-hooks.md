@@ -1,12 +1,12 @@
 # Plugin hooks
 
-The plugin bundles one PR-gate launcher (ratchet lint and full gates) and one fast read-only static-analysis hook for edited JS/TS files. Both hosts use the standard [hook configuration](../plugins/agentic-engineering-skills/hooks/hooks.json) and run the [PR-gate launcher](../plugins/agentic-engineering-skills/hooks/pr-gates.mjs) and the [edit linter](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs).
+The plugin bundles one PR-gate launcher and one fast read-only static-analysis hook for edited JS/TS files. Both hosts use the standard [hook configuration](../plugins/agentic-engineering-skills/hooks/hooks.json) and run the [PR-gate launcher](../plugins/agentic-engineering-skills/hooks/pr-gates.mjs) and the [edit linter](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs).
 
 Invoke `Caveman` explicitly on either host. The plugin retired its startup hooks in v1.6.0.
 
-## PR lint on a draft, lint and gates when a pull request leaves draft
+## Gates when a pull request is ready
 
-The plugin registers a `PostToolUse` hook matched on the shell tools (`Bash|PowerShell`). It acts only when the command that just ran was a successful `gh pr create` — as a draft, or `gh pr create` without `--draft` — or a `gh pr ready` without `--undo`. A draft gets only the lint, the fast check of PR phase step 2; the gates wait for `gh pr ready <number>` on the head that review closed (step 7). When one text opens a draft and then marks it ready, the ready wins. Chained commands, quoted bodies, heredocs and a repository flag before the subcommand are read; whenever the command cannot be read with confidence, the hook does nothing.
+The plugin registers a `PostToolUse` hook matched on the shell tools (`Bash|PowerShell`). It launches the full gate after a successful `gh pr create` without `--draft` or `gh pr ready` without `--undo`. When one text opens a draft and then marks it ready, the ready wins. Chained commands, quoted bodies, heredocs and a repository flag before the subcommand are read; whenever the command cannot be read with confidence, the hook does nothing.
 
 What it does:
 
@@ -59,3 +59,14 @@ node --test tests/plugin-hooks.test.mjs tests/pr-gates-hook.test.mjs tests/edit-
 ```
 
 They validate the hook manifest, check command detection, run the PR-gate launcher against temporary repositories whose scripts write marker files to verify which gates run, and run the edit-lint hook against temporary repositories with clean and failing JS/TS files. Host trust, fresh-session discovery and the delivery of hook context lines still need to be checked in the installed Codex or Claude Code environment.
+
+
+## Native Git hooks
+
+The plugin ships executable `pre-commit` and `pre-push` entry points in `hooks/git/`. From a repository checkout, run:
+
+```text
+node "<plugin-root>/hooks/git/configure.mjs" <repository-relative-gate-driver>
+```
+
+Use the plugin root in the configured Git marketplace checkout so its path survives plugin version changes. The setup writes the repository-local `core.hooksPath` and `agentic.gitHookDriver` settings, which linked worktrees share. The driver runs through `sh`, with the hook name followed by Git's original arguments and standard input. It supplies the repository's gate policy and exit status. Each linked checkout needs the configured driver at the same relative path. Check the hook path during repository preflight because Git skips hooks when the configured directory disappears.

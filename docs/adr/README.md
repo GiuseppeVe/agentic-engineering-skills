@@ -23,14 +23,15 @@ Questo repository è pubblico: un ADR non contiene nomi di clienti, credenziali,
 
 | N. | Decisione | Stato |
 | --- | --- | --- |
-| [0001](0001-repository-di-prodotto-solo-hook-git-e-ci.md) | Nei repository di prodotto restano solo hook Git e CI | Accettata |
+| [0001](0001-repository-di-prodotto-solo-hook-git-e-ci.md) | Nei repository di prodotto restano solo hook Git e CI | Accettata, aggiornata in parte dalla 0012 |
 | [0002](0002-plugin-fonte-unica.md) | Regole, skill e hook generali hanno una sola fonte: il plugin | Accettata |
 | [0003](0003-gate-su-macchine-proprie.md) | I gate girano su macchine proprie e pubblicano stati del commit | Accettata |
 | [0004](0004-watchdog-di-inattivita-spento.md) | Il watchdog di inattività dei thread è spento | Accettata, esecuzione in attesa |
 | [0005](0005-hook-che-lancia-i-gate-della-pr.md) | Un hook del plugin lancia i gate quando una PR esce dalla bozza | Accettata |
 | [0006](0006-analisi-statica-condivisa-e-hook-su-modifica.md) | Analisi statica condivisa con Oxlint e feedback rapido su modifica | Accettata |
-| [0007](0007-confine-plugin-workspace-prodotto.md) | Confine a tre livelli: plugin pubblico, workspace della factory e repository di prodotto | Accettata |
+| [0007](0007-confine-plugin-workspace-prodotto.md) | Confine a tre livelli: plugin pubblico, workspace della factory e repository di prodotto | Accettata, aggiornata in parte dalla 0012 |
 | [0008](0008-verifica-leggera-e-plan-implement-a-slice.md) | Verifica leggera orientata ai layer deterministici e orchestrazione `plan-implement` a slice | Accettata |
 | [0009](0009-verifica-formale-statechart-e-skill-locali-di-prodotto.md) | Verifica formale con `statechart` ed eccezione per skill locali di verifica formale nei repository di prodotto | Accettata, sostituita in parte dalla 0010 |
 | [0010](0010-modello-di-comportamento-approvato-prima-del-piano.md) | Il comportamento con stato è modellato e approvato prima del piano | Accettata |
 | [0011](0011-verifica-formale-occasionale-in-review.md) | Verifica formale occasionale in review | Accettata |
+| [0012](0012-hook-git-distribuiti-dal-plugin.md) | Il plugin distribuisce i punti di ingresso degli hook Git | Accettata |

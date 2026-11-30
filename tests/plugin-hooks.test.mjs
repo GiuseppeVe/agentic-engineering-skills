@@ -39,7 +39,7 @@ test('PostToolUse registers the PR-gate launcher and the fast edit-lint hook', (
 });
 
 test('hook inventory contains only the registered scripts', () => {
-  assert.deepEqual(readdirSync(hookDirectory).sort(), ['edit-lint.mjs', 'hooks.json', 'pr-gates.mjs', 'simplify-review.mjs']);
+  assert.deepEqual(readdirSync(hookDirectory).sort(), ['edit-lint.mjs', 'git', 'hooks.json', 'pr-gates.mjs', 'simplify-review.mjs']);
   assert.doesNotMatch(JSON.stringify(manifest), /post-pr|post-merge|pr-skills|pr-workflow/);
   for (const script of ['pr-gates.mjs', 'edit-lint.mjs', 'simplify-review.mjs']) {
     const source = readFileSync(path.join(hookDirectory, script), 'utf8');
