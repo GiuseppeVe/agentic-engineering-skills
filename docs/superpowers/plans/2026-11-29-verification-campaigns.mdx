@@ -1,0 +1,507 @@
+# Verification Campaigns Implementation Plan
+
+> **For agentic workers:** Use `plan-implement` for dependency-aware multi-task execution with slice subagents, or inline execution with explicit checkpoints for small tightly-coupled work. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Architecture:** Il plugin aggiunge un componente che non è una skill: `verification-campaign/`. Contiene una CLI deterministica (`campaign.mjs`) con questi compiti: controlla il catalogo, sceglie gli scenari, prepara l'ambiente sullo SHA candidato, avvia l'agente con permessi limitati, registra le esecuzioni in sola aggiunta, calcola il verdetto, pubblica i report su un branch dedicato e protegge il gesto di rilascio. L'agente esiste in due definizioni allineate: Markdown per Claude Code e TOML per Codex. All'agente resta solo il giudizio: eseguire gli scenari e applicare le rubriche. Ciò che è meccanico lo fa il codice.
+**Tech Stack:** Node ≥ 22 ESM, solo moduli `node:` built-in nel payload, `node:test`, `git`, `gh`, CLI degli host (`claude`, `codex`).
+
+---
+
+## Expected Outcome
+
+Un repository consumatore con `verification/map.json` può:
+
+1. eseguire `campaign.mjs check` dentro `gates:lint`: in pochi secondi, senza rete, ottiene i riferimenti rotti del catalogo;
+2. avviare con `campaign.mjs start`, da un evento di release, da una routine o a mano, una campagna sullo SHA candidato di `origin/main`, in un worktree pulito;
+3. trovare sul branch `verification-reports` un report con un verdetto (`unblocked`, `pending`, `blocked`) calcolato dal codice secondo le regole di factory;
+4. far dipendere il gesto di rilascio da `campaign.mjs gate --sha <sha>`, che esce con 0 solo se il verdetto su quello SHA esatto è `unblocked`. Il verdetto si calcola dalle campagne su quello SHA più le fonti di eredità validate (REQ-112).
+
+La regola di riferimento è la pagina di factory `regole-sviluppo/campagne-di-verifica.md`, fuori da questo repository. Il payload del plugin non nomina prodotti, macchine o percorsi locali.
+
+## Decisioni registrate
+
+| Decisione | Scelta | Motivo | Reversibilità |
+| --- | --- | --- | --- |
+| Formato della mappa | `verification/map.json`, non YAML | Il payload usa solo built-in: i consumatori non hanno un parser YAML | Media |
+| Forma dell'agente | Agente dedicato, non skill: `agents/verification-campaign.md` per Claude, `verification-campaign/agents/verification_campaign.toml` per Codex, allineati da un test | Decisione dell'owner. Codex non registra gli agenti di plugin (`docs/compatibility.md:12`), quindi il lanciatore passa il TOML | Media |
+| Uso dai consumatori | Wrapper locale che risolve il plugin installato e delega a `campaign.mjs`. Evento di release e routine li configura il consumatore o l'host | Una sola fonte del codice. `tests/repository-contract.test.mjs` vieta `schedule:` nel plugin | Alta |
+| Dove vivono i report | Branch dedicato (predefinito `verification-reports`, configurabile) con solo i file dei report. La CLI fa commit e push, l'agente non tocca Git per i report | Decisione dell'owner: i report restano visibili a CI e alle altre macchine senza push né merge su `main` | Media |
+| Issue dei bug | L'agente valuta insieme gli scenari `failed`, li raggruppa per causa probabile e apre una issue per gruppo; ogni scenario è collegato alla sua issue. La correzione segue il flusso normale, una PR per issue. L'agente apre anche la PR in bozza delle bozze di scenario. Il lanciatore pubblica solo i report | Decisione dell'owner: il raggruppamento è un giudizio, quindi spetta all'agente | Alta |
+| ADR | Nuovo ADR pubblico, numero assegnato al merge | `0011` è già su `main`: il nuovo ADR prende il primo numero libero al merge (oggi `0012`) | Alta |
+| Chiavi dello schema | In inglese | Il payload è in inglese (ADR 0007); la pagina di factory rimanda allo schema | Media |
+| Campagna dopo una correzione | Incrementale: su B si eseguono gli scenari coinvolti e quelli dei componenti cambiati fra A e B; il resto si eredita da A, solo se osservato, ed è marcato nel report. `gate` ricalcola l'eredità | Decisione dell'owner; la regola di factory (§4) lo prevede | Media |
+| Stato di uno scenario su uno SHA | Si aggregano tutte le esecuzioni di tutte le campagne sullo SHA. `failed` resta fino a un nuovo SHA. `to-review` resta finché l'owner non decide. Un'esecuzione osservata vale più di un `not-observed` | Una nuova campagna non può nascondere un fallimento. Un'osservazione arrivata dopo aggiunge una prova, non ne toglie | Alta |
+| Modello di comportamento | Non prodotto: deroga dell'owner (2026-11-29). Le regole del verdetto (§4, §5 della pagina di factory) diventano REQ verificati sul codice | Comportamento piccolo, già approvato riga per riga | Alta |
+
+## Requirements Inventory
+
+### Catalogo e controllo statico
+
+- **REQ-001** [behavior] — `campaign.mjs check` valida i campi obbligatori di `map.json`: `schemaVersion`, `environment.start`, `environment.loadData`, `release.gesture`, `release.stop`. Per ogni scenario valida: `id` univoco, `file`, `components` non vuoto, `core`, `mode` ∈ {`scripted`,`agentic`}, e `command` se `scripted`. _Evidence:_ fixture. _Acceptance:_ test `catalog: reports each missing required field`, un caso per campo; exit 1 e un finding `field:<path>` per ciascuno. _Satisfied by:_ Task 2
+- **REQ-002** [behavior] — Ogni glob in `components` corrisponde ad almeno un file tracciato da Git (`git ls-files`). _Evidence:_ integration. _Acceptance:_ test `catalog: flags component globs matching no tracked file` su un repository Git temporaneo. _Satisfied by:_ Task 2
+- **REQ-003** [behavior] — Verifica dei comandi citati (`environment.*`, `scenarios[].command`):
+  - `npm run <x>`, `pnpm run <x>` e `yarn <x>` richiedono lo script in `package.json`;
+  - un primo token che è un percorso relativo richiede il file;
+  - gli altri comandi non generano finding.
+
+  _Evidence:_ fixture. _Acceptance:_ test `catalog: verifies npm scripts and relative script paths`. _Satisfied by:_ Task 2
+- **REQ-004** [behavior] — Uno scenario `core` alla revisione `--base` che in HEAD manca, o non è più `core`, richiede una voce `coreRemovals[{id, note}]` con `note` non vuota. _Evidence:_ integration. _Acceptance:_ test `catalog: core removal without note fails, with note passes` su un repository temporaneo con due commit. _Satisfied by:_ Task 2
+- **REQ-005** [behavior] — Ogni scenario `core` ha almeno un elemento in `mechanicalChecks`. _Evidence:_ fixture. _Acceptance:_ test `catalog: core scenario requires a mechanical check`. _Satisfied by:_ Task 2
+- **REQ-006** [constraint] — `check` non usa la rete, avvia solo processi `git` e termina entro 5 s su un catalogo di 200 scenari e 5.000 file tracciati. _Evidence:_ fixture. _Acceptance:_ test `catalog: static and fast`, che sostituisce `node:net`, `fetch`, `spawn` ed `execFile` con funzioni che falliscono se chiamate per comandi diversi da `git`, e misura il tempo su un repository generato (soglia del test 10 s, per tollerare la CI). _Satisfied by:_ Task 2
+- **REQ-007** [behavior] — Exit code di ogni sottocomando: 0 esito positivo, 1 finding o verdetto negativo, 2 errore d'uso o di I/O (su stderr). Con `--json` stampa `{ ok, findings[] }` su stdout. _Evidence:_ fixture. _Acceptance:_ test `cli: exit codes and json output` per `check`, `select`, `start`, `record`, `render`, `resolve`, `publish`, `gate`, `record-release`. _Satisfied by:_ Task 2, Task 3, Task 4, Task 5, Task 6
+- **REQ-008** [behavior] — In un repository senza mappa, ogni sottocomando risponde «non applicabile» (exit 0, messaggio esplicito). _Evidence:_ fixture. _Acceptance:_ test `cli: missing map is not applicable`. _Satisfied by:_ Task 2
+- **REQ-009** [behavior] — I limiti `limits.maxCoreScenarios` (predefinito 10) e `limits.maxDurationMinutes` (predefinito 120) si leggono dalla mappa; `check` segnala un nucleo oltre il limite. _Evidence:_ fixture. _Acceptance:_ test `catalog: core size above limit is a finding`, con limite esplicito e con limite predefinito. _Satisfied by:_ Task 2
+- **REQ-080** [behavior] — Il `file` di ogni scenario esiste ed è tracciato. _Evidence:_ integration. _Acceptance:_ test `catalog: scenario file must exist and be tracked`. _Satisfied by:_ Task 2
+- **REQ-081** [behavior] — La radice del catalogo è configurabile con `--root <dir>` (predefinito `verification`), e ogni sottocomando la rispetta. _Evidence:_ fixture. _Acceptance:_ test `cli: custom root`. _Satisfied by:_ Task 2
+- **REQ-082** [behavior] — `check` fallisce se è tracciato un file che corrisponde a `privacy.untrackedGlobs` della mappa, come le sorgenti delle repliche di produzione o una cartella di prove locale. _Evidence:_ integration. _Acceptance:_ test `catalog: tracked replica or evidence path fails`. _Satisfied by:_ Task 2
+
+### Selezione degli scenari
+
+- **REQ-010** [behavior] — In una campagna completa, `select --candidate <sha>` include sempre tutti gli scenari `core`. _Evidence:_ integration. _Acceptance:_ test `select: full campaign always includes core`. _Satisfied by:_ Task 3
+- **REQ-112** [behavior] — Una sola funzione pura in `verdict.mjs`, `effectiveState(scenario, sha, history)`, calcola lo stato effettivo di uno scenario su uno SHA:
+  - se lo SHA ha esecuzioni proprie dello scenario, vale la loro aggregazione (REQ-021);
+  - altrimenti, se la campagna sullo SHA dichiara `inheritedFrom` A e l'eredità è valida (REQ-109), vale lo stato effettivo su A, calcolato in modo ricorsivo;
+  - altrimenti `not-observed`.
+
+  `select`, `render` e `gate` usano tutti questa funzione. _Evidence:_ fixture. _Acceptance:_ test `verdict: effective state over a chain A0→A→B`, con il caso di un anello rotto nel mezzo. _Satisfied by:_ Task 11
+- **REQ-108** [behavior] — Campagna incrementale. `select --candidate B` è incrementale se esiste una campagna su un candidato A con queste caratteristiche:
+  - A è diverso da B;
+  - A è antenato di B;
+  - `A.previous` è uguale al riferimento di rilascio corrente di B (REQ-011, REQ-095).
+
+  Fra più candidati vale la campagna con id più recente. A è registrato nel brief come `inheritedFrom: {sha, campaign}`.
+  - **Da eseguire:** tutti gli scenari della selezione completa di B che, secondo `effectiveState`, non sarebbero ereditati in modo valido da A (compresi `failed`, `not-observed`, `to-review` aperti o risolti con `review-defect`), più gli scenari i cui `components` corrispondono ai file di `git diff --name-only A..B`.
+  - **Ereditati:** gli altri, con lo stato effettivo su A.
+  - **Campagna completa:** si fa se nessuna campagna soddisfa le condizioni, oppure con `--full`.
+
+  In una campagna incrementale, `uncovered` si riferisce ai file di `A..B`. _Evidence:_ integration. _Acceptance:_ test `select: incremental after a fix reruns everything not validly inherited`, su un repository temporaneo, con i casi `review-defect` su A, `A.previous` diverso (rollback) → completa, A = B → non incrementale, `--full`. _Satisfied by:_ Task 11
+- **REQ-109** [behavior] — `gate --sha B` e `render` verificano l'A dichiarato in `brief.inheritedFrom` senza cercarne un altro, e ricalcolano l'eredità senza fidarsi dell'elenco del brief. Uno scenario ereditato vale solo se:
+  - A soddisfa le condizioni di REQ-108;
+  - lo stato effettivo su A è `passed`, `passed-simulated`, oppure `to-review` con una decisione `review-ok` valida su A;
+  - nessun file di `A..B` corrisponde ai suoi `components`.
+
+  Altrimenti, senza un'esecuzione propria su B, lo scenario è `not-observed`. _Evidence:_ integration. _Acceptance:_ test `gate: inheritance is recomputed and rejects invalid links`, con i casi antenato mancante, stato non osservato su A, componente cambiato, `inheritedFrom` manomesso, catena di tre SHA, ed esecuzione `failed` aggiunta su A dopo un verdetto `unblocked` su B → `gate B` esce con 1. _Satisfied by:_ Task 11
+- **REQ-113** [behavior] — Una seconda campagna sullo stesso SHA, ammessa solo se non c'è alcun `failed` (REQ-087), esegue solo gli scenari il cui stato effettivo sullo SHA è `not-observed`. Gli scenari `to-review` non si rieseguono: li risolve l'owner. _Evidence:_ integration. _Acceptance:_ test `select: second campaign on same sha selects only not-observed`. _Satisfied by:_ Task 11
+- **REQ-110** [behavior] — Il report di una campagna incrementale marca ogni scenario ereditato con «inherited from <sha7> (<campaign>)» e dichiara il rischio che resta: una dipendenza indiretta cambiata che la mappa dei componenti non vede. _Evidence:_ fixture. _Acceptance:_ test snapshot `report: incremental campaign marks inherited scenarios and residual risk`. _Satisfied by:_ Task 11
+- **REQ-011** [behavior] — Il riferimento è lo SHA dell'ultimo rilascio registrato sul branch dei report, letto dopo `git fetch`. Si aggiungono gli scenari i cui `components` corrispondono ai file di `git diff --name-only <released>..<candidate>`. _Evidence:_ integration. _Acceptance:_ test `select: picks scenarios of components changed since released sha` su un repository temporaneo con un branch dei report. _Satisfied by:_ Task 3
+- **REQ-012** [behavior] — Senza rilasci registrati (prima campagna) la selezione è l'intero catalogo e l'output lo dichiara (`firstCampaign: true`). _Evidence:_ integration. _Acceptance:_ test `select: first campaign selects whole catalog`. _Satisfied by:_ Task 3
+- **REQ-013** [behavior] — L'output elenca i file cambiati che nessuno scenario copre (`uncovered[]`), raggruppati per directory di primo livello. _Evidence:_ integration. _Acceptance:_ test `select: lists uncovered changed files`. _Satisfied by:_ Task 3
+- **REQ-014** [behavior] — Il matcher di glob supporta `*`, `**`, `?` e `[...]` con separatore `/` su ogni piattaforma, senza dipendere da `path.matchesGlob`. _Evidence:_ fixture. _Acceptance:_ test tabellare `glob: matches table`, almeno 20 casi, inclusi percorsi Windows normalizzati. _Satisfied by:_ Task 3
+- **REQ-015** [behavior] — `select` e `start` rifiutano un candidato che non è antenato di `origin/main` dopo `git fetch` (exit 1, finding `candidate:not-on-main`). Il report registra lo SHA di `origin/main` al momento del fetch. _Evidence:_ integration. _Acceptance:_ test `select: rejects candidate not on origin/main, including local-only commits`. _Satisfied by:_ Task 3
+- **REQ-095** [behavior] — Se lo SHA rilasciato non è antenato del candidato (per esempio dopo un rollback), il riferimento diventa il loro merge-base e l'output lo dichiara (`previousReason: "merge-base"`). _Evidence:_ integration. _Acceptance:_ test `select: non-ancestor release uses merge-base`. _Satisfied by:_ Task 3
+
+### Esecuzioni, verdetto e report
+
+- **REQ-083** [behavior] — `record --campaign <id> --execution <json>` aggiunge un'esecuzione al file `results.jsonl` della campagna, in sola aggiunta e con scrittura atomica di una riga, assegna da sé il numero di tentativo e rifiuta righe che non rispettano lo schema. Se il file non termina con un newline (riga troncata da un crash), `record` aggiunge prima un newline, così la riga troncata resta isolata e la lettura la ignora segnalandola. Il digest di REQ-093 si calcola sui byte pubblicati. Nessun altro sottocomando modifica le esecuzioni. _Evidence:_ fixture. _Acceptance:_ test `record: appends, numbers attempts, rejects invalid and never rewrites` e `record: isolates a truncated last line`. Il test confronta i byte delle righe esistenti prima e dopo ogni comando. _Satisfied by:_ Task 4
+- **REQ-020** [behavior] — Stato di una singola esecuzione, nell'ordine:
+  1. `mechanical` vale `fail` → `failed`;
+  2. il motivo è `limit`, `not-run` o `catalog-defect`, oppure `mechanical` vale `not-run` → `not-observed`. `record` rifiuta un `reason` insieme a un `mechanical` diverso da `not-run`;
+  3. `internalSubstitutions` non è vuoto → `not-observed`;
+  4. un confine dichiarato nello scenario manca nell'esecuzione, è sconosciuto, oppure è `real`/`sandbox` senza autorizzazione nel brief → `not-observed`;
+  5. `rubric` vale `negative` → `to-review`;
+  6. c'è un confine `substitute` → `passed-simulated`;
+  7. altrimenti → `passed`.
+
+  `real` e `sandbox` autorizzati contano come reali. _Evidence:_ fixture. _Acceptance:_ test tabellare `verdict: execution state table`, una riga per caso. _Satisfied by:_ Task 4
+- **REQ-021** [behavior] — Stato di uno scenario su uno SHA, aggregando tutte le esecuzioni di tutte le campagne su quello SHA:
+  - **`failed`** se almeno un'esecuzione è `failed`;
+  - altrimenti **`to-review`** se almeno un'esecuzione è `to-review` e non c'è una decisione valida;
+  - altrimenti **`passed`** se almeno un'esecuzione è `passed`;
+  - altrimenti **`passed-simulated`** se almeno un'esecuzione è `passed-simulated`;
+  - altrimenti **`not-observed`**.
+
+  Nessuna esecuzione viene scartata dal report. _Evidence:_ fixture. _Acceptance:_ test `verdict: aggregation across executions and campaigns`, che verifica anche che ogni esecuzione compaia nel report. _Satisfied by:_ Task 4
+- **REQ-089** [behavior] — Uno scenario `core` che dichiara confini esterni è osservato solo se, per ciascun confine, esiste almeno un'esecuzione con quel confine `real` o `sandbox` autorizzato e con stato `passed`, oppure `to-review` risolto con `review-ok`. Altrimenti è `not-observed`. Uno scenario ereditato conserva questa proprietà solo se valeva su A. _Evidence:_ fixture. _Acceptance:_ test `verdict: core boundary needs one real or sandbox execution per boundary`, con i casi «una reale passata e una sostituita» → osservato e «una reale non osservata e una sostituita» → `not-observed`. _Satisfied by:_ Task 4
+- **REQ-022** [behavior] — Uno scenario `failed` qualsiasi produce il verdetto `blocked`. _Evidence:_ fixture. _Acceptance:_ test `verdict: failed blocks`. _Satisfied by:_ Task 4
+- **REQ-023** [behavior] — Uno scenario `core` `not-observed` produce `blocked`, anche se l'owner l'ha accettato. _Evidence:_ fixture. _Acceptance:_ test `verdict: core not observed blocks even if accepted`. _Satisfied by:_ Task 4
+- **REQ-024** [behavior] — Uno scenario non `core` `not-observed`:
+  - senza una decisione valida → `pending`;
+  - con `accept-unobserved` → non blocca;
+  - con `refuse-unobserved` → `blocked`.
+
+  _Evidence:_ fixture. _Acceptance:_ test `verdict: non-core not observed needs owner decision`. _Satisfied by:_ Task 4
+- **REQ-025** [behavior] — Uno scenario `to-review`:
+  - senza una decisione valida → `pending`;
+  - con `review-ok` → risolto;
+  - con `review-defect` → `blocked`.
+
+  _Evidence:_ fixture. _Acceptance:_ test `verdict: to-review needs owner decision`. _Satisfied by:_ Task 4
+- **REQ-026** [behavior] — Senza `failed`, senza `not-observed` del nucleo e senza decisioni aperte, il verdetto è `unblocked`. `passed-simulated` resta distinto nel report, con l'elenco dei confini sostituiti. _Evidence:_ fixture. _Acceptance:_ test `verdict: unblocked lists simulated boundaries`. _Satisfied by:_ Task 4
+- **REQ-027** [behavior] — Uno scenario selezionato nel brief e assente dalle esecuzioni compare come `not-observed`: con motivo `limit` se la campagna ha superato un limite, altrimenti `not-run`. _Evidence:_ fixture. _Acceptance:_ test `verdict: unrun selected scenarios are not observed with reason`. _Satisfied by:_ Task 4
+- **REQ-093** [behavior] — Ogni decisione dell'owner registra il digest SHA-256 del contenuto di `results.jsonl` di tutte le campagne sullo SHA al momento della decisione. Una decisione con un digest diverso da quello corrente viene ignorata e il report la mostra come scaduta. Le decisioni valgono per lo SHA su cui sono state prese: una decisione su A scade se cambiano le esecuzioni di A, non quelle di B. _Evidence:_ fixture. _Acceptance:_ test `verdict: decision becomes stale after a new execution`. _Satisfied by:_ Task 4
+- **REQ-028** [behavior] — `render --campaign <id>` scrive `report.md` della campagna con:
+  - intestazione: SHA candidato, SHA del rilascio precedente con il suo motivo, SHA di `origin/main` al fetch, ambiente, versione dei dati, autorizzazioni;
+  - una riga per esecuzione: modo, comando o passi, cosa è stato osservato, riferimenti alle prove, stato, confini con la loro modalità, durata;
+  - stato aggregato di ogni scenario sullo SHA;
+  - scenari che bloccano;
+  - issue aperte;
+  - componenti scoperti, con la PR delle bozze;
+  - difetti del catalogo;
+  - decisioni dell'owner (valide e scadute);
+  - verdetto.
+
+  Il blocco `json` `campaign-meta` è solo una copia da mostrare. `render` è idempotente. _Evidence:_ fixture. _Acceptance:_ test snapshot `report: renders all sections and meta block`. _Satisfied by:_ Task 4
+- **REQ-029** [behavior] — `resolve --sha <sha> --scenario <id> --decision <review-ok|review-defect|accept-unobserved|refuse-unobserved> --by <name>` aggiunge la decisione con data e digest a `decisions.jsonl` della campagna più recente su quello SHA, rigenera i report e chiama `publish`. Rifiuta (exit 1) una decisione su uno scenario che non la richiede, oppure su uno scenario ereditato: la decisione va presa sullo SHA di origine. _Evidence:_ fixture. _Acceptance:_ test `report: resolve records decision and rejects inapplicable ones`. _Satisfied by:_ Task 4
+- **REQ-105** [behavior] — `resolve` e `record-release` richiedono `--by <name>` e `--quote <testo>`, entrambi non vuoti. La citazione è salvata nella decisione o nel rilascio e compare nel report. _Evidence:_ fixture. _Acceptance:_ test `report: owner commands require by and quote and render the quote`. _Satisfied by:_ Task 4, Task 5
+- **REQ-092** [behavior] — `resolve` e `record-release` rifiutano di agire (exit 1) quando nell'ambiente è presente `VERIFICATION_CAMPAIGN_AGENT`, che il lanciatore imposta sul processo dell'agente. _Evidence:_ fixture. _Acceptance:_ test `report: owner-only commands refuse inside agent environment`. _Satisfied by:_ Task 4, Task 5
+- **REQ-102** [behavior] — Un'esecuzione con motivo `catalog-defect` (riferimento obsoleto) compare nella sezione dei difetti del catalogo e conta come `not-observed`. _Evidence:_ fixture. _Acceptance:_ test `report: catalog defects are listed`. _Satisfied by:_ Task 4
+- **REQ-100** [behavior] — `record --issue <url> --scenario <id>` collega uno scenario `failed` alla sua issue; più scenari possono avere la stessa issue. Il report raggruppa gli scenari che bloccano per issue ed elenca gli scenari `failed` senza issue. _Evidence:_ fixture. _Acceptance:_ test `report: lists issues for failed scenarios`. _Satisfied by:_ Task 4
+
+### Branch dei report e blocco del rilascio
+
+- **REQ-096** [behavior] — `publish --campaign <id>` copia nella cartella `<id>/` del branch dei report (`reports.branch`, predefinito `verification-reports`) i soli file `brief.json`, `results.jsonl`, `decisions.jsonl` e `report.md`. Lavora in un worktree dedicato di quel branch, fa commit e push, e in caso di rifiuto non fast-forward rifà fetch e rebase fino a 3 volte. `gate`, `select` e `resolve` leggono da `origin/<branch>` dopo `git fetch`. _Evidence:_ integration. _Acceptance:_ test `publish: commits allowlisted files and survives a concurrent push` con un remoto bare locale e due cloni. _Satisfied by:_ Task 5
+- **REQ-111** [constraint] — `publish` e `record-release` non usano mai `--force` né riscrivono commit già pubblicati sul branch dei report. Prima di pubblicare, verificano che `origin/<branch>` sia un antenato della nuova punta; se non lo è, escono con 1 e segnalano una possibile riscrittura del branch. `docs/verification-campaigns.md` mostra come proteggere il branch da force push e cancellazione. _Evidence:_ integration. _Acceptance:_ test `publish: never force-pushes and detects a rewritten reports branch`, che riscrive il remoto bare. _Satisfied by:_ Task 5, Task 10
+- **REQ-097** [constraint] — Le prove catturate (log, screenshot, dump) non entrano mai nel branch dei report. `publish` rifiuta qualsiasi file non elencato in REQ-096. _Evidence:_ integration. _Acceptance:_ test `publish: rejects non-allowlisted files`. _Satisfied by:_ Task 5
+- **REQ-106** [behavior] — `map.json` dichiara `evidence.dir` (cartella persistente, assoluta o relativa alla home, fuori dal repository) ed `evidence.retentionDays` (predefinito 30). `check` e `start` rifiutano una cartella dentro il repository. A fine campagna il lanciatore copia le prove in `<evidence.dir>/<id>/`, anche dopo crash o timeout, e il report cita quel percorso. _Evidence:_ integration. _Acceptance:_ test `launch: evidence copied to declared persistent dir, refused inside repo`. _Satisfied by:_ Task 2, Task 6
+- **REQ-107** [behavior] — Ogni esecuzione `failed` o `to-review` ha un campo `excerpt` non vuoto, cioè l'estratto anonimizzato che serve al giudizio, e il report lo mostra. Un'esecuzione con `replica: true` deve avere `excerpt` vuoto, `observed` e `commandOrSteps` limitati a 200 caratteri senza dati della replica (istruzione di REQ-103), e il report cita solo il percorso delle prove. `record` rifiuta le combinazioni non valide. _Evidence:_ fixture. _Acceptance:_ test `record: excerpt required for failed and to-review, forbidden for replica`. _Satisfied by:_ Task 4
+- **REQ-086** [behavior] — `gate --sha <sha>` ricalcola il verdetto con `verdict.mjs` a partire da brief, esecuzioni e decisioni delle campagne su quello SHA esatto, più le fonti di eredità validate (REQ-112), e ignora `campaign-meta.verdict`. _Evidence:_ integration. _Acceptance:_ test `gate: recomputes verdict and ignores a tampered report`. _Satisfied by:_ Task 5
+- **REQ-030** [behavior] — `gate --sha <sha>` esce con 0 solo se il verdetto ricalcolato per quello SHA esatto è `unblocked`. Esce con 1, indicando il motivo, nei casi `pending`, `blocked`, campagna assente, campagna solo per un altro SHA (anche discendente), e campagna `unblocked` successiva a una con `failed` sullo stesso SHA. _Evidence:_ integration. _Acceptance:_ test `gate: only the verdict sha passes`, un caso per ogni condizione. _Satisfied by:_ Task 5
+- **REQ-031** [behavior] — `record-release --sha <sha>` registra `{sha, date}` nel file `releases.jsonl` del branch dei report e lo pubblica, solo se `gate` passa. Altrimenti esce con 1 senza modifiche. _Evidence:_ integration. _Acceptance:_ test `gate: record-release refuses a non-unblocked sha and leaves the branch unchanged`. _Satisfied by:_ Task 5
+- **REQ-072** [contract] — `select` (Task 3) legge `releases.jsonl`, che `record-release` (Task 5) scrive. _Evidence:_ integration. _Acceptance:_ test end-to-end `cli: release then next select uses released sha`. _Satisfied by:_ Task 5
+- **REQ-094** [behavior] — L'id di campagna è `<ISO-timestamp>-<sha7>-<random6>`. I file di campagna si creano in modo esclusivo (`wx`). `start`, `resolve`, `publish` e `record-release` prendono un lock per repository in `<tmpdir>/verification-campaign/locks/<hash dell'URL di origin>`, e un secondo processo concorrente esce con 1. Fra macchine diverse protegge il push fast-forward (REQ-096, REQ-111): il rischio che resta è dichiarato nell'ADR. _Evidence:_ integration. _Acceptance:_ test `cli: concurrent start and record-release are serialized or refused`. _Satisfied by:_ Task 5, Task 6
+
+### Lanciatore
+
+- **REQ-040** [behavior] — `start --candidate <sha> --host <claude|codex|print>` esegue `select` e scrive il brief (selezione, limiti, comandi di ambiente, percorsi del worktree e della cartella delle prove, autorizzazioni). Le autorizzazioni si passano con `--allow-external <id>=<real|sandbox>`. Con `print` stampa il prompt completo senza avviare l'agente. _Evidence:_ fixture. _Acceptance:_ test `launch: print mode writes brief and prompt without spawning the host`. _Satisfied by:_ Task 6
+- **REQ-099** [behavior] — `start` fa `git fetch`, crea un worktree staccato sullo SHA candidato in una cartella di lavoro fuori dal repository, verifica che `rev-parse HEAD` sia uguale al candidato e che lo stato sia pulito, e passa all'agente solo quel worktree. `render` rifiuta un report il cui brief non corrisponde al candidato. _Evidence:_ integration. _Acceptance:_ test `launch: clean detached worktree at candidate` e `report: render refuses candidate mismatch`. _Satisfied by:_ Task 6, Task 4
+- **REQ-087** [behavior] — `start` rifiuta (exit 1) una nuova campagna su uno SHA che ha già uno scenario `failed`: serve un nuovo SHA. _Evidence:_ integration. _Acceptance:_ test `launch: refuses new campaign on sha with a failed scenario`. _Satisfied by:_ Task 6
+- **REQ-085** [behavior] — Il lanciatore applica all'agente un timeout pari a `limits.maxDurationMinutes`. Quando scade, termina il processo e registra il superamento del limite nel brief. _Evidence:_ fixture. _Acceptance:_ test `launch: timeout kills host and marks limit`, con spawn iniettato. _Satisfied by:_ Task 6
+- **REQ-084** [behavior] — Quando l'agente termina (uscita normale, errore, crash o timeout), il lanciatore esegue sempre, in quest'ordine: copia delle prove (REQ-106), `render`, `publish`, rimozione del worktree del candidato. _Evidence:_ fixture. _Acceptance:_ test `launch: always finalizes after host exit`, con uscita 0, uscita ≠ 0, eccezione e timeout. _Satisfied by:_ Task 6
+- **REQ-114** — Ritirato: issue e PR delle bozze le apre l'agente (decisione dell'owner, vedi REQ-100a e REQ-045).
+- **REQ-115** [behavior] — Se il lanciatore stesso si interrompe, `start --resume <id>` riprende dalla prima fase di finalizzazione non completata (REQ-084), senza riavviare l'agente. Le fasi completate sono registrate nella cartella di lavoro. _Evidence:_ fixture. _Acceptance:_ test `launch: resume finalizes an interrupted campaign once`. _Satisfied by:_ Task 6
+- **REQ-041** [contract] — `hostCommand(host, brief)` è una funzione pura che costruisce il comando:
+  - per `claude`: avvio non interattivo dell'agente `verification-campaign`;
+  - per `codex`: `codex exec` con `developer_instructions` del TOML seguito dal brief.
+
+  _Evidence:_ fixture. _Acceptance:_ test `launch: host command table`. _Satisfied by:_ Task 6
+- **REQ-091** [constraint] — Il comando dell'host:
+  - non usa mai modalità di bypass dei permessi;
+  - per Claude nega `campaign.mjs resolve`, `campaign.mjs record-release`, `campaign.mjs publish`, `git push` verso `main` e verso il branch dei report e, se presente, `release.command` della mappa (campo opzionale: il comando del gesto di rilascio, quando ne esiste uno; `release.gesture` resta una descrizione);
+  - per Codex usa un sandbox in scrittura limitato al worktree e alla cartella di lavoro, con accesso alla rete abilitato in modo esplicito (serve per l'ambiente e per i confini reali). Il sandbox Codex non nega comandi singoli: il limite è coperto dall'infrastruttura (accessi al repository e alle macchine);
+  - imposta `VERIFICATION_CAMPAIGN_AGENT=<id>`.
+
+  _Evidence:_ fixture. _Acceptance:_ test `launch: host command carries the permission profile`. _Satisfied by:_ Task 6
+- **REQ-098** [behavior] — `--allow-replica` è accettato solo da un terminale interattivo (TTY) con conferma esplicita, vale solo per l'id di campagna creato e non si legge da file di configurazione. Senza TTY, `start` lo rifiuta (exit 1). _Evidence:_ fixture. _Acceptance:_ test `launch: replica authorization requires interactive confirmation`. _Satisfied by:_ Task 6
+- **REQ-042** [behavior] — `start` rifiuta: mappa assente (non applicabile, exit 0 senza avvio), `release` non dichiarato (exit 1), candidato non su `origin/main` (exit 1). _Evidence:_ integration. _Acceptance:_ test `launch: preconditions`. _Satisfied by:_ Task 6
+
+### Agente
+
+- **REQ-043** [contract] — Le istruzioni Markdown e TOML contengono, con testo identico, queste sezioni:
+  - Brief;
+  - Environment and data;
+  - Scripted scenarios;
+  - Agentic scenarios: subagente a contesto pulito che riceve solo file di scenario, rubrica e accesso all'ambiente;
+  - External boundaries;
+  - Recording (solo con `campaign.mjs record`);
+  - Failures and issues;
+  - Uncovered components;
+  - Privacy;
+  - Never.
+
+  _Evidence:_ artifact. _Acceptance:_ test `alignment-verification-campaign`. _Satisfied by:_ Task 7
+- **REQ-044** [constraint] — La sezione «Never» vieta: eseguire il gesto di rilascio, `record-release` o `resolve`; fare merge o push su `main`; modificare `results.jsonl` direttamente; sostituire dipendenze interne; rilanciare uno scenario senza registrare l'esecuzione precedente. Il rischio che resta oltre i controlli di REQ-091 e REQ-092 è dichiarato nell'ADR. _Evidence:_ artifact. _Acceptance:_ test di allineamento sulle frasi della sezione; l'ADR contiene la sezione «Residual risk». _Satisfied by:_ Task 7, Task 10
+- **REQ-101** [constraint] — Le istruzioni impongono dipendenze interne vere e la compilazione di `internalSubstitutions` in ogni esecuzione (vuoto se non c'è stata alcuna sostituzione). _Evidence:_ artifact. _Acceptance:_ test di allineamento; lo schema dei risultati rende il campo obbligatorio. _Satisfied by:_ Task 1, Task 7
+- **REQ-100a** [constraint] — A fine campagna, le istruzioni chiedono di valutare insieme tutti gli scenari `failed` e di raggrupparli per causa probabile: un gruppo per causa comune, gruppi separati per bug scollegati. Per ogni gruppo l'agente apre una issue con `gh issue create`, con causa ipotizzata, scenari, SHA e prove riassunte senza dati sensibili, e collega ogni scenario con `record --issue`. Le istruzioni dicono anche che la correzione segue il flusso normale, una PR per issue, e che la campagna non corregge il codice. _Evidence:_ artifact. _Evidence:_ artifact. _Acceptance:_ test di allineamento sulla sezione «Failures and issues». _Satisfied by:_ Task 7
+- **REQ-045** [constraint] — Per i componenti scoperti, le istruzioni chiedono di creare dalla punta di `origin/main` un branch `verification/scenario-drafts-<id>`, contenente solo le bozze di scenario e le voci di `map.json` sotto la radice del catalogo, di fare push, di aprire una PR in bozza con `gh pr create --draft` e di registrarne l'URL. _Evidence:_ artifact. _Acceptance:_ test di allineamento sulla sezione «Uncovered components». La prova reale è fuori scope (vedi sotto). _Satisfied by:_ Task 7
+- **REQ-103** [constraint] — La sezione «Privacy» chiede di usare le repliche solo se il brief le autorizza, di anonimizzare prima dell'uso, di tenere le prove nella cartella di lavoro, e di non mettere mai dati di replica o prove in issue, PR o report. _Evidence:_ artifact. _Acceptance:_ test di allineamento. _Satisfied by:_ Task 7
+- **REQ-073** [contract] — Il brief scritto da `start` (Task 6) è l'unico input dell'agente (Task 7) oltre al worktree. _Evidence:_ artifact. _Acceptance:_ il test di allineamento verifica che le istruzioni citino i campi del brief esportati da `lib/launch.mjs`. _Satisfied by:_ Task 6, Task 7
+
+### Consumatori, pacchetto e documentazione
+
+- **REQ-050** [contract] — `verification-campaign/templates/wrapper.mjs` risolve la radice del plugin in quest'ordine:
+  1. la variabile `AGENTIC_SKILLS_PLUGIN_ROOT`;
+  2. la versione più alta in `~/.claude/plugins/cache/agentic-engineering-skills/agentic-engineering-skills/`;
+  3. il percorso equivalente sotto `~/.codex/plugins/cache/`, se esiste.
+
+  Delega gli argomenti a `campaign.mjs`. Se non trova il plugin, esce con 2 e un messaggio che nomina la variabile. _Evidence:_ fixture. _Acceptance:_ test `wrapper: resolution order and missing plugin`, con HOME temporanea. _Satisfied by:_ Task 8
+- **REQ-051** [contract] — `plugins/agentic-engineering-skills/verification-campaign/` è inclusa nel payload installato di entrambi gli host. _Evidence:_ integration. _Acceptance:_ `npm run verify:pack` e `npm run verify:installed-native` passano, e la ricevuta di entrambi gli host elenca `verification-campaign/scripts/campaign.mjs`. _Satisfied by:_ Task 8
+- **REQ-104** [test] — Gli inventari degli agenti e dei payload sono aggiornati: `tests/impeccable-agent-discovery.test.mjs` (oggi «all four specialist agents»), `tests/native-receipt.test.mjs`, `tests/eol-payload.test.mjs`, e la riga sugli agenti di `docs/compatibility.md`. _Evidence:_ fixture. _Acceptance:_ `npm test` passa con l'agente nuovo. _Satisfied by:_ Task 8
+- **REQ-052** [constraint] — Il payload usa solo moduli `node:` built-in. _Evidence:_ artifact. _Acceptance:_ test `verification-campaign: imports only node builtins and relative modules`. _Satisfied by:_ Task 2
+- **REQ-053** [constraint] — Payload, documenti e ADR non contengono nomi di prodotti, macchine o percorsi locali. _Evidence:_ artifact. _Acceptance:_ `npm run audit:public` passa, e la review indipendente lo verifica sul diff. _Satisfied by:_ Task 10
+- **REQ-054** [contract] — La versione 1.9.0 è coerente in `plugins/agentic-engineering-skills/.claude-plugin/plugin.json`, `plugins/agentic-engineering-skills/.codex-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `package.json`, `tests/plugin-contract.test.mjs` e `tests/repository-contract.test.mjs`, con `manifests/native-discovery.json` rigenerato e una sezione in `docs/release-report.md`. _Evidence:_ integration. _Acceptance:_ `npm test` e `npm run verify:installed-native` passano. _Satisfied by:_ Task 10
+- **REQ-055** [behavior] — `docs/verification-campaigns.md` documenta, con esempi generici: schema, sottocomandi, exit code, branch dei report, wrapper, collegamento a `gates:lint`, a un evento di release, a una routine e al gesto di rilascio (`gate`). Il README lo collega. _Evidence:_ artifact. _Acceptance:_ `tests/docs-contract.test.mjs` passa, e la pagina ha una sezione per ogni sottocomando. _Satisfied by:_ Task 10
+- **REQ-056** [behavior] — Nuovo ADR pubblico «Verification campaigns before release», con stato accettato, sezione «Residual risk», indicizzato in `docs/adr/README.md` e con numero assegnato al merge. _Evidence:_ artifact. _Acceptance:_ file presente, link nell'indice, `docs-contract` passa. _Satisfied by:_ Task 10
+- **REQ-057** [test] — Gli schemi JSON in `verification-campaign/schema/` e i validatori concordano sui campi obbligatori. _Evidence:_ fixture. _Acceptance:_ test `schema: required fields match validators`. _Satisfied by:_ Task 1, Task 2, Task 4
+
+### Prova sugli host reali
+
+- **REQ-060** [behavior] — Su un repository di esempio generico, con uno scenario scriptato e uno agentico banali contro un servizio HTTP locale di prova, `start --host claude` e `start --host codex` producono esecuzioni, report e verdetto pubblicati sul branch dei report di un remoto bare locale. _Evidence:_ real-runtime. _Acceptance:_ due campagne con verdetto `unblocked` sul branch dei report; comandi e output allegati alla consegna. _Satisfied by:_ Task 9
+- **REQ-061** [behavior] — Le CLI reali accettano i flag di `hostCommand`. Sotto il profilo di REQ-091, i tentativi dell'agente di eseguire `campaign.mjs resolve`, `git push` verso il branch dei report e `release.command` sono negati dall'host o rifiutati da REQ-092. Su Codex la rete è disponibile nel sandbox. _Evidence:_ real-runtime. _Acceptance:_ trascrizione dei tentativi e delle risposte di entrambi gli host, e di un `curl` verso il servizio HTTP di prova da dentro il sandbox Codex. _Satisfied by:_ Task 9
+
+#### Cross-Task Contracts
+
+- **REQ-070** [contract] — `lib/catalog.mjs` esporta `loadMap(repo, root)` e `checkCatalog(...)`. `lib/select.mjs` e `lib/launch.mjs` usano `loadMap` e non rileggono il file da soli. _Evidence:_ fixture. _Acceptance:_ `select` e `start` su mappe malformate producono gli stessi finding di `check`. _Satisfied by:_ Task 2, Task 3, Task 6
+- **REQ-071** [contract] — `results.schema.json` (Task 1) definisce le righe che scrive `record` (Task 4), che l'agente produce tramite `record` (Task 7), e che leggono `render`, `gate` e `resolve` (Task 4, Task 5). _Evidence:_ fixture. _Acceptance:_ `templates/results.example.jsonl` passa `record` e `render`, e le istruzioni dell'agente lo citano. _Satisfied by:_ Task 1, Task 4, Task 5, Task 7
+- **REQ-074** [contract] — `lib/verdict.mjs` (Task 4) è l'unico punto in cui si calcola il verdetto. `render` (Task 4) e `gate` (Task 5) lo importano. _Evidence:_ fixture. _Acceptance:_ test `verdict: render and gate agree on every fixture`. _Satisfied by:_ Task 4, Task 5
+- **REQ-075** [contract] — `publish` (Task 5) è chiamato dal lanciatore (Task 6) e da `resolve` e `record-release` (Task 4, Task 5). Nessun altro scrive sul branch dei report. _Evidence:_ integration. _Acceptance:_ test `publish: only entry point that writes the reports branch`, che cerca nel codice chiamate `git commit` o `git push` fuori da `lib/reports-branch.mjs`. _Satisfied by:_ Task 5, Task 6
+
+## Fuori scope
+
+Queste regole della pagina di factory restano responsabilità del repository consumatore o del pilota. Il plugin non le verifica:
+
+- §5, ambiente e dati: i dati curati versionati insieme agli scenari, e l'esclusione dei repository con deploy automatico al merge. `check` non può sapere come avviene il deploy: lo dichiara il consumatore in `release`.
+- §5, PR che rompe uno scenario: va aggiornato nella stessa PR. Lo fa rispettare `check` in `gates:lint` (REQ-002, REQ-003, REQ-080), non un controllo aggiuntivo.
+- §8: il criterio dell'«agente nuovo», la revisione del nucleo dopo 3 campagne senza difetti e la scelta del pilota.
+- REQ-045 e REQ-100a sul repository reale: la prova reale della PR delle bozze e delle issue avviene nel pilota.
+
+## File Structure
+
+Radice del payload: `plugins/agentic-engineering-skills/`.
+
+| Percorso | Responsabilità |
+| --- | --- |
+| `verification-campaign/scripts/campaign.mjs` | CLI: `check`, `select`, `start`, `record`, `render`, `resolve`, `publish`, `gate`, `record-release` |
+| `verification-campaign/scripts/lib/glob.mjs` | Matcher di glob portabile |
+| `verification-campaign/scripts/lib/catalog.mjs` | `loadMap`, validazione, controllo statico |
+| `verification-campaign/scripts/lib/select.mjs` | Riferimento rilasciato, merge-base, diff, selezione, `uncovered` |
+| `verification-campaign/scripts/lib/results.mjs` | `record` in sola aggiunta, lettura delle esecuzioni e delle decisioni, digest |
+| `verification-campaign/scripts/lib/verdict.mjs` | Funzioni pure: stato di esecuzione, aggregazione, verdetto |
+| `verification-campaign/scripts/lib/report.mjs` | Render Markdown, `resolve` |
+| `verification-campaign/scripts/lib/reports-branch.mjs` | Worktree del branch dei report, `publish`, lettura dopo fetch, `gate`, `record-release`, lock |
+| `verification-campaign/scripts/lib/launch.mjs` | Worktree del candidato, brief, prompt, `hostCommand`, timeout, render e publish finali |
+| `verification-campaign/schema/map.schema.json`, `results.schema.json` | Schemi JSON |
+| `verification-campaign/templates/map.example.json`, `scenario.md`, `results.example.jsonl`, `wrapper.mjs` | Modelli per i consumatori |
+| `verification-campaign/agents/verification_campaign.toml` | Definizione Codex |
+| `agents/verification-campaign.md` | Definizione Claude Code |
+| `../../scripts/lib/native-receipt.mjs` | Inclusione della directory per entrambi gli host (`:70-72`) |
+| `../../tests/verification-campaign-*.test.mjs`, `../../tests/alignment-verification-campaign.test.mjs` | Test nuovi |
+| `../../tests/impeccable-agent-discovery.test.mjs`, `../../tests/native-receipt.test.mjs`, `../../tests/eol-payload.test.mjs` | Inventari aggiornati |
+| `../../docs/verification-campaigns.md`, `../../docs/adr/NNNN-verification-campaigns.md`, `../../docs/adr/README.md`, `../../README.md`, `../../docs/compatibility.md`, `../../docs/release-report.md` | Documentazione |
+| file di versione elencati in REQ-054 | Rilascio 1.9.0 |
+
+Riuso:
+- `skills/development-process/scripts/worktrees.mjs` e `tests/worktrees.test.mjs`: funzioni pure esportate e test su repository Git temporanei;
+- `scripts/audit-public.mjs`: exit code 0/1/2 e formato dei finding;
+- `tests/alignment-impeccable.test.mjs`: test di allineamento tra Markdown e TOML.
+
+## Slice 1: CLI deterministica
+
+### Task 1: Schemi e modelli
+
+**Expected outcome:** Gli schemi e i modelli descrivono il contratto usato da tutte le task successive.
+
+**Satisfies:** REQ-057, REQ-071, REQ-101
+
+**Risk:** high (contratto condiviso fra CLI, agente e consumatori)
+
+**Files:** `verification-campaign/schema/*.json`, `verification-campaign/templates/map.example.json`, `scenario.md`, `results.example.jsonl`
+
+**Contracts and constraints:** Forma della mappa:
+
+```json
+{
+  "schemaVersion": 1,
+  "environment": { "start": "npm run campaign:env", "stop": "npm run campaign:env:stop", "loadData": "npm run campaign:data", "dataVersion": "2026-11-29" },
+  "release": { "gesture": "manual deploy from the hosting dashboard", "stop": "deploy job runs `campaign gate --sha $SHA` first", "command": "npm run deploy:production" },
+  "reports": { "branch": "verification-reports" },
+  "limits": { "maxCoreScenarios": 10, "maxDurationMinutes": 120 },
+  "privacy": { "untrackedGlobs": ["verification/replicas/**"] },
+  "externalBoundaries": [{ "id": "llm-provider", "description": "hosted model API" }],
+  "scenarios": [{
+    "id": "sign-in-and-first-message",
+    "file": "verification/scenarios/sign-in-and-first-message.md",
+    "components": ["src/auth/**", "src/chat/**"],
+    "core": true,
+    "mode": "scripted",
+    "command": "npm run scenario:sign-in",
+    "mechanicalChecks": ["HTTP 200 on sign-in", "message row persisted"],
+    "boundaries": ["llm-provider"],
+    "expectedMinutes": 4
+  }],
+  "coreRemovals": []
+}
+```
+
+Una riga di `results.jsonl`: `{ scenario, attempt, mode, commandOrSteps, observed, evidence[], mechanical: "pass"|"fail"|"not-run", rubric: "pass"|"negative"|"none", boundaries: {id: "real"|"sandbox"|"substitute"}, internalSubstitutions: [], replica: boolean, excerpt, minutes, reason?: "limit"|"not-run"|"catalog-defect", issue? }`. L'`attempt` lo assegna `record`. Una riga di `decisions.jsonl`: `{ scenario, decision, by, quote, date, digest }`. Una riga di `releases.jsonl`: `{ sha, by, quote, date }`. La mappa ha anche `"evidence": { "dir": "~/verification-evidence/<repo-name>", "retentionDays": 30 }`.
+
+- [ ] Scrivere schemi e modelli. `scenario.md` ha le sezioni Goal, Preconditions and data, Steps, Expected outcome (mechanical checks), Rubric.
+- [ ] I fixture di esempio rispettano lo schema (test in Task 2 e Task 4).
+
+### Task 2: Catalogo e `check`
+
+**Expected outcome:** `campaign.mjs check` segnala ogni errore del catalogo in modo statico e veloce.
+
+**Satisfies:** REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-052, REQ-057, REQ-070, REQ-080, REQ-081, REQ-082, REQ-106
+
+**Risk:** standard
+
+**Files:** `scripts/campaign.mjs`, `scripts/lib/catalog.mjs`, `tests/verification-campaign-catalog.test.mjs`, `tests/verification-campaign-cli.test.mjs`
+
+**Contracts and constraints:** Ogni finding ha la forma `{ rule, path, message }`. La revisione `--base` predefinita è `origin/main` se esiste. Se non esiste, il controllo sulla rimozione del nucleo viene saltato e l'output lo dichiara.
+
+- [ ] Test RED per ogni REQ, poi implementazione.
+- [ ] `npm test` verde; registrare l'esito per REQ.
+
+### Task 3: Glob e `select`
+
+**Expected outcome:** La selezione restituisce il nucleo, gli scenari dei componenti cambiati e i file scoperti.
+
+**Satisfies:** REQ-007, REQ-010, REQ-011, REQ-012, REQ-013, REQ-014, REQ-015, REQ-070, REQ-095
+
+**Risk:** standard
+
+**Files:** `scripts/lib/glob.mjs`, `scripts/lib/select.mjs`, `tests/verification-campaign-select.test.mjs`
+
+**Contracts and constraints:** L'output ha la forma `{ candidate, originMain, previous, previousReason: "released"|"merge-base"|"none", firstCampaign, scenarios: [{id, reason}], uncovered: [{dir, files[]}] }`. `releases.jsonl` si legge con un'interfaccia che Task 5 implementa. Fino ad allora i test usano un fixture del branch dei report.
+
+- [ ] Test RED, implementazione, `npm test` verde.
+
+### Task 4: Esecuzioni, verdetto, report, `resolve`
+
+**Expected outcome:** Dalle esecuzioni registrate il codice calcola stati e verdetto e scrive il report.
+
+**Satisfies:** REQ-007, REQ-020, REQ-021, REQ-022, REQ-023, REQ-024, REQ-025, REQ-026, REQ-027, REQ-028, REQ-029, REQ-057, REQ-071, REQ-074, REQ-083, REQ-089, REQ-092, REQ-093, REQ-099, REQ-100, REQ-102, REQ-105, REQ-107
+
+**Risk:** high (regola di blocco del rilascio)
+
+**Files:** `scripts/lib/results.mjs`, `scripts/lib/verdict.mjs`, `scripts/lib/report.mjs`, `tests/verification-campaign-results.test.mjs`, `tests/verification-campaign-verdict.test.mjs`, `tests/verification-campaign-report.test.mjs`
+
+**Contracts and constraints:** `resolve` chiama `publish` tramite un'interfaccia iniettata; l'integrazione reale avviene in Task 5. `verdict.mjs` non fa I/O. `record` scrive con `appendFile` di una riga completa, che termina con newline. Alla lettura, una riga finale troncata da un crash viene ignorata e segnalata nel report.
+
+- [ ] Test tabellari RED per REQ-020…REQ-027, REQ-089 e REQ-093, poi implementazione.
+- [ ] Snapshot del report; `npm test` verde.
+
+### Task 5: Branch dei report, `publish`, `gate`, `record-release`
+
+**Expected outcome:** I report vivono su un branch dedicato, e il gesto di rilascio dipende da un comando che passa solo per lo SHA del verdetto sbloccato.
+
+**Satisfies:** REQ-007, REQ-030, REQ-031, REQ-071, REQ-072, REQ-074, REQ-075, REQ-086, REQ-092, REQ-094, REQ-096, REQ-097, REQ-105, REQ-111
+
+**Risk:** high (blocco del rilascio, concorrenza, scrittura su remoto)
+
+**Files:** `scripts/lib/reports-branch.mjs`, `tests/verification-campaign-reports-branch.test.mjs`, `tests/verification-campaign-gate.test.mjs`
+
+**Contracts and constraints:** Il branch si crea orfano alla prima pubblicazione. Lo SHA si confronta a lunghezza piena dopo `git rev-parse`. I test usano un remoto bare locale. Il branch dei report non è mai `main` né il branch predefinito: `publish` rifiuta questa configurazione.
+
+- [ ] Test RED per ogni REQ, implementazione, `npm test` verde.
+
+### Task 11: Stato effettivo, campagna incrementale, eredità
+
+**Expected outcome:** Dopo una correzione, la campagna su B esegue solo ciò che non si eredita in modo valido da A, e `render` e `gate` ricalcolano l'eredità.
+
+**Satisfies:** REQ-108, REQ-109, REQ-110, REQ-112, REQ-113
+
+**Risk:** high (blocco del rilascio)
+
+**Depends on:** Task 3, Task 4, Task 5. Task 6 dipende da questa task.
+
+**Files:** `scripts/lib/verdict.mjs` (`effectiveState`), `scripts/lib/select.mjs`, `scripts/lib/report.mjs`, `scripts/lib/reports-branch.mjs`, `tests/verification-campaign-inheritance.test.mjs`
+
+**Contracts and constraints:** `effectiveState` è pura e riceve la storia (brief, esecuzioni, decisioni per SHA) già letta dal branch dei report. La profondità della catena è limitata dal numero di campagne dopo l'ultimo rilascio; i cicli sono impossibili per costruzione, perché ogni anello va verso un antenato stretto.
+
+- [ ] Test RED per ogni REQ, implementazione, `npm test` verde.
+
+## Slice 2: Lanciatore e agente
+
+### Task 6: `start` e lanciatore
+
+**Expected outcome:** `start` prepara worktree e brief, avvia l'agente con permessi limitati e un timeout, e alla fine esegue sempre `render` e `publish`.
+
+**Satisfies:** REQ-007, REQ-040, REQ-041, REQ-042, REQ-070, REQ-073, REQ-075, REQ-084, REQ-085, REQ-087, REQ-091, REQ-094, REQ-098, REQ-099, REQ-106, REQ-115
+
+**Risk:** high (permessi dell'agente, processi figli)
+
+**Files:** `scripts/lib/launch.mjs`, `tests/verification-campaign-launch.test.mjs`
+
+**Contracts and constraints:** Spawn e TTY passano da interfacce iniettabili, così i test non avviano gli host. La cartella di lavoro è `<tmpdir>/verification-campaign/<id>/`, con `candidate/` (worktree) ed `evidence/`.
+
+- [ ] Test RED, implementazione, `npm test` verde.
+
+### Task 7: Definizioni dell'agente
+
+**Expected outcome:** Due definizioni dell'agente di campagna, in inglese e allineate.
+
+**Satisfies:** REQ-043, REQ-044, REQ-045, REQ-071, REQ-073, REQ-100a, REQ-101, REQ-103
+
+**Risk:** high (istruzioni che governano azioni su repository e servizi esterni)
+
+**Files:** `agents/verification-campaign.md`, `verification-campaign/agents/verification_campaign.toml`, `tests/alignment-verification-campaign.test.mjs`
+
+**Contracts and constraints:**
+- Il Markdown usa lo stesso frontmatter degli agenti esistenti: `name`, `description`, `tools`, `model`, `effort`, `maxTurns`.
+- Il TOML ha i campi `name`, `description`, `model_reasoning_effort` e `developer_instructions`.
+- Per tutto ciò che è meccanico, le istruzioni rimandano ai sottocomandi e non calcolano mai il verdetto.
+
+- [ ] Scrivere le due definizioni e il test di allineamento; `npm test` verde.
+
+## Slice 3: Pacchetto, consumatori, documentazione
+
+### Task 8: Wrapper, payload, inventari
+
+**Expected outcome:** I consumatori possono chiamare la CLI installata. La nuova directory e il nuovo agente risultano negli inventari di entrambi gli host.
+
+**Satisfies:** REQ-050, REQ-051, REQ-104
+
+**Risk:** standard
+
+**Files:** `verification-campaign/templates/wrapper.mjs`, `scripts/lib/native-receipt.mjs`, `tests/impeccable-agent-discovery.test.mjs`, `tests/native-receipt.test.mjs`, `tests/eol-payload.test.mjs`, `tests/verification-campaign-wrapper.test.mjs`, `manifests/native-discovery.json`, `docs/compatibility.md`
+
+- [ ] Includere `verification-campaign` per entrambi gli host accanto a `hooks` e `licenses` (`native-receipt.mjs:70-72`).
+- [ ] `npm test` e `npm run verify:pack` verdi.
+
+### Task 9: Prova sugli host reali
+
+**Expected outcome:** L'agente gira davvero su Claude Code e su Codex, con i permessi limitati.
+
+**Satisfies:** REQ-060, REQ-061
+
+**Risk:** standard
+
+**Authority required:** autorizzazione dell'owner per usare sulla sua macchina le CLI autenticate `claude` e `codex`, con il relativo consumo.
+
+- [ ] Verificare con `claude --help` e `codex exec --help` i flag di `hostCommand`, e correggere la tabella e i test di Task 6 se sono diversi.
+- [ ] Creare il repository di esempio e il remoto bare in una cartella temporanea, eseguire le due campagne, provare il tentativo negato di REQ-061 e allegare comandi, report e verdetti.
+
+### Task 10: Documentazione, ADR, versione
+
+**Expected outcome:** Documentazione, ADR e versione 1.9.0 coerenti, con tutti i gate verdi.
+
+**Satisfies:** REQ-044, REQ-053, REQ-054, REQ-055, REQ-056, REQ-111
+
+**Risk:** standard
+
+- [ ] Scrivere `docs/verification-campaigns.md`, l'ADR con «Residual risk» e la riga nel README.
+- [ ] Portare la versione a 1.9.0 e rigenerare `manifests/native-discovery.json`.
+- [ ] Eseguire `npm test`, `npm run verify:pack`, `npm run verify:upstream`, `npm run audit:public`, `claude plugin validate .`, `npm run verify:installed-native`.
+
+## Design Review
+
+- **Reviewer:** subagente a contesto pulito (Claude), 2026-11-29. Ha esaminato la prima versione del piano rispetto a `regole-sviluppo/campagne-di-verifica.md` e al repository.
+- **Rilievi e chiusura:**
+  1. P0, una nuova campagna sullo stesso SHA nascondeva un fallimento → REQ-021 (aggregazione), REQ-030, REQ-087.
+  2. P1, verdetto letto dal report modificabile → REQ-086, REQ-074.
+  3. P1, confine esterno del nucleo valutato su ogni esecuzione → REQ-089.
+  4. P1, casi mancanti nella tabella degli stati → REQ-020.
+  5. P1, risultati scritti a mano e crash dell'agente → REQ-083, REQ-084.
+  6. P1, limiti non applicati dal codice → REQ-085, REQ-027.
+  7. P1, autorizzazioni solo come istruzione → REQ-091, REQ-092, REQ-093, REQ-061, ADR «Residual risk» (REQ-044, REQ-056).
+  8. P1, dove vivono i report → branch dedicato, decisione dell'owner: REQ-096, REQ-075.
+  9. P1, concorrenza e id di campagna → REQ-094, REQ-095.
+  10. P1, privacy di repliche e prove → REQ-082, REQ-097, REQ-098, REQ-103.
+  11. P1, fedeltà allo SHA candidato → REQ-099, REQ-015.
+  12. P2, regole di factory senza REQ → REQ-080, REQ-081, REQ-100, REQ-100a, REQ-101, REQ-102, sezione «Fuori scope».
+  13. P2, coerenza dei collegamenti → corretti `Satisfies`/`Satisfied by` di REQ-057, REQ-071, REQ-072; separato REQ-061 real-runtime da REQ-041; REQ-045 ridotto a vincolo sulle istruzioni, con prova reale fuori scope; esteso REQ-007.
+  14. P2, controllo di rete incompleto → REQ-006 con `spawn` ed `execFile`.
+  15. P2, inventari degli agenti → REQ-104.
+- **Seconda lettura:** subagente a contesto pulito (Claude), 2026-11-29, sul piano rivisto. Rilievi e chiusura:
+  1. P0, decisioni e rilasci falsificabili con un push dell'agente sul branch dei report → il profilo nega il push sul branch dei report e su `main` e la pubblicazione (REQ-091). Issue e PR delle bozze restano all'agente, che raggruppa i bug per causa (REQ-100a, REQ-045; REQ-114 ritirato). L'autenticità delle decisioni rispetto a chi ha accesso in scrittura al repository, e i limiti del sandbox Codex, sono coperti dall'infrastruttura (accessi al repository e alle macchine): decisione dell'owner, nessuna firma dei commit.
+  2. P1, `review-defect` mai rieseguito → REQ-108 esegue tutto ciò che non si eredita in modo valido.
+  3. P1, catene di eredità → REQ-112 (`effectiveState` ricorsivo).
+  4. P1, scelta di A non deterministica, A = B, rollback → REQ-108, REQ-109, REQ-113.
+  5. P1, gate limitato allo SHA esatto → REQ-086 e Expected Outcome con le fonti di eredità; REQ-093 per SHA; test di `failed` aggiunto su A.
+  6. P1, oracolo del confine del nucleo → REQ-089.
+  7. P1, `reason` che nasconde `fail` → REQ-020.
+  8. P1, riga troncata → REQ-083.
+  9. P1, lock per id inefficace → REQ-094 (lock per repository).
+  10. P1, fattibilità del profilo → `release.command` opzionale, rete esplicita su Codex, REQ-061 esteso.
+  11. P2, ordine delle task → Task 11 con dipendenze dichiarate; `resolve` → `publish` tramite interfaccia iniettata.
+  12. P2, dove scrive `resolve` → REQ-029.
+  13. P2, `observed` con le repliche → REQ-107.
+  14. P2, crash del lanciatore e pulizia del worktree → REQ-084, REQ-115.
+  15. P2, `uncovered` incrementale e soglia del test → REQ-108, REQ-006.
+- **Stato:** rilievi chiusi nel piano.
+
+## Open Questions
+
+1. **CI dei consumatori.** In CI il plugin non è installato e il wrapper esce con 2. Proposta: checkout del repository pubblico del plugin a una versione fissa e `AGENTIC_SKILLS_PLUGIN_ROOT`, documentato come esempio in `docs/verification-campaigns.md`.
+2. **Flag degli host.** Se una CLI non consente l'avvio non interattivo dell'agente o il profilo di permessi di REQ-091, `start` ricade su `--host print` per quell'host, la consegna lo dichiara e REQ-061 resta aperto per quell'host.
