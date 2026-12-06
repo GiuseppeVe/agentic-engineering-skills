@@ -57,3 +57,28 @@ test("the checked-in manifests are consistent with the CLI against HEAD", () => 
   const out = execFileSync(process.execPath, ["scripts/verify-version-bump.mjs", "--base", "HEAD"], { encoding: "utf8" });
   assert.match(out, /no bump required/);
 });
+
+test("CLI flags a plugin file moved out of the plugin (rename detection must not hide it)", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, renameSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join, dirname, resolve } = await import("node:path");
+  const root = mkdtempSync(join(tmpdir(), "version-bump-"));
+  const cli = resolve("scripts/verify-version-bump.mjs");
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, encoding: "utf8" });
+  try {
+    const manifest = (path, body) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), JSON.stringify(body)); };
+    for (const { path } of versionSources) {
+      manifest(path, path.endsWith("marketplace.json") ? { plugins: [{ name: "agentic-engineering-skills", version: "1.0.0" }] } : { version: "1.0.0" });
+    }
+    mkdirSync(join(root, "plugins/agentic-engineering-skills/skills/x"), { recursive: true });
+    writeFileSync(join(root, "plugins/agentic-engineering-skills/skills/x/y.md"), "same content\n".repeat(20));
+    git("init", "-q"); git("add", "-A"); git("commit", "-qm", "base");
+    const base = git("rev-parse", "HEAD").trim();
+    mkdirSync(join(root, "docs"), { recursive: true });
+    renameSync(join(root, "plugins/agentic-engineering-skills/skills/x/y.md"), join(root, "docs/y.md"));
+    git("add", "-A"); git("commit", "-qm", "move out");
+    assert.throws(() => execFileSync(process.execPath, [cli, "--base", base], { cwd: root, stdio: "pipe" }), /not above base 1\.0\.0/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

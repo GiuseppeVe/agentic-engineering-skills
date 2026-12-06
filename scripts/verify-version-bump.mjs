@@ -14,7 +14,7 @@ if (!base) {
 }
 
 const git = async (...args) => (await run("git", ["-C", root, ...args], { maxBuffer: 64 * 1024 * 1024 })).stdout;
-const changedFiles = (await git("diff", "--name-only", "-z", base, "HEAD")).split("\0").filter(Boolean);
+const changedFiles = (await git("diff", "--name-only", "--no-renames", "-z", base, "HEAD")).split("\0").filter(Boolean);
 const baseVersion = JSON.parse(await git("show", `${base}:${baseVersionPath}`)).version;
 const headVersions = {};
 for (const { path, read } of versionSources) headVersions[path] = read(JSON.parse(await readFile(join(root, path), "utf8")));

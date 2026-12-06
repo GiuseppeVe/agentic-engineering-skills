@@ -39,7 +39,7 @@ export function checkVersionBump({ changedFiles, baseVersion, headVersions }) {
     const base = parseVersion(baseVersion);
     const head = parseVersion(values[0][1]);
     if (!base) errors.push(`base version "${baseVersion}" is not x.y.z`);
-    else if (compareVersions(head, base) <= 0) errors.push(`${pluginPrefix}** changed but the version is ${values[0][1]}, not above base ${baseVersion}: raise at least the patch version in every manifest`);
+    else if (compareVersions(head, base) <= 0) errors.push(`${pluginPrefix}** changed but the version is ${values[0][1]}, not above base ${baseVersion}: raise at least the patch version in every manifest (${versionSources.map(s => s.path).join(", ")}), then update the version asserted in tests/plugin-contract.test.mjs and tests/repository-contract.test.mjs and the hashes in manifests/native-discovery.json`);
   }
   return { ok: errors.length === 0, errors, required };
 }
