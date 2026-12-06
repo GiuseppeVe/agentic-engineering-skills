@@ -15,6 +15,7 @@ Write the spec as a standalone `.mdx` artifact, not a `.md` file.
 
 **Save specs to:** `docs/superpowers/specs/YYYY-MM-DD-<feature-name>.mdx`
 - User preferences for spec location override this default, but the file extension stays `.mdx`.
+- When the repository keeps an active index (`docs/work/ACTIVE.md`) and an archive (`docs/work/archive/`), read the index first to link related work and avoid duplicates, add the new spec to the index, and archive any spec this one supersedes under the archive rule in the [daily workflow](../development-process/references/daily-workflow.md#mandate-and-git).
 
 The `.mdx` file is the durable source of truth; the project issue tracker is its publication and coordination surface. Publication follows the authorization gate in the process below.
 
@@ -58,6 +59,8 @@ flowchart TD
 ## Process
 
 1. Inspect only missing context needed to describe the current system. Use the project domain glossary and respect applicable ADRs. Reuse prior exploration.
+
+For a wide design (several plans, threads, or repositories), the spec is one of three deliverables: the spec, the ADRs for its architectural or contract decisions, and a contracts map naming each shared contract's producer, consumer, and first concrete proof. Do not write detailed implementation plans or their Design Review now; they are written when each package launches, against the then-current Git base (see `writing-plans`).
 
 2. If the project maintains an implementation-findings or recurring-gaps log, check it for past issues in this area. Address recurring failures explicitly as requirements, constraints, or open questions. If a relevant log is unavailable, disclose that limit.
 

@@ -4,7 +4,7 @@ Portable process rules for everyday work in repositories that adopt this workflo
 
 ## Mandate and Git
 
-- Discovery, audit, and planning are read-only.
+- Discovery, audit, and planning are read-only for source code (index and archive edits under `docs/work/` are documentation).
 - Implementation, commit, push, PR, and live operations are separate scopes: act only within the authorized scope. Available tools or credentials do not expand the mandate.
 - Exhaust legitimate paths within the mandate before asking the owner. Ask only for product or contract decisions, missing permissions, or credentials.
 - Deployments, cloud resources, credentials, and product decisions require explicit owner approval.
@@ -12,6 +12,7 @@ Portable process rules for everyday work in repositories that adopt this workflo
 - Edit code, configuration, and tests in a dedicated branch and worktree (`<repo-root>/.worktrees/<name>`); keep the `main` checkout for reading current state. Docs-only edits are exempt.
 - Stage only touched paths; never `git add .`. No direct pushes to `main`, force-pushes, or destructive resets.
 - Preserve others' work: check status, branch, SHA, and diff before editing or committing. Close worktrees and branches you open when done, or list them in the closing report with path, branch, and state. Inventory all worktrees of a repository with `scripts/worktrees.mjs`; removal covers only merged clean worktrees and requires owner authorization.
+- Active work index: when the repository keeps `docs/work/ACTIVE.md` (open specs, plans, dependencies, shared contracts) and `docs/work/archive/`, read the index before starting. Update it when a spec or plan opens or closes. At closure, move closed or superseded documents to the archive with `git mv` only once closure is demonstrable (merged PR or recorded decision), then fix the index and every link to the moved file in the same commit; references pinned to a commit or hash stay on the original path.
 - Merging into `main` requires explicit owner authorization for that PR. Merging into non-`main` branches is within agent authority unless restricted by a mandate.
 
 ## Verification
