@@ -18,7 +18,7 @@ The master coordinates the map; only one author updates any given section at a t
 
 ## Wide-design deliverables
 
-A wide design (several plans, streams, or repositories) is delivered as three artifacts: the spec, the ADRs for its architectural or contract decisions, and the contracts map. Detailed plans and their design review are not part of it: they are written just in time, when each package launches, against a verified Git base (see `writing-plans`). Do not draft them early to "complete" the design. The design closes when the contracts map is approved, even if no package starts yet.
+A wide design (several plans, streams, or repositories) is delivered as three artifacts: the spec, the ADRs for its architectural or contract decisions, and the contracts map. Detailed plans and their design review are not part of it: they are written just in time, when each package launches, against a verified Git base (see `writing-plans`). Do not draft them early to "complete" the design. The design closes when the spec, ADRs, and contracts map are approved, even if no package starts yet; for a wide design, detailed plans and their reviews are not closure criteria, and the implementation handoff states that each package's plan is written and reviewed at its launch.
 
 When the repository keeps an active index (`docs/work/ACTIVE.md`) and an archive (`docs/work/archive/`), read the index before coordinating, add the design's specs, maps, and plans to it as they appear, and archive closed or superseded ones at closure.
 

@@ -1,5 +1,5 @@
 diff --git a/writing-plans/SKILL.md b/writing-plans/SKILL.md
-index b1613eb..f9a80e6 100644
+index b1613eb..a268416 100644
 --- a/writing-plans/SKILL.md
 +++ b/writing-plans/SKILL.md
 @@ -3 +3 @@
@@ -21,7 +21,7 @@ index b1613eb..f9a80e6 100644
 -**Context:** If working in an isolated worktree, it should have been created via the `superpowers:using-git-worktrees` skill at execution time.
 +- Respect system and host constraints. Within those constraints, follow explicit user instructions over repository defaults. Otherwise use the repository's canonical plan location (for example, `docs/work/plans/`). Use `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.mdx` only when neither provides a location.
 +- For multiple review artifacts, use `docs/superpowers/plans/YYYY-MM-DD-<feature-name>/plan.mdx` as the fallback, with optional `canvas.mdx` for visual review and `prototype.mdx` for interaction notes.
-+- If the repository keeps an active index (`docs/work/ACTIVE.md`) and an archive (`docs/work/archive/`), read the index before planning to find related specs, plans, dependencies, and shared contracts. Add the new plan to the index, and when a plan closes or is superseded, archive it and update the index and links. Follow the repository's own rules for archive paths and immutable references.
++- If the repository keeps an active index (`docs/work/ACTIVE.md`) and an archive (`docs/work/archive/`), read the index before planning to find related specs, plans, dependencies, and shared contracts. Add the new plan to the index, and archive a plan that closes or is superseded under the rule in the [daily workflow](../development-process/references/daily-workflow.md#mandate-and-git) (only once closure is demonstrable) and update the index and links.
 +- Use local MDX first. A hosted Plan MCP surface is required only if the user requests it or already uses it.
 +- Plans stand alone without chat, previous drafts, or spec discussions. Adapt existing or pasted plans into clean proposals, not revision memos.
 +- Planning/review is read-only for source code. When execution is already authorized, continue within that authority; otherwise obtain the required authorization before changes. Follow host and project worktree rules; use an available worktree tool when its behavior meets them.
@@ -32,7 +32,7 @@ index b1613eb..f9a80e6 100644
 +## Just-in-time planning
 @@ -21 +26 @@
 -## Scope Check
-+Write the detailed plan when its package is about to launch, not while the wide design is being settled; a design delivers the spec, ADRs, and a contracts map first. At launch, verify the current Git base: SHA of the target branch, contracts and ADRs already integrated, and plans already closed. Write the plan against that base, record the SHA in it, cite the spec, ADRs, and the package's section of the contracts map, and run the design review below on that base. If the base contradicts the contracts map, update the map before finishing the plan. The plan is ready when the review is closed and its recorded SHA is the verified base.
++Write the detailed plan when its package is about to launch, not while the wide design is being settled; a design delivers the spec, ADRs, and a contracts map first. At launch, verify the current Git base: SHA of the target branch, contracts and ADRs already integrated, and plans already closed. Write the plan against that base, record the SHA in it, cite the spec, ADRs, and the package's section of the contracts map, and run the design review below on that base, recording it in the plan's `## Design Review` section. A closed review plus the owner's approval of the plan (or the approval the mandate delegates) is what lets implementation start. If the target branch moves materially afterwards, re-verify the base and reopen the review. If the base contradicts the contracts map, update the map before finishing the plan. The plan is ready when the review is closed and its recorded SHA is the verified base.
 @@ -23 +28 @@
 -If the spec covers multiple independent subsystems, it should have been broken into sub-project specs during brainstorming. If it wasn't, suggest breaking this into separate plans — one per subsystem. Each plan should produce working, testable software on its own.
 +## Research and decisions
