@@ -15,10 +15,15 @@ Announce: "I'm using the writing-plans skill to create the implementation plan."
 
 - Respect system and host constraints. Within those constraints, follow explicit user instructions over repository defaults. Otherwise use the repository's canonical plan location (for example, `docs/work/plans/`). Use `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.mdx` only when neither provides a location.
 - For multiple review artifacts, use `docs/superpowers/plans/YYYY-MM-DD-<feature-name>/plan.mdx` as the fallback, with optional `canvas.mdx` for visual review and `prototype.mdx` for interaction notes.
+- If the repository keeps an active index (`docs/work/ACTIVE.md`) and an archive (`docs/work/archive/`), read the index before planning to find related specs, plans, dependencies, and shared contracts. Add the new plan to the index, and when a plan closes or is superseded, archive it and update the index and links. Follow the repository's own rules for archive paths and immutable references.
 - Use local MDX first. A hosted Plan MCP surface is required only if the user requests it or already uses it.
 - Plans stand alone without chat, previous drafts, or spec discussions. Adapt existing or pasted plans into clean proposals, not revision memos.
 - Planning/review is read-only for source code. When execution is already authorized, continue within that authority; otherwise obtain the required authorization before changes. Follow host and project worktree rules; use an available worktree tool when its behavior meets them.
 - For independent subsystems not already split during brainstorming, suggest separate plans. Each must produce independently working, testable software.
+
+## Just-in-time planning
+
+Write the detailed plan when its package is about to launch, not while the wide design is being settled; a design delivers the spec, ADRs, and a contracts map first. At launch, verify the current Git base: SHA of the target branch, contracts and ADRs already integrated, and plans already closed. Write the plan against that base, record the SHA in it, cite the spec, ADRs, and the package's section of the contracts map, and run the design review below on that base. If the base contradicts the contracts map, update the map before finishing the plan. The plan is ready when the review is closed and its recorded SHA is the verified base.
 
 ## Research and decisions
 
