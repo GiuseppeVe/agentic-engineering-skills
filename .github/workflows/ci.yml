@@ -47,6 +47,9 @@ jobs:
         run: npm run verify:pack
       - name: Verify pinned upstream sources
         run: npm run verify:upstream
+      - name: Require a plugin version bump
+        if: github.event_name == 'pull_request'
+        run: npm run verify:version-bump -- --base "${{ github.event.pull_request.base.sha }}"
       - name: Audit public release surface
         run: npm run audit:public
       - name: Add local Codex marketplace

@@ -1,6 +1,6 @@
 {
   "name": "agentic-engineering-skills",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,6 +11,7 @@
     "verify:pack": "node scripts/verify-pack.mjs",
     "verify:installed-native": "node scripts/verify-installed-native.mjs",
     "verify:upstream": "node scripts/verify-upstream.mjs",
+    "verify:version-bump": "node scripts/verify-version-bump.mjs",
     "audit:public": "node scripts/audit-public.mjs"
   },
   "devDependencies": {
