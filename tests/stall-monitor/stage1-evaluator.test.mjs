@@ -53,7 +53,7 @@ for (const [name, extra] of [['snoozed', { snoozed: true }], ['settled', { settl
 }
 
 test('WAIT_SCHEDULED for every healthy last run status', () => {
-  for (const lastRunStatus of [null, undefined, 'ok', 'success', 'completed', 'running']) {
+  for (const lastRunStatus of [null, undefined, 'ok', 'success', 'succeeded', 'completed', 'running']) {
     assert.equal(run({ tasks: [task({ lastRunStatus })], prs: [gate()] }).outcome, 'WAIT_SCHEDULED', String(lastRunStatus));
   }
 });

@@ -84,14 +84,16 @@ async function discover(client, localOnly) {
   const environments = new Map([[LOCAL, { id: LOCAL, label: LOCAL, remoteId: undefined, threads: await client.listThreads({}) }]]);
   const offline = [];
   const errors = [];
-  if (localOnly) return { environments, offline, errors };
+  if (localOnly) return { environments, offline, errors, discoveryFailed: false };
   let links = [];
+  let discoveryFailed = false;
   try {
     const listing = await client.listEnvironments();
     environments.get(LOCAL).label = listing.environmentId ?? LOCAL;
     links = listing.links;
   } catch (error) {
     if (error.code === 'T3_UNAUTHORIZED') throw error;
+    discoveryFailed = true;
     errors.push(`environment links unavailable: ${error.message}`);
   }
   for (const link of links) {
@@ -107,7 +109,7 @@ async function discover(client, localOnly) {
       offline.push(id);
     }
   }
-  return { environments, offline, errors };
+  return { environments, offline, errors, discoveryFailed };
 }
 
 /**
@@ -165,7 +167,7 @@ export async function runMonitor({
       await log({ action: 'auth_warning', reason: `OAuth credential expires in ${auth.daysRemaining.toFixed(1)} day(s); run oauth-setup.mjs to renew it` });
     }
 
-    const { environments, offline, errors } = await discover(client, config.localOnly);
+    const { environments, offline, errors, discoveryFailed } = await discover(client, config.localOnly);
     for (const reason of errors) await log({ action: 'error', reason });
 
     const families = [];
@@ -268,11 +270,16 @@ export async function runMonitor({
       const { pinned, children, environment } = family;
       const isRemoteHost = environment.id !== LOCAL;
       hasTurnWake(state, pinned.threadId, pinned.lastTurnId, now());
+      const lastKnownRemoteChildren = getRemoteChildren(state, pinned.threadId, { now: now(), parentLastTurnId: pinned.lastTurnId });
+      // When link discovery failed, any previously known environment that was not reached must stay fail-closed.
+      const offlineEnvironmentIds = discoveryFailed
+        ? [...new Set([...offline, ...lastKnownRemoteChildren.map((child) => child.environmentId).filter((id) => !environments.has(id))])]
+        : offline;
       const input = {
         pinnedThread: pinned,
         allReachableThreads: [pinned, ...children],
-        offlineEnvironmentIds: offline,
-        lastKnownRemoteChildren: getRemoteChildren(state, pinned.threadId, { now: now(), parentLastTurnId: pinned.lastTurnId }),
+        offlineEnvironmentIds,
+        lastKnownRemoteChildren,
         scheduledTasks: await scheduledTasks(environment, pinned.projectId),
         nowMs: now(),
         config,

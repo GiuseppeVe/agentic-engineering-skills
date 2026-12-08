@@ -521,3 +521,19 @@ test('a remote child parked only on a watcher does not count as working while of
   await run({ client: fakeT3({ envs: { local: [thread()] }, offline: ['env-2'] }) });
   assert.notEqual((await log()).at(-1).verdict, 'WAIT_REMOTE_OFFLINE');
 });
+
+test('failing linked-environment discovery keeps known running remote children fail-closed', async (t) => {
+  const { run, advance, log } = await setup(t);
+  const remoteChild = child({ threadId: 'rc', status: 'running' });
+  const judge = judgeSaying({ verdict: 'WAKE_THREAD' });
+  await run({ client: fakeT3({ envs: { local: [thread({ pullRequests: [pr()] })], 'env-2': [remoteChild] } }), judge, gateCollectorFactory: gates() });
+  advance(10 * MIN);
+  const brokenDiscovery = fakeT3({ envs: { local: [thread({ pullRequests: [pr()] })] } });
+  brokenDiscovery.listEnvironments = async () => { throw new Error('links endpoint unavailable'); };
+  assert.equal((await run({ client: brokenDiscovery, judge, gateCollectorFactory: gates() })).exitCode, 0);
+  assert.equal(brokenDiscovery.sent.length, 0);
+  assert.equal(judge.calls.length, 0);
+  const records = await log();
+  assert.ok(records.some((record) => record.action === 'error' && /environment links unavailable/.test(record.reason)));
+  assert.equal(records.at(-1).verdict, 'WAIT_REMOTE_OFFLINE');
+});
