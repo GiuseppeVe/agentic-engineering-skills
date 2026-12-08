@@ -6,7 +6,7 @@ import path from 'node:path';
 const PROTOCOL_VERSION = '2025-06-18';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 100;
-const MAX_PAGES = 100;
+const MAX_PAGES = 1000;
 const MAX_RESPONSE_CHARS = 8 * 1024 * 1024;
 const MESSAGE_TYPES = new Set(['user_message', 'assistant_message']);
 
@@ -219,13 +219,14 @@ export function createT3McpClient({
       return { environmentId: payload.environmentId, links: payload.links ?? [] };
     },
     async listThreads({ environmentId } = {}) {
-      const threads = [];
+      // Keyed by id: a thread created while paging shifts the pages and repeats entries.
+      const threads = new Map();
       let cursor;
       for (let page = 0; page < MAX_PAGES; page += 1) {
         const payload = await callTool('t3_thread_list', { environmentId, allProjects: true, includeSubagents: true, limit: PAGE_SIZE, cursor });
-        threads.push(...(payload.threads ?? []).map(normalizeThread));
+        for (const raw of payload.threads ?? []) threads.set(raw.threadId, normalizeThread(raw));
         cursor = payload.nextCursor;
-        if (cursor === null || cursor === undefined) return threads;
+        if (cursor === null || cursor === undefined) return [...threads.values()];
       }
       throw new Error('thread list exceeded the page limit');
     },

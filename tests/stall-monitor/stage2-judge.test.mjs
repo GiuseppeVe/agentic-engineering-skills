@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import { runStage2Judge, parseVerdict } from '../../scripts/stall-monitor/stage2-judge.mjs';
@@ -203,4 +206,26 @@ test('the real bridge is reachable through the generated MCP config', async () =
   assert.equal(result.verdict, 'WAIT_OWNER');
   assert.equal(toolNames.length, 5);
   assert.equal(toolResult.state, 'alive');
+});
+
+test('a real timed-out CLI leaves no process behind, grandchildren included', async (t) => {
+  if (process.platform === 'win32') return t.diagnostic('process groups are exercised on POSIX hosts');
+  const dir = await mkdtemp(path.join(tmpdir(), 'stall-kill-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const pidFile = path.join(dir, 'pids');
+  await writeFile(path.join(dir, 'claude'), `#!/bin/sh\ntrap '' TERM\nsleep 30 &\necho "$$ $!" > '${pidFile}'\nwait\n`, { mode: 0o755 });
+  const result = await runStage2Judge({
+    pinnedThread, config: { ...config, stage2TimeoutMs: 500 }, handlers: handlers(), killGraceMs: 100,
+    env: { PATH: `${dir}${path.delimiter}${process.env.PATH}` },
+  });
+  assert.equal(result.transientError, true);
+  for (const pid of (await readFile(pidFile, 'utf8')).trim().split(' ').map(Number)) {
+    let alive = true;
+    for (let attempt = 0; attempt < 50 && alive; attempt += 1) {
+      // A killed process may linger briefly as a zombie until it is reaped.
+      alive = await readFile(`/proc/${pid}/stat`, 'utf8').then((text) => !/\) Z /.test(text), () => false);
+      if (alive) await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.equal(alive, false, `pid ${pid}`);
+  }
 });

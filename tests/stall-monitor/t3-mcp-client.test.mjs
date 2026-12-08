@@ -130,7 +130,7 @@ test('handshake keeps Mcp-Session-Id and accepts JSON and SSE', async (t) => {
 test('pages the thread list and normalizes a thread read with its last three messages', async (t) => {
   const item = (type, text) => ({ type, text });
   const { endpoint, requests } = await server(t, mcpHandler({
-    t3_thread_list: (args) => (args.cursor ? { threads: [{ ...rawThread, threadId: 't2' }], nextCursor: null } : { threads: [rawThread], nextCursor: 1 }),
+    t3_thread_list: (args) => (args.cursor ? { threads: [rawThread, { ...rawThread, threadId: 't2' }], nextCursor: null } : { threads: [rawThread], nextCursor: 1 }),
     t3_thread_read: {
       thread: { ...rawThread, archived: false, pendingRequestCount: 1, branch: 'feature/x', worktreePath: null },
       recentRuns: [{ runId: 'run-2', requestedAt: '2026-01-09T09:00:00Z', completedAt: '2026-01-09T09:05:00Z' }],

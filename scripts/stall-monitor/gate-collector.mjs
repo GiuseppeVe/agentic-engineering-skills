@@ -134,7 +134,8 @@ export function createGateCollector({
           const names = new Set(summary.contexts.map((context) => context.name));
           const statuses = await gh(['api', `repos/${repo}/commits/${view.headRefOid}/statuses`]).catch(() => []);
           // Statuses are newest first; only the latest one per context counts.
-          const latest = [...new Map([...statuses].reverse().map((status) => [status.context, status])).values()];
+          // An unexpected payload only loses the optional timeout, never the pull request itself.
+          const latest = Array.isArray(statuses) ? [...new Map([...statuses].reverse().map((status) => [status.context, status])).values()] : [];
           explicitTimeoutMs = explicitTimeout(latest, names);
         }
         return { repo: canonical, prNumber: view.number, sha: view.headRefOid, state: view.state, ...summary, explicitTimeoutMs };
