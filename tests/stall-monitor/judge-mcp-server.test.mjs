@@ -115,6 +115,12 @@ test('gh_status and gate_local_status reject unsafe arguments before running any
   for (const call of ghCalls) assert.ok(call.includes('--'), call.join(' '));
 });
 
+test('an empty repository list allows none', async (t) => {
+  const { handlers, ghCalls } = await fixture(t, { allowedRepos: [] });
+  assert.equal((await handlers.call('gh_status', { repo: 'acme/widgets', pr: 1 })).error, 'repo_not_allowed');
+  assert.equal(ghCalls.length, 0);
+});
+
 test('read_log_tail stays inside allowed directories and reads only regular files', async (t) => {
   const { handlers, logs, evil, root } = await fixture(t);
   const read = (target, lines) => handlers.call('read_log_tail', { path: target, lines });

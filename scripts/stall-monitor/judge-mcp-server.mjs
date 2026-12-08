@@ -50,7 +50,7 @@ export function createReadOnlyHandlers({
   kill = process.kill.bind(process),
   gatesRootDir = '',
   allowedLogDirs = [],
-  allowedRepos = [],
+  allowedRepos,
   isRemoteHost = false,
   inContainerPidNs = false,
   knownSecrets = [],
@@ -58,8 +58,9 @@ export function createReadOnlyHandlers({
   ghTimeoutMs = 15000,
 }) {
   const scope = new Set([pinnedThreadId, ...childThreadIds]);
-  const repos = new Set(allowedRepos.map((repo) => repo.toLowerCase()));
-  const repoAllowed = (repo) => isValidRepo(repo) && (repos.size === 0 || repos.has(repo.toLowerCase()));
+  // An explicit list, even an empty one, restricts gh_status and gate_local_status to those repositories.
+  const repos = allowedRepos && new Set(allowedRepos.map((repo) => repo.toLowerCase()));
+  const repoAllowed = (repo) => isValidRepo(repo) && (!repos || repos.has(repo.toLowerCase()));
   let used = 0;
 
   const tools = {

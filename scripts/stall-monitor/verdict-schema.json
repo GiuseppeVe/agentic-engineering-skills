@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "target_thread_id", "reason", "observed_fact", "missing_tool_proposal"],
+  "properties": {
+    "verdict": { "type": "string", "enum": ["WAIT_WORK", "WAIT_OWNER", "WAIT_JOB", "WAIT_SCHEDULED", "WAKE_THREAD", "UNCERTAIN"] },
+    "target_thread_id": { "type": "string" },
+    "reason": { "type": "string" },
+    "observed_fact": { "type": "string" },
+    "missing_tool_proposal": { "type": ["string", "null"] }
+  }
+}
