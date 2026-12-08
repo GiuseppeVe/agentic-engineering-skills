@@ -1,0 +1,219 @@
+// Collects gate state for a thread: GitHub check runs, commit statuses and optional local gate files.
+import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+
+const REPO = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\/[A-Za-z0-9_.][A-Za-z0-9_.-]*$/;
+const SHA = /^[0-9a-f]{7,40}$/i;
+const DEFAULT_BRANCHES = new Set(['main', 'master']);
+const PASSING_CONCLUSIONS = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
+const MAX_LOCAL_BYTES = 64 * 1024;
+const UNITS = { s: 1000, m: 60 * 1000, min: 60 * 1000, h: 60 * 60 * 1000 };
+
+export function isValidRepo(repo) {
+  return typeof repo === 'string' && REPO.test(repo) && !repo.includes('..');
+}
+
+export function localGateDir(gatesRootDir, repo) {
+  return path.join(gatesRootDir, repo.replace('/', '-'));
+}
+
+export async function readLocalJson(file, readLocalFile = (target) => readFile(target, 'utf8')) {
+  let raw;
+  try {
+    raw = await readLocalFile(file);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  if (raw.length > MAX_LOCAL_BYTES) return { truncated: true };
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { unreadable: true };
+  }
+}
+
+function repoFromUrl(url) {
+  const match = /github\.com[/:]([^/\s]+)\/([^/\s]+?)(?:\.git)?(?:\/pull\/\d+)?\/?\s*$/.exec(url ?? '');
+  const repo = match ? `${match[1]}/${match[2]}` : null;
+  return isValidRepo(repo) ? repo : null;
+}
+
+const ms = (value) => {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : Number.NaN;
+};
+const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
+
+function toEntry(node) {
+  if (node.__typename === 'StatusContext') {
+    const state = { SUCCESS: 'success', FAILURE: 'failure', ERROR: 'error' }[node.state] ?? 'pending';
+    return { name: node.context, kind: 'status', state, startedAt: ms(node.startedAt), completedAt: state === 'pending' ? Number.NaN : ms(node.startedAt) };
+  }
+  const done = node.status === 'COMPLETED';
+  const state = !done ? 'pending' : PASSING_CONCLUSIONS.has(node.conclusion) ? 'success' : 'failure';
+  return { name: node.name, kind: 'check', state, startedAt: ms(node.startedAt), completedAt: done ? ms(node.completedAt) : Number.NaN };
+}
+
+export function aggregateRollup(rollup, { requiredContexts = [], aggregateContext = '', includeCheckRuns = true } = {}) {
+  const named = new Set([...requiredContexts, aggregateContext].filter(Boolean));
+  const latest = new Map();
+  for (const entry of (rollup ?? []).map(toEntry)) {
+    const selected = named.has(entry.name) || (entry.kind === 'check' ? includeCheckRuns : named.size === 0);
+    const key = `${entry.kind}:${entry.name}`;
+    if (selected && !(latest.get(key)?.startedAt > entry.startedAt)) latest.set(key, entry);
+  }
+  const entries = [...latest.values()];
+  const contexts = entries.map(({ name, state }) => ({ name, state }));
+  const result = (aggregateState, completedAt = Number.NaN, pendingSince = Number.NaN) => ({
+    aggregateState, contexts, completedAtMs: finiteOrNull(completedAt), pendingSinceMs: finiteOrNull(pendingSince),
+  });
+  if (entries.length === 0) return result('none');
+
+  const aggregate = aggregateContext ? entries.find((entry) => entry.name === aggregateContext) : undefined;
+  const failed = entries.filter((entry) => entry !== aggregate && (entry.state === 'failure' || entry.state === 'error'));
+  if (failed.length > 0) return result('failure', Math.min(...failed.map((entry) => entry.completedAt)));
+  if (aggregate && aggregate.state !== 'pending') return result(aggregate.state, aggregate.completedAt);
+
+  const pending = entries.filter((entry) => entry.state === 'pending');
+  const missing = [...named].some((name) => !entries.some((entry) => entry.name === name));
+  if (pending.length > 0) return result('pending', Number.NaN, Math.min(...pending.map((entry) => entry.startedAt)));
+  const newest = Math.max(...entries.map((entry) => entry.completedAt));
+  // A required context that was never posted is still outstanding.
+  return missing ? result('pending', Number.NaN, newest) : result('success', newest);
+}
+
+function explicitTimeout(statuses, names) {
+  for (const status of statuses) {
+    if (status.state !== 'pending' || !names.has(status.context)) continue;
+    const match = /timeout[=:\s]+(\d+)\s*(min|s|m|h)\b/i.exec(status.description ?? '');
+    if (match) return Number(match[1]) * UNITS[match[2].toLowerCase()];
+  }
+  return null;
+}
+
+export function createGateCollector({
+  execFileImpl = promisify(execFile),
+  readLocalFile,
+  gatesRootDir = '',
+  projectRepos = {},
+  githubChecks = {},
+  ghTimeoutMs = 15000,
+  signal,
+} = {}) {
+  const views = new Map();
+
+  async function run(command, args) {
+    const { stdout } = await execFileImpl(command, args, { timeout: ghTimeoutMs, maxBuffer: 4 * 1024 * 1024, windowsHide: true, signal });
+    return stdout;
+  }
+  const gh = async (args) => JSON.parse(await run('gh', args));
+
+  async function resolveRepo(thread, isRemoteHost) {
+    for (const pr of thread.pullRequests ?? []) {
+      const repo = repoFromUrl(pr.url) ?? (isValidRepo(pr.repository) ? pr.repository : null);
+      if (repo) return repo;
+    }
+    if (isValidRepo(projectRepos[thread.projectId])) return projectRepos[thread.projectId];
+    if (isRemoteHost || !thread.worktreePath) return null;
+    return repoFromUrl((await run('git', ['-C', thread.worktreePath, 'remote', 'get-url', 'origin']).catch(() => '')).trim());
+  }
+
+  function viewPullRequest(repo, number) {
+    const key = `${repo.toLowerCase()}#${number}`;
+    if (!views.has(key)) {
+      views.set(key, (async () => {
+        const view = await gh(['pr', 'view', String(number), '--repo', repo, '--json', 'number,state,headRefOid,url,statusCheckRollup']);
+        if (view.state !== 'OPEN') return null;
+        const summary = aggregateRollup(view.statusCheckRollup, githubChecks);
+        const canonical = repoFromUrl(view.url) ?? repo;
+        let explicitTimeoutMs = null;
+        if (summary.aggregateState === 'pending' && SHA.test(view.headRefOid)) {
+          const names = new Set(summary.contexts.map((context) => context.name));
+          const statuses = await gh(['api', `repos/${repo}/commits/${view.headRefOid}/statuses`]).catch(() => []);
+          // Statuses are newest first; only the latest one per context counts.
+          const latest = [...new Map([...statuses].reverse().map((status) => [status.context, status])).values()];
+          explicitTimeoutMs = explicitTimeout(latest, names);
+        }
+        return { repo: canonical, prNumber: view.number, sha: view.headRefOid, state: view.state, ...summary, explicitTimeoutMs };
+      })());
+    }
+    return views.get(key);
+  }
+
+  async function localStatus(prs, isRemoteHost) {
+    if (isRemoteHost) return { available: false, reason: 'unavailable_on_remote_host' };
+    if (!gatesRootDir) return { available: false, reason: 'not_configured' };
+    const status = { available: true, shaMatched: false, queueLockActive: false, queueLockMatchesSha: false, queueLockStartedAtMs: null, gatesJson: null };
+    for (const pr of prs) {
+      const dir = localGateDir(gatesRootDir, pr.repo);
+      const gates = SHA.test(pr.sha) ? await readLocalJson(path.join(dir, `${pr.sha}.gates.json`), readLocalFile) : null;
+      if (gates) {
+        status.shaMatched = true;
+        status.gatesJson ??= gates;
+      }
+      const lock = await readLocalJson(path.join(dir, 'queue.lock'), readLocalFile);
+      if (lock) {
+        status.queueLockActive = true;
+        if (lock.sha === pr.sha) {
+          status.queueLockMatchesSha = true;
+          status.queueLockStartedAtMs = finiteOrNull(ms(lock.startedAt));
+        }
+      }
+    }
+    return status;
+  }
+
+  async function collectForThread({ thread, children = [], isRemoteHost = false }) {
+    const errors = [];
+    const found = new Map();
+    const lookedUp = new Set();
+
+    async function add(repo, number, threadId) {
+      const pr = await viewPullRequest(repo, number);
+      if (!pr) return;
+      const key = `${pr.repo.toLowerCase()}#${pr.prNumber}`;
+      if (!found.has(key)) found.set(key, { ...pr, threadIds: [] });
+      if (!found.get(key).threadIds.includes(threadId)) found.get(key).threadIds.push(threadId);
+    }
+    const attempt = async (label, work) => {
+      try {
+        await work();
+      } catch (error) {
+        errors.push(`gh ${label} failed: ${error.killed ? 'timeout' : String(error.message).split('\n')[0].slice(0, 200)}`);
+      }
+    };
+
+    for (const candidate of [thread, ...children]) {
+      for (const pr of candidate.pullRequests ?? []) {
+        const repo = repoFromUrl(pr.url) ?? (isValidRepo(pr.repository) ? pr.repository : null);
+        if (!repo || !Number.isInteger(pr.number) || ['merged', 'closed'].includes(String(pr.state).toLowerCase())) continue;
+        await attempt(`pr view ${repo}#${pr.number}`, () => add(repo, pr.number, candidate.threadId));
+      }
+      const { branch } = candidate;
+      if (!branch || DEFAULT_BRANCHES.has(branch) || branch.startsWith('-')) continue;
+      const repo = await resolveRepo(candidate, isRemoteHost);
+      if (!repo || lookedUp.has(`${repo} ${branch}`)) continue;
+      lookedUp.add(`${repo} ${branch}`);
+      await attempt(`pr list ${repo}`, async () => {
+        for (const { number } of await gh(['pr', 'list', '--repo', repo, '--head', branch, '--state', 'open', '--json', 'number'])) {
+          await add(repo, number, candidate.threadId);
+        }
+      });
+    }
+
+    const prs = [...found.values()];
+    let localGateStatus;
+    try {
+      localGateStatus = await localStatus(prs, isRemoteHost);
+    } catch (error) {
+      localGateStatus = { available: false, reason: 'read_error' };
+      errors.push(`local gate files unreadable: ${error.code ?? 'error'}`);
+    }
+    return { prs, localGateStatus, errors };
+  }
+
+  return { collectForThread };
+}

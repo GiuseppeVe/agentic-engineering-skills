@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { createGateCollector } from '../../scripts/stall-monitor/gate-collector.mjs';
+
+const SHA = 'a'.repeat(40);
+const OTHER = 'b'.repeat(40);
+const T1 = '2026-01-10T10:00:00Z';
+const T2 = '2026-01-10T11:00:00Z';
+const status = (context, state, startedAt = T1) => ({ __typename: 'StatusContext', context, state, startedAt });
+const checkRun = (name, state, conclusion = '', completedAt = T1) => ({ __typename: 'CheckRun', name, status: state, conclusion, startedAt: T1, completedAt });
+const thread = (extra) => ({ threadId: 't1', projectId: 'p1', pullRequests: [], pullRequestCount: 0, branch: 'feature/x', worktreePath: null, ...extra });
+const NAMES = { requiredContexts: ['ci/unit', 'ci/e2e'], aggregateContext: 'ci/all', includeCheckRuns: false };
+
+function fakeGh({ rollup = [], state = 'OPEN', list = [{ number: 7 }], descriptions = [], remote } = {}) {
+  const calls = [];
+  const execFileImpl = async (file, args, options) => {
+    calls.push({ file, args, options });
+    if (file === 'git') return { stdout: remote ?? '' };
+    if (args[0] === 'pr' && args[1] === 'list') return { stdout: JSON.stringify(list) };
+    if (args[0] === 'pr') return { stdout: JSON.stringify({ number: 7, state, headRefOid: SHA, url: 'https://github.com/Acme/Widgets/pull/7', statusCheckRollup: rollup }) };
+    return { stdout: JSON.stringify(descriptions) };
+  };
+  return { calls, execFileImpl };
+}
+
+async function summary(options, { collector = {}, input = {} } = {}) {
+  const gh = fakeGh(options);
+  const instance = createGateCollector({ execFileImpl: gh.execFileImpl, projectRepos: { p1: 'acme/widgets' }, githubChecks: NAMES, ...collector });
+  return { ...gh, result: await instance.collectForThread({ thread: thread(), children: [], isRemoteHost: false, ...input }) };
+}
+
+test('resolves the repo from config, passes --repo, uses a timeout and no shell', async () => {
+  const { calls, result } = await summary({ rollup: [status('ci/all', 'SUCCESS', T2)] });
+  assert.equal(result.prs[0].repo, 'Acme/Widgets');
+  for (const call of calls) {
+    assert.equal(call.file, 'gh');
+    assert.ok(call.args.includes('--repo') || call.args.some((a) => a.startsWith('repos/acme/widgets')), call.args.join(' '));
+    assert.equal(call.options.timeout, 15000);
+    assert.ok(!call.options.shell);
+  }
+});
+
+test('falls back to the git remote only for local hosts', async () => {
+  const remote = 'git@github.com:Acme/Widgets.git\n';
+  const local = await summary({ remote }, { collector: { projectRepos: {} }, input: { thread: thread({ worktreePath: '/work/tree' }) } });
+  assert.equal(local.result.prs.length, 1);
+  const away = await summary({ remote }, { collector: { projectRepos: {} }, input: { thread: thread({ worktreePath: '/work/tree' }), isRemoteHost: true } });
+  assert.equal(away.result.prs.length, 0);
+  assert.ok(!away.calls.some((call) => call.file === 'git'));
+});
+
+test('only OPEN pull requests are reported', async () => {
+  for (const state of ['CLOSED', 'MERGED']) assert.deepEqual((await summary({ state, rollup: [status('ci/all', 'SUCCESS')] })).result.prs, []);
+});
+
+test('looks up the branch when T3 lists no pull request despite counting three, and skips default branches', async () => {
+  const { calls, result } = await summary({}, { input: { thread: thread({ pullRequestCount: 3 }) } });
+  assert.ok(calls[0].args.includes('--head') && calls[0].args.includes('feature/x'));
+  assert.equal(result.prs.length, 1);
+  assert.equal((await summary({}, { input: { thread: thread({ branch: 'main' }) } })).calls.length, 0);
+});
+
+test('merges pull requests of the thread and its children without duplicates', async () => {
+  const pr = { repository: 'acme/widgets', number: 7, url: 'https://github.com/Acme/Widgets/pull/7', state: 'open' };
+  const { result, calls } = await summary({}, { input: { thread: thread({ pullRequests: [pr] }), children: [thread({ threadId: 'c1', pullRequests: [pr] })] } });
+  assert.equal(result.prs.length, 1);
+  assert.deepEqual(result.prs[0].threadIds.sort(), ['c1', 't1']);
+  assert.equal(calls.filter((c) => c.args[1] === 'view').length, 1);
+});
+
+test('stays pending while one required role runs and the aggregate is missing', async () => {
+  const pr = (await summary({ rollup: [status('ci/unit', 'SUCCESS'), status('ci/e2e', 'PENDING', T2)] })).result.prs[0];
+  assert.equal(pr.aggregateState, 'pending');
+  assert.equal(pr.pendingSinceMs, Date.parse(T2));
+  assert.equal((await summary({ rollup: [status('ci/unit', 'SUCCESS')] })).result.prs[0].aggregateState, 'pending');
+});
+
+test('a terminal aggregate context decides state and completion time', async () => {
+  const pr = (await summary({ rollup: [status('ci/unit', 'SUCCESS'), status('ci/all', 'SUCCESS', T2), status('unrelated/bot', 'FAILURE')] })).result.prs[0];
+  assert.equal(pr.aggregateState, 'success');
+  assert.equal(pr.completedAtMs, Date.parse(T2));
+});
+
+test('a failed required role fails immediately', async () => {
+  const pr = (await summary({ rollup: [status('ci/unit', 'FAILURE', T1), status('ci/e2e', 'PENDING', T2)] })).result.prs[0];
+  assert.equal(pr.aggregateState, 'failure');
+  assert.equal(pr.completedAtMs, Date.parse(T1));
+});
+
+test('aggregates plain GitHub Actions check runs', async () => {
+  const collector = { githubChecks: { requiredContexts: [], aggregateContext: '', includeCheckRuns: true } };
+  const run = async (rollup) => (await summary({ rollup }, { collector })).result.prs[0];
+  assert.equal((await run([checkRun('test', 'COMPLETED', 'SUCCESS'), checkRun('lint', 'IN_PROGRESS')])).aggregateState, 'pending');
+  const done = await run([checkRun('test', 'COMPLETED', 'SUCCESS', T2), checkRun('lint', 'COMPLETED', 'SKIPPED', T1)]);
+  assert.equal(done.aggregateState, 'success');
+  assert.equal(done.completedAtMs, Date.parse(T2));
+  assert.equal((await run([checkRun('test', 'COMPLETED', 'TIMED_OUT')])).aggregateState, 'failure');
+  assert.equal((await run([])).aggregateState, 'none');
+});
+
+test('reads an explicit timeout published in a pending status description', async () => {
+  const { result } = await summary({ rollup: [status('ci/unit', 'PENDING')], descriptions: [{ context: 'ci/unit', state: 'pending', description: 'queued, timeout=120m' }] });
+  assert.equal(result.prs[0].explicitTimeoutMs, 120 * 60 * 1000);
+});
+
+test('gh failures and timeouts are reported without aborting', async () => {
+  const instance = createGateCollector({ execFileImpl: async () => { throw Object.assign(new Error('killed'), { killed: true }); }, projectRepos: { p1: 'acme/widgets' } });
+  const result = await instance.collectForThread({ thread: thread(), children: [], isRemoteHost: false });
+  assert.deepEqual(result.prs, []);
+  assert.match(result.errors[0], /gh/);
+});
+
+test('local gate files count only for the matching repo and SHA, never for remote hosts', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'stall-gates-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, 'Acme-Widgets');
+  await mkdir(dir);
+  const lock = (sha) => writeFile(path.join(dir, 'queue.lock'), JSON.stringify({ sha, startedAt: T1 }));
+  await lock(OTHER);
+  await writeFile(path.join(dir, `${SHA}.gates.json`), JSON.stringify({ version: 1, sha: SHA }));
+  let local = (await summary({}, { collector: { gatesRootDir: root } })).result.localGateStatus;
+  assert.equal(local.queueLockActive, true);
+  assert.equal(local.queueLockMatchesSha, false);
+  assert.equal(local.shaMatched, true);
+  assert.equal(local.gatesJson.sha, SHA);
+  await lock(SHA);
+  local = (await summary({}, { collector: { gatesRootDir: root } })).result.localGateStatus;
+  assert.equal(local.queueLockMatchesSha, true);
+  assert.equal(local.queueLockStartedAtMs, Date.parse(T1));
+  assert.deepEqual((await summary({}, { collector: { gatesRootDir: root }, input: { isRemoteHost: true } })).result.localGateStatus, { available: false, reason: 'unavailable_on_remote_host' });
+  assert.deepEqual((await summary({})).result.localGateStatus, { available: false, reason: 'not_configured' });
+});
