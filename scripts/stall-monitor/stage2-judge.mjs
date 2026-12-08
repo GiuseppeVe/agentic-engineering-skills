@@ -137,7 +137,7 @@ function jsonLines(text) {
 async function runClaude({ config, workDir, bridgeEnv, schema, run }) {
   const mcpConfig = path.join(workDir, 'mcp.json');
   await writeFile(mcpConfig, JSON.stringify({ mcpServers: { stall_judge: { command: process.execPath, args: [BRIDGE_SERVER], env: bridgeEnv } } }), { mode: 0o600 });
-  const outcome = await run('claude', ['-p', '--model', config.claudeModel, '--safe-mode', '--no-session-persistence', '--tools', '', '--strict-mcp-config',
+  const outcome = await run('claude', ['-p', '--model', config.claudeModel, '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--tools', '', '--strict-mcp-config',
     '--mcp-config', mcpConfig, '--permission-mode', 'dontAsk', '--allowedTools', 'mcp__stall_judge__*', '--output-format', 'json', '--json-schema', schema]);
   let envelope = null;
   try {

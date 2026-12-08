@@ -46,6 +46,11 @@ const ms = (value) => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : Number.NaN;
 };
 const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
+// A context without a usable timestamp is left out instead of turning the whole result into NaN.
+const extreme = (pick, values) => {
+  const finite = values.filter(Number.isFinite);
+  return finite.length > 0 ? pick(...finite) : Number.NaN;
+};
 
 function toEntry(node) {
   if (node.__typename === 'StatusContext') {
@@ -74,13 +79,13 @@ export function aggregateRollup(rollup, { requiredContexts = [], aggregateContex
 
   const aggregate = aggregateContext ? entries.find((entry) => entry.name === aggregateContext) : undefined;
   const failed = entries.filter((entry) => entry !== aggregate && (entry.state === 'failure' || entry.state === 'error'));
-  if (failed.length > 0) return result('failure', Math.min(...failed.map((entry) => entry.completedAt)));
+  if (failed.length > 0) return result('failure', extreme(Math.min, failed.map((entry) => entry.completedAt)));
   if (aggregate && aggregate.state !== 'pending') return result(aggregate.state, aggregate.completedAt);
 
   const pending = entries.filter((entry) => entry.state === 'pending');
   const missing = [...named].some((name) => !entries.some((entry) => entry.name === name));
-  if (pending.length > 0) return result('pending', Number.NaN, Math.min(...pending.map((entry) => entry.startedAt)));
-  const newest = Math.max(...entries.map((entry) => entry.completedAt));
+  if (pending.length > 0) return result('pending', Number.NaN, extreme(Math.min, pending.map((entry) => entry.startedAt)));
+  const newest = extreme(Math.max, entries.map((entry) => entry.completedAt));
   // A required context that was never posted is still outstanding.
   return missing ? result('pending', Number.NaN, newest) : result('success', newest);
 }
@@ -132,7 +137,8 @@ export function createGateCollector({
         let explicitTimeoutMs = null;
         if (summary.aggregateState === 'pending' && SHA.test(view.headRefOid)) {
           const names = new Set(summary.contexts.map((context) => context.name));
-          const statuses = await gh(['api', `repos/${repo}/commits/${view.headRefOid}/statuses`]).catch(() => []);
+          // A failure here propagates: without the timeout a healthy pending gate could look expired.
+          const statuses = await gh(['api', `repos/${repo}/commits/${view.headRefOid}/statuses`]);
           // Statuses are newest first; only the latest one per context counts.
           // An unexpected payload only loses the optional timeout, never the pull request itself.
           const latest = Array.isArray(statuses) ? [...new Map([...statuses].reverse().map((status) => [status.context, status])).values()] : [];

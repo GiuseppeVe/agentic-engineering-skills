@@ -13,10 +13,12 @@ It has no npm dependencies and uses no API keys. It does not modify T3 Code or t
    reachable linked environments. Everything else is ignored.
 2. **Stage 1 (no model).** Stays silent while work is alive, the owner is expected, a healthy
    scheduled task is bound to the thread, a gate is pending, a known child sits on an offline
-   environment, or an event is younger than the grace window. Wakes directly when a gate of an open
-   pull request finished after the thread's last turn.
+   environment, or an event is younger than the grace window. A turn parked only on a
+   pull request watcher is judged by the real gates instead. If `gh` fails, the verdict is `UNCERTAIN`
+   and nothing else happens. Wakes
+   directly when a gate of an open pull request finished after the thread's last turn.
 3. **Stage 2 (read-only model).** Remaining ambiguous cases go to a locked-down CLI that returns a
-   schema-checked verdict. Verdicts are cached per thread state and capped per day.
+   schema-checked verdict. Non-wake verdicts are cached per thread state; calls are capped per day.
 4. **Action.** Only the script sends messages. It re-reads the thread first, wakes a given turn at
    most once, applies a cooldown, and passes a deterministic `clientRequestId`.
 
@@ -107,9 +109,13 @@ Or with cron:
 
 ## Stage 2 isolation
 
-`claude` runs with built-in tools disabled, only the MCP servers passed on the command line, no
-permission prompts and no saved session. Its environment is a short allowlist without API keys or
-tokens. The five read-only tools come from `judge-mcp-server.mjs`, a stdio bridge with no
+`claude` runs with `--setting-sources ""` and `--disable-slash-commands` (no user or project settings,
+`CLAUDE.md`, hooks, plugins or slash commands), `--tools ""` (no built-in tools),
+`--strict-mcp-config` (only the MCP server passed on the command line), no permission prompts and no
+saved session. `--safe-mode` is not used: it would also disable that MCP server. The environment is a
+short allowlist without API keys or tokens. Verified with Claude Code 2.1.339; re-check after upgrades.
+
+The five read-only tools come from `judge-mcp-server.mjs`, a stdio bridge with no
 credentials that forwards calls to the monitor over an owner-only socket (loopback with a per-run
 token on Windows):
 
@@ -122,11 +128,6 @@ token on Windows):
 | `check_pid` | Local hosts, not inside a container PID namespace. |
 
 At most five tool calls are served per judgement.
-
-**Known limitation.** The runner passes `--safe-mode`. With Claude Code 2.1.339, `--safe-mode` also
-disables servers given with `--mcp-config`, so the judge sees **none of the five tools** and decides
-from the last messages and the Stage 1 snapshot alone. This fails closed. Check your CLI version
-before relying on the tools.
 
 ## Log
 

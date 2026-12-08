@@ -15,7 +15,7 @@ const child = (extra) => ({ threadId: 'c', parentThreadId: 'p', status: 'complet
 const gate = (extra) => ({ repo: 'a/w', prNumber: 7, sha: 'f'.repeat(40), state: 'OPEN', threadIds: ['p'], aggregateState: 'success', completedAtMs: NOW - 4 * MIN, pendingSinceMs: null, explicitTimeoutMs: null, ...extra });
 const task = (extra) => ({ boundThreadId: 'p', enabled: true, lastRunStatus: 'success', nextRunAt: iso(NOW + 10 * MIN), ...extra });
 
-function run({ thread, children = [], prs = [], local, tasks = [], remote = [], offline = [] } = {}) {
+function run({ thread, children = [], prs = [], local, tasks = [], remote = [], offline = [], errors = [] } = {}) {
   const pinnedThread = thread ?? pinned();
   return evaluateStage1({
     pinnedThread,
@@ -23,7 +23,7 @@ function run({ thread, children = [], prs = [], local, tasks = [], remote = [], 
     offlineEnvironmentIds: offline,
     lastKnownRemoteChildren: remote,
     scheduledTasks: tasks,
-    gateSummary: { prs, localGateStatus: local ?? { available: false, reason: 'not_configured' }, errors: [] },
+    gateSummary: { prs, localGateStatus: local ?? { available: false, reason: 'not_configured' }, errors },
     nowMs: NOW,
     config,
   });
@@ -36,10 +36,12 @@ test('unpinned and archived threads are discarded', () => {
 
 for (const [name, input] of [
   ['running pinned thread', { thread: pinned({ status: 'running' }) }],
-  ['waiting pinned thread', { thread: pinned({ status: 'waiting' }) }],
+  ['waiting on a subagent', { thread: pinned({ status: 'waiting', pendingBackgroundTasks: [{ taskId: 'a1', kind: 'subagent' }] }) }],
+  ['waiting on a background task next to a watcher', { thread: pinned({ status: 'waiting', pendingBackgroundTasks: [{ taskId: 'pull-request-watch:a/w#7', kind: 'monitor' }, { taskId: 'b1', kind: 'background_task' }] }) }],
+  ['waiting on another monitor', { thread: pinned({ status: 'waiting', pendingBackgroundTasks: [{ taskId: 'm1', kind: 'monitor' }] }) }],
   ['pending background task', { thread: pinned({ pendingBackgroundTasks: [{ taskId: 'x' }] }) }],
   ['healthy running child', { children: [child({ status: 'running' })] }],
-  ['healthy waiting child', { children: [child({ status: 'waiting' })] }],
+  ['healthy waiting child', { children: [child({ status: 'waiting', pendingBackgroundTasks: [{ taskId: 'c1', kind: 'command' }] })] }],
   ['blocked on a healthy child', { thread: pinned({ blockedOnThreadWait: true }), children: [child({ status: 'running' })] }],
   ['queued child', { children: [child({ status: 'queued' })] }],
 ]) {
@@ -142,4 +144,31 @@ test('the fingerprint ignores volatile values and changes with relevant state', 
     base({ tasks: [task({ lastRunStatus: 'failed', nextRunAt: iso(NOW - 20 * MIN) })] }),
     base({ tasks: [task({ lastRunStatus: 'failed', nextRunAt: iso(NOW - 30 * MIN) })] }),
   );
+});
+
+const watch = { taskId: 'pull-request-watch:a/w#7', kind: 'monitor', awaited: true };
+const parked = (extra) => pinned({ status: 'waiting', pendingBackgroundTasks: [watch], ...extra });
+
+test('a thread waiting only on a pull request watcher is judged by its real gates', () => {
+  assert.equal(run({ thread: parked(), prs: [gate()] }).outcome, 'WAKE_THREAD');
+  assert.equal(run({ thread: parked(), prs: [gate({ aggregateState: 'pending', completedAtMs: null, pendingSinceMs: NOW - 10 * MIN })] }).outcome, 'WAIT_JOB');
+  assert.equal(run({ thread: parked(), prs: [gate({ aggregateState: 'pending', completedAtMs: null, pendingSinceMs: NOW - 100 * MIN })] }).outcome, 'NEEDS_STAGE2');
+  assert.equal(run({ thread: parked() }).outcome, 'NEEDS_STAGE2');
+  assert.equal(run({ thread: parked({ pendingBackgroundTasks: [] }), prs: [gate()] }).outcome, 'WAKE_THREAD');
+  assert.equal(run({ thread: parked({ pendingRequestCount: 1 }), prs: [gate()] }).outcome, 'WAIT_OWNER');
+});
+
+test('a child waiting only on a pull request watcher does not hold the pinned thread', () => {
+  const watcher = child({ status: 'waiting', pendingBackgroundTasks: [watch] });
+  assert.equal(run({ children: [watcher], prs: [gate({ threadIds: ['c'] })] }).outcome, 'WAKE_THREAD');
+});
+
+test('gh errors degrade to UNCERTAIN, even next to a finished gate of another pull request', () => {
+  const errors = ['gh pr view a/w#8 failed: timeout'];
+  const decision = run({ errors, prs: [gate()] });
+  assert.equal(decision.outcome, 'UNCERTAIN');
+  assert.ok(decision.warnings.includes(errors[0]));
+  assert.equal(run({ errors }).outcome, 'UNCERTAIN');
+  assert.equal(run({ errors, thread: pinned({ status: 'running' }) }).outcome, 'WAIT_WORK');
+  assert.equal(run({ errors, thread: pinned({ settled: true }) }).outcome, 'WAIT_OWNER');
 });

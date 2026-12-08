@@ -62,7 +62,7 @@ function fakeT3({ envs = { local: [thread()] }, offline = [], tasks = [], auth =
     async listScheduledTasks(args) { scheduledCalls.push(args); return tasks; },
     async sendThreadMessage(message) { sent.push(message); return { ok: true }; },
     async getAuthStatus() { return { ok: true, daysRemaining: 20, expiringSoon: false, needsReauth: false, ...auth }; },
-    getTokenForRedaction: () => TOKEN,
+    getTokensForRedaction: () => [TOKEN],
   };
 }
 
@@ -454,4 +454,70 @@ test('the command line runs a dry pass against a live MCP endpoint without sendi
   assert.match(stdout, /dry-run: \{"silent":1\}/);
   assert.ok(!called.includes('t3_thread_send'));
   assert.equal(JSON.parse((await readFile(settings.logFilePath, 'utf8')).trim()).verdict, 'WAIT_WORK');
+});
+
+const watch = { taskId: 'pull-request-watch:acme/widgets#7', kind: 'monitor', awaited: true };
+
+function readSpy(t3) {
+  const ids = [];
+  const read = t3.readThread;
+  t3.readThread = async (args) => { ids.push(args.threadId); return read(args); };
+  return ids;
+}
+
+test('Stage 1 reads only the pinned thread and live children, never a finished one', async (t) => {
+  const { run } = await setup(t);
+  const finished = ['completed', 'failed', 'interrupted', 'cancelled', 'idle'].map((status) => child({ threadId: status, status, updatedAtMs: START - 10 * MIN }));
+  const t3 = fakeT3({ envs: { local: [thread(), child({ threadId: 'live', status: 'running' }), ...finished] } });
+  const ids = readSpy(t3);
+  await run({ client: t3, send: false });
+  assert.deepEqual([...new Set(ids)].sort(), ['live', 'p']);
+});
+
+test('a gh error is logged as a silent UNCERTAIN without Stage 2, wake or cache', async (t) => {
+  const { run, log, config } = await setup(t);
+  const t3 = gateStall();
+  const judge = judgeSaying({ verdict: 'WAKE_THREAD' });
+  const factory = () => ({ collectForThread: async () => ({ prs: [], localGateStatus: { available: false }, errors: ['gh pr view acme/widgets#8 failed: timeout'] }) });
+  await run({ client: t3, judge, gateCollectorFactory: factory });
+  assert.equal(judge.calls.length, 0);
+  assert.equal(t3.sent.length, 0);
+  const record = (await log()).at(-1);
+  assert.deepEqual([record.verdict, record.action, record.stage], ['UNCERTAIN', 'silent', 1]);
+  assert.match(record.warnings.join(' '), /timeout/);
+  assert.deepEqual(JSON.parse(await readFile(config.stateFilePath, 'utf8')).stage2Cache, {});
+});
+
+test('a WAKE_THREAD verdict is never cached', async (t) => {
+  const { run, config } = await setup(t);
+  const t3 = fakeT3();
+  const judge = judgeSaying({ verdict: 'WAKE_THREAD' });
+  await run({ client: t3, judge, send: false });
+  assert.deepEqual(JSON.parse(await readFile(config.stateFilePath, 'utf8')).stage2Cache, {});
+  await run({ client: t3, judge, send: false });
+  assert.equal(judge.calls.length, 2);
+});
+
+test('the refresh token is redacted from logs too', async (t) => {
+  const { run, config } = await setup(t);
+  const refresh = 'opaque-refresh-secret-value';
+  const t3 = fakeT3();
+  t3.getTokensForRedaction = () => [TOKEN, refresh];
+  await run({ client: t3, judge: judgeSaying({ reason: `echoed ${refresh}` }) });
+  assert.ok(!(await readFile(config.logFilePath, 'utf8')).includes(refresh));
+});
+
+test('a pinned thread parked only on a pull request watcher is woken by its finished gate', async (t) => {
+  const { run } = await setup(t);
+  const t3 = fakeT3({ envs: { local: [thread({ status: 'waiting', pendingBackgroundTasks: [watch], pullRequests: [pr()] })] } });
+  await run({ client: t3, gateCollectorFactory: gates() });
+  assert.equal(t3.sent.length, 1);
+});
+
+test('a remote child parked only on a watcher does not count as working while offline', async (t) => {
+  const { run, log } = await setup(t);
+  const parked = child({ threadId: 'rc', status: 'waiting', pendingBackgroundTasks: [watch] });
+  await run({ client: fakeT3({ envs: { local: [thread()], 'env-2': [parked] } }) });
+  await run({ client: fakeT3({ envs: { local: [thread()] }, offline: ['env-2'] }) });
+  assert.notEqual((await log()).at(-1).verdict, 'WAIT_REMOTE_OFFLINE');
 });

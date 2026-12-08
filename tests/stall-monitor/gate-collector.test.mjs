@@ -133,3 +133,28 @@ test('local gate files count only for the matching repo and SHA, never for remot
   assert.deepEqual((await summary({}, { collector: { gatesRootDir: root }, input: { isRemoteHost: true } })).result.localGateStatus, { available: false, reason: 'unavailable_on_remote_host' });
   assert.deepEqual((await summary({})).result.localGateStatus, { available: false, reason: 'not_configured' });
 });
+
+test('a context without a usable timestamp does not poison the aggregate times', async () => {
+  const first = async (rollup) => (await summary({ rollup })).result.prs[0];
+  const failed = await first([status('ci/unit', 'FAILURE', 'not a date'), status('ci/e2e', 'FAILURE', T2)]);
+  assert.deepEqual([failed.aggregateState, failed.completedAtMs], ['failure', Date.parse(T2)]);
+  const pending = await first([status('ci/unit', 'PENDING', undefined), status('ci/e2e', 'PENDING', T1)]);
+  assert.deepEqual([pending.aggregateState, pending.pendingSinceMs], ['pending', Date.parse(T1)]);
+  const collector = { githubChecks: { requiredContexts: [], aggregateContext: '', includeCheckRuns: true } };
+  const run = async (rollup) => (await summary({ rollup }, { collector })).result.prs[0];
+  const passed = await run([checkRun('a', 'COMPLETED', 'SUCCESS', '0001-01-01T00:00:00Z'), checkRun('b', 'COMPLETED', 'SUCCESS', T2)]);
+  assert.deepEqual([passed.aggregateState, passed.completedAtMs], ['success', Date.parse(T2)]);
+  const unknown = await run([checkRun('a', 'COMPLETED', 'SUCCESS', '')]);
+  assert.deepEqual([unknown.aggregateState, unknown.completedAtMs], ['success', null]);
+});
+
+test('a failed lookup of pending status descriptions is reported as a gh error', async () => {
+  const gh = fakeGh({ rollup: [status('ci/unit', 'PENDING')] });
+  const execFileImpl = async (file, args, options) => {
+    if (args[0] === 'api') throw Object.assign(new Error('killed'), { killed: true });
+    return gh.execFileImpl(file, args, options);
+  };
+  const instance = createGateCollector({ execFileImpl, projectRepos: { p1: 'acme/widgets' }, githubChecks: NAMES });
+  const result = await instance.collectForThread({ thread: thread(), children: [], isRemoteHost: false });
+  assert.match(result.errors[0], /timeout/);
+});

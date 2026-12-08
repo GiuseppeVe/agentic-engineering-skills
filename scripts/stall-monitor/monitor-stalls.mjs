@@ -6,7 +6,7 @@ import { hostname } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { createGateCollector, isValidRepo } from './gate-collector.mjs';
 import { createReadOnlyHandlers } from './judge-mcp-server.mjs';
-import { childrenOf, evaluateStage1, isLive } from './stage1-evaluator.mjs';
+import { backgroundWork, childrenOf, evaluateStage1, isLive, isWorking } from './stage1-evaluator.mjs';
 import { runStage2Judge } from './stage2-judge.mjs';
 import {
   acquireLock, appendJsonlRotated, consumeStage2Budget, getCachedVerdict, getRemoteChildren, hasTurnWake, isInCooldown, loadState,
@@ -17,7 +17,6 @@ import { createT3McpClient, expandHome, resolveMcpEndpoint } from './t3-mcp-clie
 const DEFAULTS_URL = new URL('./config.example.json', import.meta.url);
 const LOCAL = 'local';
 const MAX_CHILD_READS = 20;
-const RECENT_CHILD_MS = 24 * 60 * 60 * 1000;
 const MAX_OBSERVATION = 300;
 const GATE_INDEPENDENT = new Set(['SKIP', 'WAIT_WORK', 'WAIT_OWNER', 'WAIT_SCHEDULED']);
 
@@ -76,8 +75,8 @@ function wakeMessage(eventAtMs, observation) {
 
 const clientRequestId = (threadId, lastTurnId, eventKey) => `stall-monitor:${createHash('sha256').update(`${threadId}|${lastTurnId}|${eventKey}`).digest('hex').slice(0, 24)}`;
 
-const canWake = (fresh, expectedTurnId) => fresh.pinned === true && !fresh.archived && !isLive(fresh) && !fresh.snoozed && !fresh.settled
-  && (fresh.pendingRequestCount ?? 0) === 0 && (fresh.pendingBackgroundTasks?.length ?? 0) === 0 && fresh.lastTurnId === expectedTurnId;
+const canWake = (fresh, expectedTurnId) => fresh.pinned === true && !fresh.archived && !isWorking(fresh) && !fresh.snoozed && !fresh.settled
+  && (fresh.pendingRequestCount ?? 0) === 0 && backgroundWork(fresh).length === 0 && fresh.lastTurnId === expectedTurnId;
 
 // --- one pass -------------------------------------------------------------------
 
@@ -111,16 +110,18 @@ async function discover(client, localOnly) {
   return { environments, offline, errors };
 }
 
-/** Fresh details for the pinned thread and the children that can still matter. */
-async function loadFamily(client, environments, environment, listed, nowMs) {
+/**
+ * Fresh details for the pinned thread and its live children. Finished children keep their list data:
+ * reading one can mark its result as delivered, so only the Stage 2 judge does that, on demand.
+ */
+async function loadFamily(client, environments, environment, listed) {
   const pinned = await client.readThread({ threadId: listed.threadId, environmentId: environment.remoteId });
   const candidates = [...environments.values()]
     .flatMap((env) => childrenOf(pinned, env.threads).map((child) => ({ child, env })))
-    .sort((a, b) => Number(isLive(b.child)) - Number(isLive(a.child)) || (b.child.updatedAtMs || 0) - (a.child.updatedAtMs || 0));
+    .sort((a, b) => Number(isLive(b.child)) - Number(isLive(a.child)));
   const children = [];
   for (const [index, { child, env }] of candidates.entries()) {
-    const detailed = index < MAX_CHILD_READS && (isLive(child) || nowMs - child.updatedAtMs <= RECENT_CHILD_MS);
-    const read = detailed ? await client.readThread({ threadId: child.threadId, environmentId: env.remoteId }) : {};
+    const read = index < MAX_CHILD_READS && isLive(child) ? await client.readThread({ threadId: child.threadId, environmentId: env.remoteId }) : {};
     children.push({ ...child, ...read, parentThreadId: pinned.threadId, environmentId: env.id, remoteId: env.remoteId });
   }
   return { pinned, children, environment };
@@ -159,7 +160,7 @@ export async function runMonitor({
   try {
     state = await loadState(config.stateFilePath);
     const auth = await client.getAuthStatus();
-    knownSecrets.push(client.getTokenForRedaction());
+    knownSecrets.push(...client.getTokensForRedaction());
     if (auth.expiringSoon || auth.needsReauth) {
       await log({ action: 'auth_warning', reason: `OAuth credential expires in ${auth.daysRemaining.toFixed(1)} day(s); run oauth-setup.mjs to renew it` });
     }
@@ -177,7 +178,7 @@ export async function runMonitor({
       for (const listed of environment.threads.filter((thread) => thread.pinned && !thread.archived)) {
         if (signal?.aborted) break;
         try {
-          families.push(await loadFamily(client, environments, environment, listed, now()));
+          families.push(await loadFamily(client, environments, environment, listed));
         } catch (error) {
           await failThread(environment, listed.threadId, error);
         }
@@ -257,7 +258,8 @@ export async function runMonitor({
       const result = await judge({
         pinnedThread: pinned, transcript: pinned.messages ?? [], snapshot: decision.snapshotForStage2, config, handlers, knownSecrets, signal,
       });
-      setCachedVerdict(state, key, result, now(), { ttlMs: config.stage2CacheTtlMs });
+      // A wake that could not be delivered must be judged again, never replayed from an old answer.
+      if (result.verdict !== 'WAKE_THREAD') setCachedVerdict(state, key, result, now(), { ttlMs: config.stage2CacheTtlMs });
       await save();
       return { result, cacheHit: false };
     }

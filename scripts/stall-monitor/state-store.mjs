@@ -223,7 +223,13 @@ export function updateRemoteChildren(state, { environmentId, parents, now }) {
       environments[environmentId] = {
         seenAt: now,
         parentLastTurnId: lastTurnId,
-        children: children.map(({ threadId: id, status, pendingRequestCount }) => ({ threadId: id, status, pendingRequestCount: pendingRequestCount ?? 0 })),
+        children: children.map(({ threadId: id, status, pendingRequestCount, pendingBackgroundTasks }) => ({
+          threadId: id,
+          status,
+          pendingRequestCount: pendingRequestCount ?? 0,
+          // Task ids tell a watcher-only wait apart from real work.
+          pendingBackgroundTasks: (pendingBackgroundTasks ?? []).map(({ taskId }) => ({ taskId })),
+        })),
       };
     }
     if (Object.keys(environments).length > 0) state.remoteChildrenByParent[threadId] = environments;

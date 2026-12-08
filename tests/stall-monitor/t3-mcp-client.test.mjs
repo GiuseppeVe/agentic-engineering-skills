@@ -95,7 +95,7 @@ test('credentials written by oauth-setup are read back by the client with owner-
   const client = createT3McpClient({ endpoint, tokenFilePath: file, now: () => NOW });
   assert.equal((await client.listEnvironments()).environmentId, 'local-env');
   assert.equal(requests[0].headers.authorization, `Bearer ${TOKEN}`);
-  assert.equal(client.getTokenForRedaction(), TOKEN);
+  assert.deepEqual(client.getTokensForRedaction(), [TOKEN]);
 });
 
 test('never sends the token to a different origin than the one that issued it', async (t) => {
@@ -240,4 +240,21 @@ test('oauth setup refuses metadata that points at another origin', async (t) => 
   const tokenFilePath = path.join(await tempDir(t), 'oauth.json');
   const fetchImpl = async () => new Response(JSON.stringify({ registration_endpoint: 'https://other.example.net/reg', authorization_endpoint: 'https://other.example.net/a', token_endpoint: 'https://other.example.net/t' }));
   await assert.rejects(runOAuthSetup({ endpoint: 'https://t3.example.com/mcp', tokenFilePath, fetchImpl, print: () => {} }), /origin/);
+});
+
+test('exposes both stored tokens for redaction', async (t) => {
+  const file = await credentials(t, { refreshToken: 'opaque-refresh-secret-value' });
+  const client = createT3McpClient({ endpoint: 'https://t3.example.com/mcp', tokenFilePath: file, now: () => NOW });
+  await client.getAuthStatus();
+  assert.deepEqual(client.getTokensForRedaction(), [TOKEN, 'opaque-refresh-secret-value']);
+  const without = createT3McpClient({ endpoint: 'https://t3.example.com/mcp', tokenFilePath: await credentials(t), now: () => NOW });
+  await without.getAuthStatus();
+  assert.deepEqual(without.getTokensForRedaction(), [TOKEN]);
+});
+
+test('thread reads ask for the newest items, which T3 otherwise returns from the start for external clients', async (t) => {
+  const { endpoint, requests } = await server(t, mcpHandler({ t3_thread_read: { thread: rawThread, recentRuns: [], items: [] } }));
+  const file = await credentials(t, { endpoint });
+  await createT3McpClient({ endpoint, tokenFilePath: file, now: () => NOW }).readThread({ threadId: 't1' });
+  assert.equal(requests.at(-1).message.params.arguments.beforePosition, 2147483647);
 });

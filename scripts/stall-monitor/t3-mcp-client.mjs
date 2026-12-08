@@ -7,6 +7,8 @@ const PROTOCOL_VERSION = '2025-06-18';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 1000;
+// Without a position T3 serves an external client the oldest items; this asks for the newest ones.
+const NEWEST_POSITION = 2147483647;
 const MAX_RESPONSE_CHARS = 8 * 1024 * 1024;
 const MESSAGE_TYPES = new Set(['user_message', 'assistant_message']);
 
@@ -231,7 +233,7 @@ export function createT3McpClient({
       throw new Error('thread list exceeded the page limit');
     },
     async readThread({ threadId, environmentId, messageLimit = 3 }) {
-      const payload = await callTool('t3_thread_read', { threadId, environmentId, limit: 20, maxCharsPerItem: 2000, runLimit: 5 });
+      const payload = await callTool('t3_thread_read', { threadId, environmentId, beforePosition: NEWEST_POSITION, limit: 20, maxCharsPerItem: 2000, runLimit: 5 });
       return normalizeRead(payload, messageLimit);
     },
     async listScheduledTasks({ projectId, environmentId } = {}) {
@@ -247,8 +249,8 @@ export function createT3McpClient({
       const needsReauth = unauthorized || daysRemaining <= 0;
       return { ok: !needsReauth, expiresAt, daysRemaining, expiringSoon: daysRemaining <= expiryWarnDays, needsReauth };
     },
-    getTokenForRedaction() {
-      return credentials?.accessToken;
+    getTokensForRedaction() {
+      return [credentials?.accessToken, credentials?.refreshToken].filter(Boolean);
     },
   };
 }

@@ -77,8 +77,9 @@ test('claude runs locked down with the last three messages and a minimal environ
   assert.equal(command, 'claude');
   const schema = args[args.indexOf('--json-schema') + 1];
   const configPath = args[args.indexOf('--mcp-config') + 1];
-  assert.deepEqual(args, ['-p', '--model', 'small', '--safe-mode', '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--mcp-config', configPath,
+  assert.deepEqual(args, ['-p', '--model', 'small', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--mcp-config', configPath,
     '--permission-mode', 'dontAsk', '--allowedTools', 'mcp__stall_judge__*', '--output-format', 'json', '--json-schema', schema]);
+  assert.ok(!args.includes('--safe-mode'), '--safe-mode would also disable the judge tools');
   assert.equal(JSON.parse(schema).additionalProperties, false);
   assert.equal(options.detached, true);
   assert.ok(!options.shell);

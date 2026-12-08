@@ -7,7 +7,12 @@ const HEALTHY_RUN_STATUSES = new Set([null, undefined, 'ok', 'success', 'complet
 const TERMINAL_GATES = new Set(['success', 'failure', 'error']);
 
 export const isLive = (thread) => LIVE_STATUSES.has(thread.status);
-const isHealthyRunningChild = (child) => isLive(child) && (child.pendingRequestCount ?? 0) === 0;
+const isPullRequestWatch = (task) => String(task.taskId).startsWith('pull-request-watch:');
+/** Pending tasks that are real work. A pull request watcher only waits for the gates checked here anyway. */
+export const backgroundWork = (thread) => (thread.pendingBackgroundTasks ?? []).filter((task) => !isPullRequestWatch(task));
+/** Live, except a turn that is `waiting` on nothing but pull request watchers. */
+export const isWorking = (thread) => isLive(thread) && (thread.status !== 'waiting' || backgroundWork(thread).length > 0);
+const isHealthyRunningChild = (child) => isWorking(child) && (child.pendingRequestCount ?? 0) === 0;
 const iso = (ms) => new Date(ms).toISOString();
 
 export function childrenOf(pinnedThread, threads) {
@@ -84,8 +89,8 @@ export function evaluateStage1({
 
   if (!pinnedThread.pinned || pinnedThread.archived) return decide('SKIP', 'thread is not pinned or is archived');
 
-  if (isLive(pinnedThread)) return decide('WAIT_WORK', `thread is ${pinnedThread.status}`);
-  if ((pinnedThread.pendingBackgroundTasks?.length ?? 0) > 0) return decide('WAIT_WORK', 'background tasks are pending');
+  if (isWorking(pinnedThread)) return decide('WAIT_WORK', `thread is ${pinnedThread.status}`);
+  if (backgroundWork(pinnedThread).length > 0) return decide('WAIT_WORK', 'background tasks are pending');
   if (children.some(isHealthyRunningChild)) return decide('WAIT_WORK', 'a child thread is still working');
 
   if (pinnedThread.snoozed) return decide('WAIT_OWNER', 'thread is snoozed');
@@ -94,12 +99,15 @@ export function evaluateStage1({
 
   if (clock.healthy) return decide('WAIT_SCHEDULED', 'a healthy scheduled task will revisit this thread');
 
+  // With incomplete gate data neither a wake nor a model judgement can be trusted.
+  if ((gateSummary.errors ?? []).length > 0) return decide('UNCERTAIN', 'gate state could not be collected');
+
   if (pendingGates.some(isRecent)) return decide('WAIT_JOB', 'a gate is still pending');
   if (local.queueLockMatchesSha && Number.isFinite(local.queueLockStartedAtMs) && nowMs - local.queueLockStartedAtMs <= config.gatePendingTimeoutMs) {
     return decide('WAIT_JOB', 'the local gate queue holds this commit');
   }
 
-  if (lastKnownRemoteChildren.some((c) => offlineEnvironmentIds.includes(c.environmentId) && LIVE_STATUSES.has(c.status))) {
+  if (lastKnownRemoteChildren.some((c) => offlineEnvironmentIds.includes(c.environmentId) && isWorking(c))) {
     return decide('WAIT_REMOTE_OFFLINE', 'a child last seen working is on an unreachable environment');
   }
 
@@ -122,7 +130,7 @@ export function evaluateStage1({
   }
 
   if (!Number.isFinite(lastTurnMs)) return decide('WAIT_GRACE', 'thread has no completed turn to measure from');
-  const childEnds = children.filter((c) => !isLive(c)).map((c) => c.lastTurnAtMs ?? c.updatedAtMs).filter(Number.isFinite);
+  const childEnds = children.filter((c) => !isWorking(c)).map((c) => c.lastTurnAtMs ?? c.updatedAtMs).filter(Number.isFinite);
   const latestEventMs = Math.max(lastTurnMs, ...childEnds);
   if (nowMs - latestEventMs < config.graceWindowMs) return decide('WAIT_GRACE', 'the last relevant event is too recent');
   return decide('NEEDS_STAGE2', 'no deterministic explanation for the idle thread', { eventAtMs: latestEventMs });
