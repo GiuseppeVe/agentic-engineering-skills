@@ -64,13 +64,19 @@ function toEntry(node) {
 
 export function aggregateRollup(rollup, { requiredContexts = [], aggregateContext = '', includeCheckRuns = true } = {}) {
   const named = new Set([...requiredContexts, aggregateContext].filter(Boolean));
-  const latest = new Map();
+  const latestStatuses = new Map();
+  const checkRuns = [];
   for (const entry of (rollup ?? []).map(toEntry)) {
     const selected = named.has(entry.name) || (entry.kind === 'check' ? includeCheckRuns : named.size === 0);
-    const key = `${entry.kind}:${entry.name}`;
-    if (selected && !(latest.get(key)?.startedAt > entry.startedAt)) latest.set(key, entry);
+    if (!selected) continue;
+    if (entry.kind === 'status') {
+      if (!(latestStatuses.get(entry.name)?.startedAt > entry.startedAt)) latestStatuses.set(entry.name, entry);
+    } else {
+      // Each CheckRun in statusCheckRollup is an independent check; same-named checks from different workflows or apps must not shadow each other.
+      checkRuns.push(entry);
+    }
   }
-  const entries = [...latest.values()];
+  const entries = [...latestStatuses.values(), ...checkRuns];
   const contexts = entries.map(({ name, state }) => ({ name, state }));
   const result = (aggregateState, completedAt = Number.NaN, pendingSince = Number.NaN) => ({
     aggregateState, contexts, completedAtMs: finiteOrNull(completedAt), pendingSinceMs: finiteOrNull(pendingSince),

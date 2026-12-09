@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 /** Statuses meaning a turn is still in flight. `waiting` is a turn parked on background work. */
 export const LIVE_STATUSES = new Set(['preparing', 'queued', 'starting', 'running', 'waiting']);
-const HEALTHY_RUN_STATUSES = new Set([null, undefined, 'ok', 'success', 'completed', 'running']);
+const HEALTHY_RUN_STATUSES = new Set([null, undefined, 'ok', 'success', 'succeeded', 'completed', 'running']);
 const TERMINAL_GATES = new Set(['success', 'failure', 'error']);
 
 export const isLive = (thread) => LIVE_STATUSES.has(thread.status);

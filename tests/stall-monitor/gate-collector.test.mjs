@@ -158,3 +158,28 @@ test('a failed lookup of pending status descriptions is reported as a gh error',
   const result = await instance.collectForThread({ thread: thread(), children: [], isRemoteHost: false });
   assert.match(result.errors[0], /timeout/);
 });
+
+test('distinct check runs sharing a display name are preserved instead of shadowing each other', async () => {
+  const collector = { githubChecks: { requiredContexts: [], aggregateContext: '', includeCheckRuns: true } };
+  const run = async (rollup) => (await summary({ rollup }, { collector })).result.prs[0];
+  const pending = await run([
+    { __typename: 'CheckRun', name: 'test', status: 'IN_PROGRESS', conclusion: '', startedAt: T1, completedAt: '' },
+    { __typename: 'CheckRun', name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS', startedAt: T2, completedAt: T2 },
+  ]);
+  assert.equal(pending.aggregateState, 'pending');
+  assert.equal(pending.pendingSinceMs, Date.parse(T1));
+  assert.equal(pending.contexts.length, 2);
+
+  const failed = await run([
+    { __typename: 'CheckRun', name: 'test', status: 'COMPLETED', conclusion: 'FAILURE', startedAt: T1, completedAt: T1 },
+    { __typename: 'CheckRun', name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS', startedAt: T2, completedAt: T2 },
+  ]);
+  assert.equal(failed.aggregateState, 'failure');
+  assert.equal(failed.completedAtMs, Date.parse(T1));
+  assert.equal(failed.contexts.length, 2);
+
+  // Legacy commit statuses are still uniquely keyed by context name and keep only the newest entry.
+  const superseded = (await summary({ rollup: [status('ci/unit', 'FAILURE', T1), status('ci/unit', 'SUCCESS', T2), status('ci/e2e', 'SUCCESS', T1), status('ci/all', 'SUCCESS', T2)] })).result.prs[0];
+  assert.equal(superseded.aggregateState, 'success');
+  assert.equal(superseded.completedAtMs, Date.parse(T2));
+});
