@@ -7,8 +7,8 @@ master never edits product code and never closes a package itself.
 
 ## Who closes
 
-- **Package with more than one plan:** when the last plan PR is merged into
-  `pkg/*` and that plan's thread has delivered its integration update, green
+- **Package with more than one plan:** when every plan reports complete
+  coverage, the last plan PR is merged into `pkg/*`, and that plan's thread has delivered its integration update, green
   or stopped on a red or conflict that is not its own, the master opens one
   user-visible closeout thread for the package.
   That thread invokes `development-process` and follows this reference. It is
@@ -42,6 +42,12 @@ brief is a new recorded revision, not a chat-only message. Include:
 
 ## What the closeout thread does
 
+0. **Coverage check, blocking.** For each plan of the package manifest, compare
+   the tasks of the plan with the tasks delivered and the tasks deferred by an
+   owner decision with an issue. Any other task makes the closeout `blocked`
+   before the PR to `main` is opened: report the uncovered tasks per plan to
+   the master. The closing report includes a coverage table per plan: total
+   tasks, delivered, deferred with issue link.
 1. Check that `integration/<map>` contains the `pkg/*` head, then read its
    suite result. The master routes here every integration red or merge
    conflict of this package that belongs to no single plan, and the closeout

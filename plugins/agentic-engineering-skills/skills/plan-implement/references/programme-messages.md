@@ -86,10 +86,18 @@ path, plus a durable run reference (thread ID or permalink). Keep the plan
 identifier across retries. Record one to three observed incidents for this
 delivery, or the single literal line `nessun attrito` when none occurred.
 
+A plan thread's delivery report also states its **plan coverage**: every task
+of the plan as delivered, suspended (with cause and unblock condition), or
+deferred by an owner decision (with its reference). With any task suspended the
+status is `partial`, never `done`. When an unblock condition becomes true, the
+plan thread informs the master and resumes the suspended slices itself.
+
 ```markdown
 Plan ID: <stable plan identifier>
 Run: <run reference>
 Delivery: <sequence number within this plan, starting at 1>
+## Copertura del piano
+Delivered: Task 0–5 | Suspended: Task 10 (#388 not in package) | Deferred: none
 ## Attriti
 Gate verification | Reconstructed the gate command manually | 3 attempts
 ```

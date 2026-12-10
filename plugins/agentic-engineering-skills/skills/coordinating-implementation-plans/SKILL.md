@@ -50,6 +50,11 @@ ordinary steps. A contract adjustment made during package closeout that stays
 inside the map's specs and plans and touches no reserved decision is not an
 owner decision (section 4).
 
+The contracts map, with its order and the holders of shared files, is the
+boundary between plans. Fix it once in the map and the mandates; inside it each
+plan thread orchestrates its own plan. Intervene only on conflicts the map does
+not cover, and never reassign files or tasks one step at a time.
+
 Authorize plan threads only within the perimeter of the contracts map, specs,
 and approved plans. Each out-of-perimeter request requires explicit user
 approval; one granted exception never authorizes subsequent requests.
@@ -80,7 +85,8 @@ Include in each plan brief:
 - the master's reachable address, plan mandate (path and revision), and
   reserved decisions;
 - workflow pointers; readable plan, spec, and map paths with revisions/SHAs;
-- tasks or prefix, expected outcomes, dependencies, and stop points;
+- the whole plan as the expected outcome, with dependencies and stop points
+  from the contracts map; never assign a subset of tasks;
 - `plan-implement`, project, branch, base SHA, and worktree constraints;
 - `pr_base`; `integration_target` only when explicitly planned;
 - authorizations, limits, known base failures, and required closing report.
@@ -112,7 +118,10 @@ re-verification back to the same plan thread. For blockers, identify root
 cause, owner, and unblock condition, applying only authorized retries.
 
 Update the contracts map after merges, decisions, or dependency changes with
-evidence and revisions; notify affected threads. When adding a plan or opening
+evidence and revisions; notify affected threads. When a merge unblocks a
+dependency, notify the plan thread that waits on it: it resumes its suspended
+slices without a new mandate. Track each plan's coverage from its delivery
+reports in the map and the package manifest. When adding a plan or opening
 its PR, update the package manifest in the same step; a perimeter change is a
 new committed revision of the plan mandate. Resolve content conflicts in the
 owning thread; during package closeout the closeout thread owns the conflicts
@@ -135,7 +144,8 @@ order, dependencies, and stops; only merges into `main` wait for explicit owner
 authorization. After merge, the plan thread updates the target, runs the
 integration branch check, and finishes required cleanup and index updates.
 
-When the last plan of a package is merged into `pkg/*` and its thread has
+When every plan of the package reports complete coverage (each task delivered,
+or deferred by an owner decision with an issue) and the last plan thread has
 delivered the integration update, assign the
 [package closeout](../development-process/references/package-closeout.md):
 open one visible closeout thread for a package with more than one plan, or
