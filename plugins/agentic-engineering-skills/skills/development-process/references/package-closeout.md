@@ -42,6 +42,11 @@ brief is a new recorded revision, not a chat-only message. Include:
 
 ## What the closeout thread does
 
+0. Before the PR to `main`, check coverage for each plan of the manifest:
+   plan tasks = delivered tasks + tasks deferred by the owner with an issue.
+   Any other outcome makes the closeout `blocked`, and the report lists the
+   uncovered tasks. The closing report includes a coverage table per plan:
+   total tasks, delivered, deferred with issue link.
 1. Check that `integration/<map>` contains the `pkg/*` head, then read its
    suite result. The master routes here every integration red or merge
    conflict of this package that belongs to no single plan, and the closeout

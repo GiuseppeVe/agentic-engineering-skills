@@ -27,3 +27,6 @@ Exactly one fenced `json` block:
 ```
 
 Add `pr` when the plan's PR opens; a plan without `pr` is pending.
+
+Below the `json` block, keep one row per plan with its total tasks and coverage
+status, updated at every delivery.

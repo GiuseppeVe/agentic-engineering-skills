@@ -77,6 +77,8 @@ change never reduces the CI gates that run.
   after a later decision.
 - Report unified `done`, `partial`, or `blocked` on the status line of the
   [delivery report](programme-messages.md#delivery-report).
+- When the unblock condition of a suspended slice becomes true, tell the master
+  and resume that slice; do not wait for a new mandate.
 - Report to the master keeping these apart: observed facts, requested
   perimeter, available evidence, readiness, and merge authorization. Name any
   remaining verification instead of implying it passed.

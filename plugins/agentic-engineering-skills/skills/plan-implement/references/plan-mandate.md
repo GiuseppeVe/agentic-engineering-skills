@@ -5,6 +5,9 @@ to the plan thread (`plan-implement`). The consumer fixes the directory. It is
 the written perimeter: a thread that has lost its context recovers it from here,
 not from memory or chat.
 
+A new revision changes boundaries, base, or decisions; it never unlocks the
+next task of the plan.
+
 ## Who reads it
 
 - The plan thread reads it at launch and after every resume, and passes its
@@ -30,6 +33,10 @@ plan thread; the plan thread sends it to the master (or to its original
 commissioner when it received no master address). Do not edit the file. Continue
 only independent authorized work.
 
+Stop only on a file the contracts map assigns to another plan. A file assigned
+to no plan is added by a mandate revision on the thread's request, without
+stopping at every step.
+
 ## Gates
 
 Never choose which gates run, and never drop or substitute one. The project's
@@ -41,7 +48,7 @@ the label; a chat reply never replaces it.
 
 ## Required sections
 
-1. **Perimeter** — links to the plan and spec sections with their revisions.
+1. **Perimeter** — the plan and spec, with their revisions.
 2. **Paths** — the machine-readable block below.
 3. **Parallel plans** — active plans, their paths, and shared files with holders.
 4. **Overlap rule** — as above, plus any project-specific contact.

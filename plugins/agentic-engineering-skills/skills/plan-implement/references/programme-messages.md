@@ -86,6 +86,10 @@ path, plus a durable run reference (thread ID or permalink). Keep the plan
 identifier across retries. Record one to three observed incidents for this
 delivery, or the single literal line `nessun attrito` when none occurred.
 
+A plan thread's delivery report states its plan coverage: tasks delivered,
+tasks suspended (with cause and unblock condition), and tasks deferred by the
+owner. With any task suspended the status is `partial`, never `done`.
+
 ```markdown
 Plan ID: <stable plan identifier>
 Run: <run reference>

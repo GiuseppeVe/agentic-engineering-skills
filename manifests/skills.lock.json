@@ -95,7 +95,7 @@
     {
       "name": "coordinating-implementation-plans",
       "sourceType": "original",
-      "localSha256": "812d0858e8d89e18c58c4b54a65e361f4b378ca2191a76d26b50ca328e148c8c",
+      "localSha256": "c850e36f71de235d689736222424b7b22a71abe6e3480d0978ea95e3543d3c3d",
       "releaseCommit": "b23490c44384ab1b77387b479547d0bfaf9fe36c",
       "license": "MIT",
       "payloadType": "directory",
@@ -137,7 +137,7 @@
     {
       "name": "development-process",
       "sourceType": "original",
-      "localSha256": "ae6915d362893ae255333664259290df697b4dc4ee204c95db5e4763a134124d",
+      "localSha256": "038fb6b0763946106ee4c8ca783a3081f5398f83d1253890aa2619263f565561",
       "releaseCommit": "b23490c44384ab1b77387b479547d0bfaf9fe36c",
       "license": "MIT",
       "payloadType": "directory",
@@ -323,7 +323,7 @@
     {
       "name": "plan-implement",
       "sourceType": "original",
-      "localSha256": "3bae1396f5f487b8fd7123b609b97b4565e377bd972dd343d958eb2e2fcd598b",
+      "localSha256": "688b8e1b8b97b8c328d1eba8e293ee241682419de4cb376c2e28e5ac44eb48d9",
       "releaseCommit": "b23490c44384ab1b77387b479547d0bfaf9fe36c",
       "license": "MIT",
       "payloadType": "directory",
