@@ -5,10 +5,8 @@ to the plan thread (`plan-implement`). The consumer fixes the directory. It is
 the written perimeter: a thread that has lost its context recovers it from here,
 not from memory or chat.
 
-The mandate always covers the whole plan. It bounds where the plan may write
-and what it shares with other plans; it never selects tasks. A new revision is
-needed only to change paths, base, shared files, or decisions, never to unlock
-the next task of the same plan.
+A new revision changes boundaries, base, or decisions; it never unlocks the
+next task of the plan.
 
 ## Who reads it
 
@@ -27,21 +25,17 @@ the next task of the same plan.
 
 ## Overlap rule
 
-The contracts map sets the boundary between plans: `paths` covers every file
-the plan needs, derived once from the plan and the map, and `shared` lists the
-files the map assigns to another plan.
+If a step needs a path outside `paths`, or a path listed under `shared` with a
+holder other than this plan, stop that step and send a question that names the
+file, the holder, and the blocked step, with the fields of
+[programme messages](programme-messages.md). A slice subagent sends it to its
+plan thread; the plan thread sends it to the master (or to its original
+commissioner when it received no master address). Do not edit the file. Continue
+only independent authorized work.
 
-- A path listed under `shared` with a holder other than this plan: stop that
-  step and send a question that names the file, the holder, and the blocked
-  step, with the fields of [programme messages](programme-messages.md). Do not
-  edit the file.
-- A path outside `paths` that the map assigns to no other plan: ask for a
-  mandate revision that adds it, and keep working on every other slice while
-  it is pending.
-
-A slice subagent sends questions to its plan thread; the plan thread sends them
-to the master (or to its original commissioner when it received no master
-address). Continue only independent authorized work.
+Stop only on a file the contracts map assigns to another plan. A file assigned
+to no plan is added by a mandate revision on the thread's request, without
+stopping at every step.
 
 ## Gates
 
@@ -54,10 +48,10 @@ the label; a chat reply never replaces it.
 
 ## Required sections
 
-1. **Perimeter** — the whole plan and its spec, with their revisions.
-2. **Paths** — the machine-readable block below, covering every file the plan needs.
-3. **Parallel plans** — active plans, their paths, and the files the contracts map assigns to another plan, with holders (`shared`).
-4. **Overlap rule** — as above: stop only on a file held by another plan; ask for a revision for an unassigned file; plus any project-specific contact.
+1. **Perimeter** — the plan and spec, with their revisions.
+2. **Paths** — the machine-readable block below.
+3. **Parallel plans** — active plans, their paths, and shared files with holders.
+4. **Overlap rule** — as above, plus any project-specific contact.
 5. **Contended resources** — resource, holder, who assigns it. Gate machines behind a self-queuing gate runner are not listed.
 6. **Reserved decisions** — what only the owner decides.
 7. **Stop criteria** — when the plan stops and reports.

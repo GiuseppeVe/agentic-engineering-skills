@@ -28,12 +28,5 @@ Exactly one fenced `json` block:
 
 Add `pr` when the plan's PR opens; a plan without `pr` is pending.
 
-Below the `json` block, keep a coverage table with one row per plan, updated at
-every delivery: total tasks, delivered, suspended (cause), deferred by the owner
-(issue). It keeps coverage readable after a context loss; a merged PR alone
-never means the plan is complete.
-
-| Plan | Tasks | Delivered | Suspended | Deferred |
-| --- | --- | --- | --- | --- |
-| K4-A | 0–6 | 0–6 | — | — |
-| K4-B | 0–9 | 0–4 | 5–9 (K4-A contract not in package) | — |
+Below the `json` block, keep one row per plan with its total tasks and coverage
+status, updated at every delivery.

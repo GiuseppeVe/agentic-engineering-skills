@@ -76,9 +76,7 @@ change never reduces the CI gates that run.
 - A late report stays attributed to the mandate it was requested under, even
   after a later decision.
 - Report unified `done`, `partial`, or `blocked` on the status line of the
-  [delivery report](programme-messages.md#delivery-report), with the plan
-  coverage it requires. `done` means every task of the plan is delivered or
-  deferred by the owner.
+  [delivery report](programme-messages.md#delivery-report).
 - When the unblock condition of a suspended slice becomes true, tell the master
   and resume that slice; do not wait for a new mandate.
 - Report to the master keeping these apart: observed facts, requested
