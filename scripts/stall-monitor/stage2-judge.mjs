@@ -13,7 +13,7 @@ const ENV_ALLOWLIST = ['HOME', 'USER', 'PATH', 'LANG', 'LC_ALL', 'TZ', 'TMPDIR',
 // Without these a Windows process cannot find its profile or system libraries.
 const WINDOWS_ENV = ['SystemRoot', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'PATHEXT', 'COMSPEC', 'TEMP', 'TMP', 'Path'];
 const MAX_OUTPUT = 512 * 1024;
-const VERDICTS = new Set(['WAIT_WORK', 'WAIT_OWNER', 'WAIT_JOB', 'WAIT_SCHEDULED', 'WAKE_THREAD', 'UNCERTAIN']);
+const VERDICTS = new Set(['WAIT_WORK', 'WAIT_OWNER', 'WAIT_JOB', 'WAIT_SCHEDULED', 'DONE', 'WAKE_THREAD', 'UNCERTAIN']);
 const FIELDS = ['missing_tool_proposal', 'observed_fact', 'reason', 'target_thread_id', 'verdict'];
 
 const uncertain = (pinnedThreadId, reason, transientError) => ({
@@ -29,19 +29,23 @@ export function parseVerdict(raw, pinnedThreadId) {
       return uncertain(pinnedThreadId, 'judge output is not JSON', false);
     }
   }
-  const valid = value && typeof value === 'object' && !Array.isArray(value)
-    && JSON.stringify(Object.keys(value).sort()) === JSON.stringify(FIELDS)
-    && VERDICTS.has(value.verdict)
-    && [value.target_thread_id, value.reason, value.observed_fact].every((field) => typeof field === 'string')
-    && (value.missing_tool_proposal === null || (value.verdict === 'UNCERTAIN' && typeof value.missing_tool_proposal === 'string'));
-  if (!valid) return uncertain(pinnedThreadId, 'judge output does not match the verdict schema', false);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return uncertain(pinnedThreadId, 'judge output does not match the verdict schema (not an object)', false);
+  // Name only the failing checks, never the model's text: it is untrusted and may quote secrets.
+  const problems = [
+    JSON.stringify(Object.keys(value).sort()) !== JSON.stringify(FIELDS) && 'fields',
+    !VERDICTS.has(value.verdict) && 'verdict',
+    [value.target_thread_id, value.reason, value.observed_fact].some((field) => typeof field !== 'string') && 'text fields',
+    value.missing_tool_proposal !== null && typeof value.missing_tool_proposal !== 'string' && 'missing_tool_proposal',
+  ].filter(Boolean);
+  if (problems.length > 0) return uncertain(pinnedThreadId, `judge output does not match the verdict schema (${problems.join(', ')})`, false);
   if (value.target_thread_id !== pinnedThreadId) return uncertain(pinnedThreadId, 'judge targeted a thread other than the pinned one', false);
   return {
     verdict: value.verdict,
     targetThreadId: value.target_thread_id,
     reason: value.reason.slice(0, 1000),
     observedFact: value.observed_fact.slice(0, 1000),
-    missingToolProposal: value.missing_tool_proposal?.slice(0, 500) ?? null,
+    // The schema allows a proposal on any verdict; only an UNCERTAIN one is worth surfacing.
+    missingToolProposal: value.verdict === 'UNCERTAIN' ? value.missing_tool_proposal?.trim().slice(0, 500) || null : null,
     transientError: false,
   };
 }
@@ -56,6 +60,7 @@ Verdicts:
 - WAIT_OWNER: the thread asked its human owner something, or needs their approval.
 - WAIT_JOB: an external job or gate is still running.
 - WAIT_SCHEDULED: the thread set a timer or scheduled wakeup that will revisit it.
+- DONE: the thread finished its work and nothing is pending, so there is nothing to wake. Choose this, not UNCERTAIN, for a thread that simply ended.
 - WAKE_THREAD: the thread stopped although it should continue (lost notification, finished child or job nobody picked up).
 - UNCERTAIN: the evidence is insufficient. If a missing read-only tool would settle it, describe it in missing_tool_proposal; otherwise null.
 When in doubt, never choose WAKE_THREAD. You may use at most five tool calls.

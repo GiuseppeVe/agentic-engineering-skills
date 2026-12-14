@@ -162,13 +162,32 @@ test('the strict parser degrades anything unexpected to a non-transient UNCERTAI
   assert.equal(parseVerdict(verdict(), 'p').verdict, 'WAIT_OWNER');
   for (const bad of [
     null, 'not json', verdict({ verdict: 'MERGE_NOW' }), verdict({ extra: 1 }), verdict({ target_thread_id: 'c1' }), verdict({ reason: 5 }),
-    { verdict: 'WAKE_THREAD' }, verdict({ missing_tool_proposal: 'x' }),
+    { verdict: 'WAKE_THREAD' }, verdict({ missing_tool_proposal: 5 }),
   ]) {
     const result = parseVerdict(bad, 'p');
     assert.equal(result.verdict, 'UNCERTAIN', JSON.stringify(bad));
     assert.equal(result.targetThreadId, 'p');
   }
   assert.equal(parseVerdict(verdict({ verdict: 'UNCERTAIN', missing_tool_proposal: 'queue reader' }), 'p').missingToolProposal, 'queue reader');
+});
+
+test('a proposal on a non-UNCERTAIN verdict is accepted and dropped, not rejected', () => {
+  const result = parseVerdict(verdict({ missing_tool_proposal: 'a queue reader' }), 'p');
+  assert.equal(result.verdict, 'WAIT_OWNER');
+  assert.equal(result.missingToolProposal, null);
+  assert.equal(parseVerdict(verdict({ verdict: 'UNCERTAIN', missing_tool_proposal: '  ' }), 'p').missingToolProposal, null);
+});
+
+test('DONE is a valid silent verdict for a thread that simply finished', () => {
+  assert.equal(parseVerdict(verdict({ verdict: 'DONE' }), 'p').verdict, 'DONE');
+  const schema = JSON.parse(readFileSync(new URL('../../scripts/stall-monitor/verdict-schema.json', import.meta.url), 'utf8'));
+  assert.ok(schema.properties.verdict.enum.includes('DONE'));
+});
+
+test('a rejected verdict names the failing checks but never quotes the model output', () => {
+  const result = parseVerdict(verdict({ extra: 'sk-secret-value', reason: 5 }), 'p');
+  assert.match(result.reason, /\(fields, text fields\)/);
+  assert.ok(!result.reason.includes('sk-secret-value'));
 });
 
 test('injected transcript text cannot leave the untrusted block or retarget the verdict', async () => {
