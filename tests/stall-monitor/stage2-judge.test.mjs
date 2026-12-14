@@ -239,6 +239,57 @@ test('stage2MaxAttempts lowers the retries but never raises them past three', as
   assert.equal(many.calls.length, 3);
 });
 
+test('the retry prompt states the configured attempt limit, not the maximum', async () => {
+  const bad = () => ({ stdout: claudeOut(verdict({ verdict: 'MERGE_NOW' })) });
+  const fake = fakeSpawn(bad, bad, bad);
+  await judge(fake, { config: { ...config, stage2MaxAttempts: 2 } });
+  assert.equal(fake.calls.length, 2);
+  assert.match(fake.calls[1].input, /Correction \(attempt 2 of 2\)/);
+});
+
+test('a huge or deeply nested rejected answer cannot inflate the retry prompt or crash the judge', async () => {
+  // Built as text: JSON.stringify itself would overflow on the nesting a runaway model could emit.
+  const nesting = '['.repeat(5000) + ']'.repeat(5000);
+  const outputs = [
+    claudeOut({ ...verdict(), extra: 'x'.repeat(100000) }),
+    claudeOut({ ...verdict(), extra: '__NESTED__' }).replace('"__NESTED__"', nesting),
+    claudeOut({ ...verdict(), observed_fact: '__NESTED__', reason: 'r'.repeat(100000) }).replace('"__NESTED__"', nesting),
+  ];
+  for (const stdout of outputs) {
+    const fake = fakeSpawn(() => ({ stdout }), () => ({ stdout: claudeOut(verdict({ verdict: 'DONE' })) }));
+    const result = await judge(fake);
+    assert.equal(result.verdict, 'DONE');
+    assert.ok(fake.calls[1].input.length < fake.calls[0].input.length + 4000, 'bounded retry prompt');
+  }
+});
+
+test('an abort between attempts starts no further process', async () => {
+  const controller = new AbortController();
+  const bad = () => { controller.abort(); return { stdout: claudeOut(verdict({ verdict: 'MERGE_NOW' })) }; };
+  const fake = fakeSpawn(bad, bad, bad);
+  const result = await judge(fake, { signal: controller.signal, killGraceMs: 10 });
+  assert.equal(fake.calls.length, 1);
+  assert.equal(result.verdict, 'UNCERTAIN');
+});
+
+test('an abort raised before the judge starts spawns nothing', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const fake = fakeSpawn(() => ({ stdout: claudeOut(verdict()) }));
+  const result = await judge(fake, { signal: controller.signal, killGraceMs: 10 });
+  assert.equal(fake.calls.length, 0);
+  assert.equal(result.transientError, true);
+});
+
+test('attempts are counted across providers', async () => {
+  const bad = () => ({ stdout: claudeOut(verdict({ verdict: 'MERGE_NOW' })) });
+  const codexOk = ({ args }) => { writeFileSync(args[args.indexOf('--output-last-message') + 1], JSON.stringify(verdict())); return {}; };
+  const fake = fakeSpawn(bad, bad, bad, codexOk);
+  const result = await judge(fake, { config: { ...config, codexEnabled: true } });
+  assert.equal(result.cliProvider, 'claude');
+  assert.equal(result.attempts, 3);
+});
+
 test('a CLI failure is not retried as a bad answer', async () => {
   const fake = fakeSpawn(() => ({ code: 1, stderr: '429' }), () => ({ stdout: claudeOut(verdict()) }));
   const result = await judge(fake);

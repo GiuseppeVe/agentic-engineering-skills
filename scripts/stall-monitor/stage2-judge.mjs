@@ -22,6 +22,15 @@ const uncertain = (pinnedThreadId, reason, transientError, problems) => ({
 
 const MAX_ATTEMPTS = 3;
 
+// The rejected answer is fed back as data. Keep it small and flat so a hostile or runaway output can neither
+// inflate the next prompt nor blow the stack of the recursive secret redaction: only the five known fields survive.
+function boundedAnswer(raw) {
+  if (typeof raw === 'string') return raw.slice(0, 2000);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return `a ${Array.isArray(raw) ? 'array' : typeof raw} instead of an object`;
+  return Object.fromEntries(FIELDS.filter((field) => field in raw)
+    .map((field) => [field, typeof raw[field] === 'string' ? raw[field].slice(0, 500) : `a ${raw[field] === null ? 'null' : typeof raw[field]} value`]));
+}
+
 // A rejected verdict carries `problems`: fixed sentences that name only our own field names, never the model's
 // text, so they are safe to log and to feed back to the model for another try.
 export function parseVerdict(raw, pinnedThreadId) {
@@ -61,7 +70,7 @@ export function parseVerdict(raw, pinnedThreadId) {
 function buildPrompt(pinnedThread, transcript, snapshot, knownSecrets, retry) {
   const data = redactSecrets({ lastMessages: transcript.slice(-3), snapshot }, knownSecrets);
   const correction = retry ? `
-Correction (attempt ${retry.attempt} of ${MAX_ATTEMPTS}): your previous answer was rejected by the schema check.
+Correction (attempt ${retry.attempt} of ${retry.maxAttempts}): your previous answer was rejected by the schema check.
 Problems found:
 ${retry.problems.map((problem) => `- ${problem}`).join('\n')}
 Reuse what you already found (tool calls may be used up) and answer again with all five fields filled in correctly.
@@ -104,6 +113,7 @@ function killTree(pid, signal) {
 }
 
 function runCli(command, args, { env, cwd, input, timeoutMs, killGraceMs, signal, spawnImpl, killImpl }) {
+  if (signal?.aborted) return Promise.resolve({ code: null, stdout: '', stderr: '', stopped: true });
   return new Promise((resolve) => {
     const child = spawnImpl(command, args, { env, cwd, detached: true, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     let stdout = '';
@@ -216,6 +226,7 @@ export async function runStage2Judge({
   const schema = JSON.stringify(JSON.parse(await readFile(SCHEMA_URL, 'utf8')));
   const maxAttempts = Number.isInteger(config.stage2MaxAttempts) ? Math.min(Math.max(config.stage2MaxAttempts, 1), MAX_ATTEMPTS) : MAX_ATTEMPTS;
   const failures = [];
+  let totalAttempts = 0;
   let workDir;
   let bridge;
   try {
@@ -238,15 +249,15 @@ export async function runStage2Judge({
           spawnImpl,
           killImpl,
         });
+        totalAttempts += 1;
         outcome = await RUNNERS[provider]({ config, workDir, bridgeEnv: bridge.env, schema, run });
         if (outcome.failure !== undefined) break;
         const { problems, ...parsed } = parseVerdict(outcome.raw, pinnedThread.threadId);
         if (!problems || attempt === maxAttempts || signal?.aborted) {
           const note = problems && maxAttempts > 1 ? ` (after ${attempt} attempts)` : '';
-          return redactSecrets({ ...parsed, reason: `${parsed.reason}${note}`, cliProvider: provider, stepsUsed: outcome.stepsUsed, attempts: attempt }, knownSecrets);
+          return redactSecrets({ ...parsed, reason: `${parsed.reason}${note}`, cliProvider: provider, stepsUsed: outcome.stepsUsed, attempts: totalAttempts }, knownSecrets);
         }
-        const previous = typeof outcome.raw === 'string' ? outcome.raw.slice(0, 2000) : outcome.raw;
-        retry = { attempt: attempt + 1, problems, previous };
+        retry = { attempt: attempt + 1, maxAttempts, problems, previous: boundedAnswer(outcome.raw) };
       }
       failures.push(`${provider}: ${redactSecrets(outcome.failure, knownSecrets).replace(/\s+/g, ' ').slice(0, 200)}`);
     }
