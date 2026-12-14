@@ -29,6 +29,7 @@
   "claudeModel": "haiku",
   "codexModel": "",
   "stage2TimeoutMs": 45000,
+  "stage2MaxAttempts": 3,
   "runDeadlineMs": 240000,
   "inContainerPidNs": false
 }

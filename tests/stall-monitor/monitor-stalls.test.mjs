@@ -193,7 +193,7 @@ test('I2: never a second wake for the same turn, even after an hour; cooldown on
   assert.equal((await log()).at(-1).action, 'skip_cooldown');
 });
 
-for (const [verdict, extra] of [['WAIT_WORK'], ['WAIT_OWNER'], ['WAIT_JOB'], ['WAIT_SCHEDULED'], ['UNCERTAIN', { missingToolProposal: 'queue reader' }]]) {
+for (const [verdict, extra] of [['WAIT_WORK'], ['WAIT_OWNER'], ['WAIT_JOB'], ['WAIT_SCHEDULED'], ['DONE'], ['UNCERTAIN', { missingToolProposal: 'queue reader' }]]) {
   test(`I3: Stage 2 verdict ${verdict} sends nothing`, async (t) => {
     const { run, log } = await setup(t);
     const t3 = fakeT3();

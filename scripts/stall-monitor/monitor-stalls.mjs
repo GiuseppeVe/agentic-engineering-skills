@@ -305,7 +305,7 @@ export async function runMonitor({
 
       const { result, cacheHit } = await judgeFamily(family, decision, gateSummary);
       const judged = {
-        ...base, stage: 2, cacheHit, verdict: result.verdict, cliProvider: result.cliProvider, stepsUsed: result.stepsUsed,
+        ...base, stage: 2, cacheHit, verdict: result.verdict, cliProvider: result.cliProvider, stepsUsed: result.stepsUsed, attempts: result.attempts ?? null,
         reason: result.reason, observedFact: sanitizeObservation(result.observedFact, knownSecrets), missingToolProposal: result.missingToolProposal,
       };
       if (result.verdict !== 'WAKE_THREAD') return log({ ...judged, action: 'silent' });

@@ -18,7 +18,11 @@ It has no npm dependencies and uses no API keys. It does not modify T3 Code or t
    and nothing else happens. Wakes
    directly when a gate of an open pull request finished after the thread's last turn.
 3. **Stage 2 (read-only model).** Remaining ambiguous cases go to a locked-down CLI that returns a
-   schema-checked verdict. Non-wake verdicts are cached per thread state; calls are capped per day.
+   schema-checked verdict. If the answer fails the schema check, the model is asked again with the wrong
+   fields named, up to three attempts, then the verdict degrades to `UNCERTAIN`. Non-wake verdicts are
+   cached per thread state; calls are capped per day (retries count as one call). The judge's five
+   tool calls are shared by all attempts, so a retry may have to correct its answer from the rejected
+   answer alone.
 4. **Action.** Only the script sends messages. It re-reads the thread first, wakes a given turn at
    most once, applies a cooldown, and passes a deterministic `clientRequestId`.
 
@@ -56,6 +60,7 @@ the log shows no false wake-ups, then add `--send`.
 | `graceWindowMs`, `gatePendingTimeoutMs`, `clockToleranceMs`, `cooldownMs` | Timing thresholds. |
 | `oauthExpiryWarnDays` | When to start warning about credential expiry. |
 | `stage2CacheTtlMs`, `stage2DailyLimit`, `stage2TimeoutMs` | Stage 2 cost limits. |
+| `stage2MaxAttempts` | Tries per CLI to get a schema-valid verdict (1 to 3, default 3). |
 | `cliPrimary`, `cliFallbackEnabled`, `claudeModel`, `codexModel` | Which CLI judges and with which model. |
 | `codexEnabled` | Off by default. Enable only after verifying that `codex` cannot read your secrets from its sandbox. |
 | `runDeadlineMs` | Hard limit for one run. |
