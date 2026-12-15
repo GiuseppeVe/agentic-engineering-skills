@@ -112,9 +112,28 @@ test('config.example.json loads and every consumer key is present', async () => 
 });
 
 test('invalid configuration is refused', async (t) => {
-  for (const bad of [{ graceWindowMs: 'soon' }, { cooldownMs: -1 }, { localOnly: 'yes' }, { allowedLogDirs: 'x' }, { codexEnabled: 'true' }]) {
+  for (const bad of [
+    { graceWindowMs: 'soon' },
+    { cooldownMs: -1 },
+    { localOnly: 'yes' },
+    { allowedLogDirs: 'x' },
+    { codexEnabled: 'true' },
+    { githubChecks: { nonDefaultBranch: 'pkg/*' } },
+    { githubChecks: { nonDefaultBranch: { requiredContexts: 'ci/unit' } } },
+    { githubChecks: { nonDefaultBranch: { aggregateContext: 123 } } },
+    { githubChecks: { nonDefaultBranch: { includeCheckRuns: 'false' } } },
+  ]) {
     await assert.rejects(setup(t, bad), /config/, JSON.stringify(bad));
   }
+  const { config } = await setup(t, {
+    githubChecks: {
+      requiredContexts: ['ci/unit', 'ci/e2e'],
+      aggregateContext: 'ci/all',
+      includeCheckRuns: false,
+      nonDefaultBranch: { requiredContexts: ['ci/unit'], aggregateContext: '' },
+    },
+  });
+  assert.deepEqual(config.githubChecks.nonDefaultBranch, { requiredContexts: ['ci/unit'], aggregateContext: '' });
 });
 
 test('dry run is the default and --send must be explicit', () => {

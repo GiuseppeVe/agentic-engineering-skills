@@ -194,12 +194,16 @@ function temporaryRepository(scripts) {
   return { base, repository, home };
 }
 
-function runHook(input, home) {
+function runHook(input, home, extraEnv = {}) {
   const started = Date.now();
+  const env = { ...process.env, HOME: home, USERPROFILE: home, ...extraEnv };
+  for (const [key, value] of Object.entries(extraEnv)) {
+    if (value === undefined) delete env[key];
+  }
   const result = spawnSync(process.execPath, [hook], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
     encoding: 'utf8',
-    env: { ...process.env, HOME: home, USERPROFILE: home },
+    env,
     timeout: 20_000,
   });
   return { ...result, elapsed: Date.now() - started };
@@ -213,6 +217,15 @@ async function waitFor(file, milliseconds = 60_000) {
   const deadline = Date.now() + milliseconds;
   while (Date.now() < deadline) {
     if (existsSync(file)) return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
+async function waitForText(file, pattern, milliseconds = 10_000) {
+  const deadline = Date.now() + milliseconds;
+  while (Date.now() < deadline) {
+    if (existsSync(file) && pattern.test(readFileSync(file, 'utf8'))) return true;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   return false;
@@ -367,5 +380,232 @@ test('under PowerShell the hook output closes before the gates finish', { skip: 
     assert.ok(await waitFor(started), 'the gates:pr run never started');
     assert.deepEqual(JSON.parse(readFileSync(started, 'utf8')), { args: ['--pr', pullUrl], probe: 'inherited' });
     assert.ok(await waitFor(finished), 'the gates:pr run did not survive the hook');
+  } finally { remove(base); }
+});
+
+test('AGENTIC_PR_GATES_ON_COMPLETE is skipped when unset or blank', () => {
+  const { base, repository } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  writeFileSync(path.join(repository, 'gate.mjs'), "console.log('gate ok');\n");
+  try {
+    for (const [index, value] of [undefined, '', '   \t '].entries()) {
+      const log = path.join(base, `run-${index}.log`);
+      const env = { ...process.env };
+      if (value === undefined) delete env.AGENTIC_PR_GATES_ON_COMPLETE;
+      else env.AGENTIC_PR_GATES_ON_COMPLETE = value;
+      const result = spawnSync(process.execPath, [hook, '--run-gates', log, 'gates:pr', pullUrl], {
+        cwd: repository,
+        encoding: 'utf8',
+        env,
+        timeout: 20_000,
+      });
+      assert.equal(result.status, 0, result.stderr);
+      const logText = readFileSync(log, 'utf8');
+      assert.match(logText, /\[pr-gates\] npm run gates:pr exited with 0/);
+      assert.doesNotMatch(logText, /\[pr-gates\] on-complete/);
+    }
+  } finally { remove(base); }
+});
+
+test('AGENTIC_PR_GATES_ON_COMPLETE runs once on success and once on failure with expected env vars', async () => {
+  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  const eventsFile = path.join(base, 'events.jsonl');
+  const notifyScript = path.join(base, 'notify.mjs');
+  writeFileSync(notifyScript, [
+    "import { appendFileSync } from 'node:fs';",
+    "console.log('on-complete callback stdout');",
+    "appendFileSync(process.env.TEST_EVENTS_FILE, JSON.stringify({",
+    "  exitCode: process.env.AGENTIC_PR_GATES_EXIT_CODE,",
+    "  repoRoot: process.env.AGENTIC_PR_GATES_REPO_ROOT,",
+    "  prRef: process.env.AGENTIC_PR_GATES_PR_REF,",
+    "  log: process.env.AGENTIC_PR_GATES_LOG,",
+    "  scripts: process.env.AGENTIC_PR_GATES_SCRIPTS,",
+    "  inherited: process.env.PR_GATES_PARENT_PROBE ?? null,",
+    "}) + '\\n');",
+  ].join('\n'));
+  const onCompleteCmd = `"${process.execPath}" "${notifyScript}"`;
+
+  try {
+    // Green run through the full hook path (including Windows Start-Process env propagation).
+    writeFileSync(path.join(repository, 'gate.mjs'), "console.log('green gate');\n");
+    const hookResult = runHook(
+      { hook_event_name: 'PostToolUse', tool_name: 'Bash', cwd: repository, tool_input: { command: 'gh pr create --fill' }, tool_response: { stdout: `${pullUrl}\n` } },
+      home,
+      { AGENTIC_PR_GATES_ON_COMPLETE: onCompleteCmd, TEST_EVENTS_FILE: eventsFile, PR_GATES_PARENT_PROBE: 'keep-me' },
+    );
+    assert.equal(hookResult.status, 0, hookResult.stderr);
+    const logs = readdirSync(path.join(home, '.agentic', 'pr-gates'));
+    assert.equal(logs.length, 1);
+    const greenLog = path.join(home, '.agentic', 'pr-gates', logs[0]);
+    assert.ok(await waitFor(eventsFile), 'on-complete callback never wrote its event');
+    const greenEvents = readFileSync(eventsFile, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    assert.equal(greenEvents.length, 1);
+    assert.deepEqual(greenEvents[0], {
+      exitCode: '0',
+      repoRoot: repository,
+      prRef: pullUrl,
+      log: greenLog,
+      scripts: 'gates:pr',
+      inherited: 'keep-me',
+    });
+    assert.ok(await waitForText(greenLog, /\[pr-gates\] on-complete exited with 0/), 'on-complete log line was not written in time');
+    const greenLogText = readFileSync(greenLog, 'utf8');
+    assert.match(greenLogText, /on-complete callback stdout/);
+    assert.match(greenLogText, /\[pr-gates\] on-complete exited with 0/);
+
+    // Red run via --run-gates with unknown PR ref.
+    const redEventsFile = path.join(base, 'red-events.jsonl');
+    const redLog = path.join(base, 'red.log');
+    writeFileSync(path.join(repository, 'gate.mjs'), "console.error('red gate');\nprocess.exitCode = 2;\n");
+    const redResult = spawnSync(process.execPath, [hook, '--run-gates', redLog, 'gates:pr'], {
+      cwd: repository,
+      encoding: 'utf8',
+      env: { ...process.env, AGENTIC_PR_GATES_ON_COMPLETE: onCompleteCmd, TEST_EVENTS_FILE: redEventsFile, PR_GATES_PARENT_PROBE: 'keep-red' },
+      timeout: 20_000,
+    });
+    assert.equal(redResult.status, 0, redResult.stderr);
+    const redEvents = readFileSync(redEventsFile, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    assert.equal(redEvents.length, 1);
+    assert.deepEqual(redEvents[0], {
+      exitCode: '2',
+      repoRoot: repository,
+      prRef: '',
+      log: redLog,
+      scripts: 'gates:pr',
+      inherited: 'keep-red',
+    });
+    const redLogText = readFileSync(redLog, 'utf8');
+    assert.match(redLogText, /\[pr-gates\] npm run gates:pr exited with 2/);
+    assert.match(redLogText, /\[pr-gates\] on-complete exited with 0/);
+  } finally { remove(base); }
+});
+
+test('a failing AGENTIC_PR_GATES_ON_COMPLETE command is logged without breaking the hook', () => {
+  const { base, repository } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  const failScript = path.join(base, 'fail-callback.mjs');
+  const log = path.join(base, 'callback-fail.log');
+  writeFileSync(path.join(repository, 'gate.mjs'), "console.log('gate ok');\n");
+  writeFileSync(failScript, "console.error('callback boom');\nprocess.exitCode = 7;\n");
+  try {
+    const result = spawnSync(process.execPath, [hook, '--run-gates', log, 'gates:pr', '12'], {
+      cwd: repository,
+      encoding: 'utf8',
+      env: { ...process.env, AGENTIC_PR_GATES_ON_COMPLETE: `"${process.execPath}" "${failScript}"` },
+      timeout: 20_000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    const logText = readFileSync(log, 'utf8');
+    assert.match(logText, /\[pr-gates\] npm run gates:pr exited with 0/);
+    assert.match(logText, /callback boom/);
+    assert.match(logText, /\[pr-gates\] on-complete exited with 7/);
+  } finally { remove(base); }
+});
+
+test('AGENTIC_PR_GATES_ON_COMPLETE does not run when no gate scripts are selected', () => {
+  const { base, repository } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  const marker = path.join(base, 'should-not-exist.txt');
+  const notifyScript = path.join(base, 'notify.mjs');
+  const log = path.join(base, 'empty-scripts.log');
+  writeFileSync(notifyScript, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker)}, 'ran');\n`);
+  try {
+    const result = spawnSync(process.execPath, [hook, '--run-gates', log, '', '12'], {
+      cwd: repository,
+      encoding: 'utf8',
+      env: { ...process.env, AGENTIC_PR_GATES_ON_COMPLETE: `"${process.execPath}" "${notifyScript}"` },
+      timeout: 20_000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(!existsSync(marker), 'on-complete must not run when no scripts ran');
+    assert.equal(readFileSync(log, 'utf8'), '');
+  } finally { remove(base); }
+});
+
+test('AGENTIC_PR_GATES_CALLBACK_OWNED=1 is passed to gates:pr only when on-complete is configured', () => {
+  const { base, repository } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  const observedFile = path.join(base, 'owned.json');
+  const notifyScript = path.join(base, 'notify.mjs');
+  writeFileSync(path.join(repository, 'gate.mjs'), `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(observedFile)}, JSON.stringify({ owned: process.env.AGENTIC_PR_GATES_CALLBACK_OWNED ?? null }));\n`);
+  writeFileSync(notifyScript, "console.log('notified');\n");
+  try {
+    // Without AGENTIC_PR_GATES_ON_COMPLETE: AGENTIC_PR_GATES_CALLBACK_OWNED is not set.
+    const envWithout = { ...process.env };
+    delete envWithout.AGENTIC_PR_GATES_ON_COMPLETE;
+    delete envWithout.AGENTIC_PR_GATES_CALLBACK_OWNED;
+    const withoutResult = spawnSync(process.execPath, [hook, '--run-gates', path.join(base, 'without.log'), 'gates:pr', '12'], {
+      cwd: repository,
+      encoding: 'utf8',
+      env: envWithout,
+      timeout: 20_000,
+    });
+    assert.equal(withoutResult.status, 0, withoutResult.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(observedFile, 'utf8')), { owned: null });
+
+    // With AGENTIC_PR_GATES_ON_COMPLETE: AGENTIC_PR_GATES_CALLBACK_OWNED is '1'.
+    const withResult = spawnSync(process.execPath, [hook, '--run-gates', path.join(base, 'with.log'), 'gates:pr', '12'], {
+      cwd: repository,
+      encoding: 'utf8',
+      env: { ...envWithout, AGENTIC_PR_GATES_ON_COMPLETE: `"${process.execPath}" "${notifyScript}"` },
+      timeout: 20_000,
+    });
+    assert.equal(withResult.status, 0, withResult.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(observedFile, 'utf8')), { owned: '1' });
+  } finally { remove(base); }
+});
+
+test('camelCase toolCall payloads launch gates and return {} on launch and on no-op', async () => {
+  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  const marker = path.join(repository, 'marker.json');
+  writeFileSync(path.join(repository, 'gate.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync('marker.json', JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }));\n");
+  try {
+    // Error top-level: no launch, returns {}.
+    const errored = runHook({
+      toolCall: { id: 'toolu_01', name: 'run_command', args: { CommandLine: 'gh pr ready 123' } },
+      stepIdx: 5,
+      error: 'exit status 1',
+      cwd: repository,
+      workspacePaths: [repository],
+      hookEventName: 'PostToolUse',
+    }, home);
+    assert.equal(errored.status, 0, errored.stderr);
+    assert.deepEqual(JSON.parse(errored.stdout), {});
+    assert.ok(!existsSync(path.join(home, '.agentic')), 'errored camelCase toolCall must not launch gates');
+
+    // Draft creation: no launch, returns {}.
+    const draft = runHook({
+      toolCall: { id: 'toolu_02', name: 'run_command', args: { CommandLine: 'gh pr create --draft --fill' } },
+      stepIdx: 6,
+      cwd: repository,
+      workspacePaths: [repository],
+      hookEventName: 'PostToolUse',
+    }, home);
+    assert.equal(draft.status, 0, draft.stderr);
+    assert.deepEqual(JSON.parse(draft.stdout), {});
+    assert.ok(!existsSync(path.join(home, '.agentic')), 'draft camelCase toolCall must not launch gates');
+
+    // Non-PR command: no launch, returns {}.
+    const nonPr = runHook({
+      toolCall: { id: 'toolu_03', name: 'run_command', args: { CommandLine: 'npm test' } },
+      stepIdx: 7,
+      cwd: repository,
+      workspacePaths: [repository],
+      hookEventName: 'PostToolUse',
+    }, home);
+    assert.equal(nonPr.status, 0, nonPr.stderr);
+    assert.deepEqual(JSON.parse(nonPr.stdout), {});
+    assert.ok(!existsSync(path.join(home, '.agentic')), 'non-PR camelCase toolCall must not launch gates');
+
+    // Successful gh pr ready 123: launches gates and returns {} (never hookSpecificOutput or overwriteResult).
+    const ready = runHook({
+      toolCall: { id: 'toolu_04', name: 'run_command', args: { CommandLine: 'gh pr ready 123' } },
+      stepIdx: 8,
+      workspacePaths: [repository],
+      hookEventName: 'PostToolUse',
+    }, home);
+    assert.equal(ready.status, 0, ready.stderr);
+    assert.deepEqual(JSON.parse(ready.stdout), {});
+    assert.ok(await waitFor(marker), 'camelCase toolCall gh pr ready never launched gates:pr');
+    const written = JSON.parse(readFileSync(marker, 'utf8'));
+    assert.deepEqual(written.args, ['--pr', '123']);
+    assert.equal(path.basename(written.cwd), 'sample repo');
   } finally { remove(base); }
 });

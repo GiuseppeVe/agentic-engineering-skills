@@ -25,17 +25,34 @@ const GATE_INDEPENDENT = new Set(['SKIP', 'WAIT_WORK', 'WAIT_OWNER', 'WAIT_SCHED
 export async function loadConfig(file) {
   const defaults = JSON.parse(await readFile(DEFAULTS_URL, 'utf8'));
   const user = JSON.parse(await readFile(file, 'utf8'));
-  const config = { ...defaults, ...user, githubChecks: { ...defaults.githubChecks, ...user.githubChecks } };
+  const userChecks = user.githubChecks;
+  const githubChecks = userChecks === undefined
+    ? { ...defaults.githubChecks }
+    : userChecks && typeof userChecks === 'object' && !Array.isArray(userChecks)
+      ? { ...defaults.githubChecks, ...userChecks }
+      : userChecks;
+  const config = { ...defaults, ...user, githubChecks };
   const check = (ok, key) => { if (!ok) throw new Error(`invalid config value: ${key}`); };
+  const isStringArray = (value) => Array.isArray(value) && value.every((item) => typeof item === 'string');
   for (const [key, value] of Object.entries(defaults)) {
     if (typeof value === 'number') check(Number.isFinite(config[key]) && config[key] >= 0, key);
     else if (typeof value === 'boolean') check(typeof config[key] === 'boolean', key);
     else if (typeof value === 'string') check(typeof config[key] === 'string', key);
-    else if (Array.isArray(value)) check(Array.isArray(config[key]) && config[key].every((item) => typeof item === 'string'), key);
+    else if (Array.isArray(value)) check(isStringArray(config[key]), key);
     else check(config[key] && typeof config[key] === 'object' && !Array.isArray(config[key]), key);
   }
   for (const key of ['stage2TimeoutMs', 'runDeadlineMs']) check(config[key] > 0, key);
-  check(Array.isArray(config.githubChecks.requiredContexts), 'githubChecks.requiredContexts');
+  const checkGithubChecks = (entry, prefix, partial) => {
+    if (!partial || entry.requiredContexts !== undefined) check(isStringArray(entry.requiredContexts), `${prefix}.requiredContexts`);
+    if (!partial || entry.aggregateContext !== undefined) check(typeof entry.aggregateContext === 'string', `${prefix}.aggregateContext`);
+    if (!partial || entry.includeCheckRuns !== undefined) check(typeof entry.includeCheckRuns === 'boolean', `${prefix}.includeCheckRuns`);
+  };
+  checkGithubChecks(config.githubChecks, 'githubChecks', false);
+  if (config.githubChecks.nonDefaultBranch !== null && config.githubChecks.nonDefaultBranch !== undefined) {
+    const nonDefault = config.githubChecks.nonDefaultBranch;
+    check(Boolean(nonDefault) && typeof nonDefault === 'object' && !Array.isArray(nonDefault), 'githubChecks.nonDefaultBranch');
+    checkGithubChecks(nonDefault, 'githubChecks.nonDefaultBranch', true);
+  }
   for (const key of ['tokenFilePath', 'stateFilePath', 'logFilePath', 'lockFilePath', 'gatesRootDir']) config[key] = expandHome(config[key]);
   config.allowedLogDirs = config.allowedLogDirs.map(expandHome);
   return config;

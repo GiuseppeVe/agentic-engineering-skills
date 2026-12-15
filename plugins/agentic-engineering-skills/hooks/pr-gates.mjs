@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT = 'gates:pr';
 const SCRIPTS = [SCRIPT];
 const RUN_FLAG = '--run-gates';
+const ON_COMPLETE_TIMEOUT_MS = 30_000;
 const DYNAMIC = '\0';
 const PULL_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/i;
 // gh flags that consume the next word, so a value is never read as a flag.
@@ -315,7 +316,7 @@ function isAbsolute(target) {
 }
 
 export function isSuccessfulToolEvent(input) {
-  if (input?.is_error === true || input?.isError === true) return false;
+  if (input?.is_error === true || input?.isError === true || Boolean(input?.error)) return false;
   const response = input?.tool_response;
   if (response && typeof response === 'object') {
     if (response.is_error === true || response.isError === true || response.interrupted === true) return false;
@@ -341,17 +342,31 @@ function printedText(value) {
   return ['stdout', 'stderr', 'output'].map(key => (typeof value[key] === 'string' ? value[key] : '')).join('\n');
 }
 
-// Read the hook input of either host. Returns what to launch, or null.
-export function pullRequestEvent(input) {
+function isCamelCaseToolCall(input) {
+  return Boolean(input && typeof input === 'object' && !Array.isArray(input) && input.toolCall && !input.tool_input);
+}
+
+// Read the hook input of supported hosts. Returns what to launch, or null.
+export function pullRequestEvent(input, { platform = process.platform } = {}) {
   if (!input || typeof input !== 'object' || !isSuccessfulToolEvent(input)) return null;
   const toolInput = input.tool_input;
+  const toolCallArgs = input.toolCall?.args;
   let command = toolInput?.command;
+  if (command === undefined && toolCallArgs && typeof toolCallArgs === 'object') {
+    for (const key of ['CommandLine', 'commandLine', 'command']) {
+      if (typeof toolCallArgs[key] === 'string') {
+        command = toolCallArgs[key];
+        break;
+      }
+    }
+  }
   if (Array.isArray(command)) {
     if (!command.every(part => typeof part === 'string')) return null;
     command = command.length === 3 && /^-(?:l?c|Command)$/i.test(command[1]) ? command[2] : null;
   }
   if (typeof command !== 'string') return null;
-  const powershell = /powershell|pwsh/i.test(String(input.tool_name ?? ''));
+  const toolName = String(input.tool_name ?? input.toolCall?.name ?? '');
+  const powershell = /powershell|pwsh/i.test(toolName) || (toolName === 'run_command' && platform === 'win32');
   const found = findPullRequestCommand(command, { powershell });
   if (!found) return null;
 
@@ -364,8 +379,18 @@ export function pullRequestEvent(input) {
 }
 
 function effectiveCwd(input, directory) {
-  const workdir = input.tool_input?.workdir ?? input.tool_input?.cwd;
-  let cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd();
+  const toolCallArgs = input.toolCall?.args;
+  const workdir = input.tool_input?.workdir
+    ?? input.tool_input?.cwd
+    ?? toolCallArgs?.cwd
+    ?? toolCallArgs?.Cwd
+    ?? toolCallArgs?.workdir;
+  const workspaceCwd = Array.isArray(input.workspacePaths) && typeof input.workspacePaths[0] === 'string' && input.workspacePaths[0]
+    ? input.workspacePaths[0]
+    : '';
+  let cwd = typeof input.cwd === 'string' && input.cwd
+    ? input.cwd
+    : workspaceCwd || process.cwd();
   if (typeof workdir === 'string' && workdir.trim()) cwd = path.resolve(cwd, nativePath(workdir));
   if (directory) {
     if (directory.startsWith('~')) directory = path.join(os.homedir(), directory.slice(1));
@@ -446,32 +471,71 @@ function startDetached(args, cwd) {
 }
 
 // The detached side: npm is a .cmd file on Windows and needs a shell there.
-function runGates(log, list, ref) {
+export function runGates(log, list, ref) {
   const safeRef = pullReference(ref);
   const names = String(list ?? '').split(',').filter(name => SCRIPTS.includes(name));
+  const onComplete = typeof process.env.AGENTIC_PR_GATES_ON_COMPLETE === 'string'
+    ? process.env.AGENTIC_PR_GATES_ON_COMPLETE.trim()
+    : '';
   const descriptor = openSync(log, 'a');
   const options = { stdio: ['ignore', descriptor, descriptor], windowsHide: true };
-  for (const name of names) {
-    const args = ['run', name, ...(name === SCRIPT && safeRef ? ['--', '--pr', safeRef] : [])];
-    const result = process.platform === 'win32'
-      ? spawnSync(`npm ${args.join(' ')}`, { ...options, shell: true })
-      : spawnSync('npm', args, options);
-    const outcome = result.error ? `could not start npm run ${name}: ${result.error.message}` : `npm run ${name} exited with ${result.status ?? result.signal}`;
-    appendFileSync(descriptor, `[pr-gates] ${outcome}\n`);
+  const gateOptions = onComplete
+    ? { ...options, env: { ...process.env, AGENTIC_PR_GATES_CALLBACK_OWNED: '1' } }
+    : options;
+  let exitCode = 0;
+  try {
+    for (const name of names) {
+      const args = ['run', name, ...(name === SCRIPT && safeRef ? ['--', '--pr', safeRef] : [])];
+      const result = process.platform === 'win32'
+        ? spawnSync(`npm ${args.join(' ')}`, { ...gateOptions, shell: true })
+        : spawnSync('npm', args, gateOptions);
+      if (exitCode === 0 && (result.error || result.status !== 0)) {
+        exitCode = typeof result.status === 'number' && result.status !== 0 ? result.status : 1;
+      }
+      const outcome = result.error ? `could not start npm run ${name}: ${result.error.message}` : `npm run ${name} exited with ${result.status ?? result.signal}`;
+      appendFileSync(descriptor, `[pr-gates] ${outcome}\n`);
+    }
+    if (names.length && onComplete) {
+      try {
+        const callback = spawnSync(onComplete, {
+          ...options,
+          shell: true,
+          timeout: ON_COMPLETE_TIMEOUT_MS,
+          env: {
+            ...process.env,
+            AGENTIC_PR_GATES_EXIT_CODE: String(exitCode),
+            AGENTIC_PR_GATES_REPO_ROOT: process.cwd(),
+            AGENTIC_PR_GATES_PR_REF: safeRef ?? '',
+            AGENTIC_PR_GATES_LOG: log,
+            AGENTIC_PR_GATES_SCRIPTS: names.join(','),
+          },
+        });
+        const detail = callback.error
+          ? `failed: ${callback.error.message}`
+          : `exited with ${callback.status ?? callback.signal}`;
+        appendFileSync(descriptor, `[pr-gates] on-complete ${detail}\n`);
+      } catch (error) {
+        appendFileSync(descriptor, `[pr-gates] on-complete failed: ${error instanceof Error ? error.message : String(error)}\n`);
+      }
+    }
+  } finally {
+    closeSync(descriptor);
   }
-  closeSync(descriptor);
 }
 
 export function run(text, options) {
   let input;
   try { input = JSON.parse(text); } catch { return null; }
-  const event = pullRequestEvent(input);
-  if (!event || event.action === 'draft') return null;
+  const camelCase = isCamelCaseToolCall(input);
+  const noop = () => (camelCase ? {} : null);
+  const event = pullRequestEvent(input, options);
+  if (!event || event.action === 'draft') return noop();
   const root = findGitRoot(event.cwd);
-  if (!root) return null;
+  if (!root) return noop();
   const scripts = gateScripts(root);
-  if (!scripts.length) return null;
+  if (!scripts.length) return noop();
   const { log, ref } = launchGates(root, event.ref, { ...options, scripts });
+  if (camelCase) return {};
   const launched = scripts.map(name => `\`npm run ${name}\``).join(', then ');
   const context = `[pr-gates] Launched ${launched} in the background${ref ? ` for PR ${ref}` : ''} from ${root}. Log: ${log}. The launch is not a result: wait for the final outcome of each script and react to it.`;
   return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: context } };

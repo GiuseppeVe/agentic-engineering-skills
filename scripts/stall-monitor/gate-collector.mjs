@@ -96,6 +96,18 @@ export function aggregateRollup(rollup, { requiredContexts = [], aggregateContex
   return missing ? result('pending', Number.NaN, newest) : result('success', newest);
 }
 
+function resolveGithubChecks(githubChecks, baseRefName) {
+  const base = githubChecks ?? {};
+  const override = base.nonDefaultBranch;
+  if (!override || typeof override !== 'object' || Array.isArray(override)) return base;
+  if (typeof baseRefName !== 'string' || !baseRefName || DEFAULT_BRANCHES.has(baseRefName)) return base;
+  return {
+    requiredContexts: override.requiredContexts ?? base.requiredContexts,
+    aggregateContext: override.aggregateContext ?? base.aggregateContext,
+    includeCheckRuns: override.includeCheckRuns ?? base.includeCheckRuns,
+  };
+}
+
 function explicitTimeout(statuses, names) {
   for (const status of statuses) {
     if (status.state !== 'pending' || !names.has(status.context)) continue;
@@ -136,9 +148,10 @@ export function createGateCollector({
     const key = `${repo.toLowerCase()}#${number}`;
     if (!views.has(key)) {
       views.set(key, (async () => {
-        const view = await gh(['pr', 'view', String(number), '--repo', repo, '--json', 'number,state,headRefOid,url,statusCheckRollup']);
+        const view = await gh(['pr', 'view', String(number), '--repo', repo, '--json', 'number,state,baseRefName,headRefOid,url,statusCheckRollup']);
         if (view.state !== 'OPEN') return null;
-        const summary = aggregateRollup(view.statusCheckRollup, githubChecks);
+        const baseRefName = typeof view.baseRefName === 'string' && view.baseRefName ? view.baseRefName : null;
+        const summary = aggregateRollup(view.statusCheckRollup, resolveGithubChecks(githubChecks, baseRefName));
         const canonical = repoFromUrl(view.url) ?? repo;
         let explicitTimeoutMs = null;
         if (summary.aggregateState === 'pending' && SHA.test(view.headRefOid)) {
@@ -150,7 +163,7 @@ export function createGateCollector({
           const latest = Array.isArray(statuses) ? [...new Map([...statuses].reverse().map((status) => [status.context, status])).values()] : [];
           explicitTimeoutMs = explicitTimeout(latest, names);
         }
-        return { repo: canonical, prNumber: view.number, sha: view.headRefOid, state: view.state, ...summary, explicitTimeoutMs };
+        return { repo: canonical, prNumber: view.number, baseRefName, sha: view.headRefOid, state: view.state, ...summary, explicitTimeoutMs };
       })());
     }
     return views.get(key);
