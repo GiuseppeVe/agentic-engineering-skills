@@ -222,6 +222,15 @@ async function waitFor(file, milliseconds = 60_000) {
   return false;
 }
 
+async function waitForText(file, pattern, milliseconds = 10_000) {
+  const deadline = Date.now() + milliseconds;
+  while (Date.now() < deadline) {
+    if (existsSync(file) && pattern.test(readFileSync(file, 'utf8'))) return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
 test('the hook exits 0 fast and silently without a gates:pr script', () => {
   const { base, repository, home } = temporaryRepository({ test: 'node --version' });
   try {
@@ -438,6 +447,7 @@ test('AGENTIC_PR_GATES_ON_COMPLETE runs once on success and once on failure with
       scripts: 'gates:pr',
       inherited: 'keep-me',
     });
+    assert.ok(await waitForText(greenLog, /\[pr-gates\] on-complete exited with 0/), 'on-complete log line was not written in time');
     const greenLogText = readFileSync(greenLog, 'utf8');
     assert.match(greenLogText, /on-complete callback stdout/);
     assert.match(greenLogText, /\[pr-gates\] on-complete exited with 0/);
