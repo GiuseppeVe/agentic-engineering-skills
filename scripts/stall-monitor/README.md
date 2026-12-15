@@ -84,6 +84,28 @@ A failed role fails the gate at once; otherwise the aggregate context decides; a
 or not posted yet keeps the gate pending. A pending status may extend its own timeout with
 `timeout=120m` in its description.
 
+When pull requests targeting non-default branches (anything other than `main` or `master`, such as
+incremental integration or release branches) run a smaller set of checks or do not publish the
+aggregate context, set the optional `nonDefaultBranch` override inside `githubChecks`:
+
+```json
+{
+  "githubChecks": {
+    "requiredContexts": ["ci/unit", "ci/e2e"],
+    "aggregateContext": "ci/all",
+    "includeCheckRuns": false,
+    "nonDefaultBranch": {
+      "requiredContexts": ["ci/unit"],
+      "aggregateContext": ""
+    }
+  }
+}
+```
+
+Any omitted field in `nonDefaultBranch` (`requiredContexts`, `aggregateContext`, `includeCheckRuns`)
+inherits the top-level `githubChecks` value. Leaving `nonDefaultBranch` as `null` or omitting it
+keeps the same rules for all base branches.
+
 ## Scheduling
 
 systemd user units (adjust the checkout path):

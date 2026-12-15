@@ -14,13 +14,17 @@ const checkRun = (name, state, conclusion = '', completedAt = T1) => ({ __typena
 const thread = (extra) => ({ threadId: 't1', projectId: 'p1', pullRequests: [], pullRequestCount: 0, branch: 'feature/x', worktreePath: null, ...extra });
 const NAMES = { requiredContexts: ['ci/unit', 'ci/e2e'], aggregateContext: 'ci/all', includeCheckRuns: false };
 
-function fakeGh({ rollup = [], state = 'OPEN', list = [{ number: 7 }], descriptions = [], remote } = {}) {
+function fakeGh({ rollup = [], state = 'OPEN', baseRefName = 'main', list = [{ number: 7 }], descriptions = [], remote } = {}) {
   const calls = [];
   const execFileImpl = async (file, args, options) => {
     calls.push({ file, args, options });
     if (file === 'git') return { stdout: remote ?? '' };
     if (args[0] === 'pr' && args[1] === 'list') return { stdout: JSON.stringify(list) };
-    if (args[0] === 'pr') return { stdout: JSON.stringify({ number: 7, state, headRefOid: SHA, url: 'https://github.com/Acme/Widgets/pull/7', statusCheckRollup: rollup }) };
+    if (args[0] === 'pr') {
+      const payload = { number: 7, state, headRefOid: SHA, url: 'https://github.com/Acme/Widgets/pull/7', statusCheckRollup: rollup };
+      if (baseRefName !== null) payload.baseRefName = baseRefName;
+      return { stdout: JSON.stringify(payload) };
+    }
     return { stdout: JSON.stringify(descriptions) };
   };
   return { calls, execFileImpl };
@@ -182,4 +186,65 @@ test('distinct check runs sharing a display name are preserved instead of shadow
   const superseded = (await summary({ rollup: [status('ci/unit', 'FAILURE', T1), status('ci/unit', 'SUCCESS', T2), status('ci/e2e', 'SUCCESS', T1), status('ci/all', 'SUCCESS', T2)] })).result.prs[0];
   assert.equal(superseded.aggregateState, 'success');
   assert.equal(superseded.completedAtMs, Date.parse(T2));
+});
+
+test('uses standard contexts for default branches and nonDefaultBranch overrides for incremental branches', async () => {
+  const withNonDefault = {
+    githubChecks: {
+      requiredContexts: ['ci/unit', 'ci/e2e'],
+      aggregateContext: 'ci/all',
+      includeCheckRuns: false,
+      nonDefaultBranch: { requiredContexts: ['ci/unit', 'ci/lint'], aggregateContext: '' },
+    },
+  };
+
+  // Default branch (main / master) keeps standard requiredContexts + aggregateContext.
+  for (const baseRefName of ['main', 'master']) {
+    const missingMainOnly = await summary({ baseRefName, rollup: [status('ci/unit', 'SUCCESS', T1), status('ci/lint', 'SUCCESS', T2)] }, { collector: withNonDefault });
+    const viewCall = missingMainOnly.calls.find((call) => call.args[0] === 'pr' && call.args[1] === 'view');
+    assert.ok(viewCall.args.includes('number,state,baseRefName,headRefOid,url,statusCheckRollup'));
+    assert.equal(missingMainOnly.result.prs[0].baseRefName, baseRefName);
+    assert.equal(missingMainOnly.result.prs[0].aggregateState, 'pending');
+
+    const fullMain = await summary({ baseRefName, rollup: [status('ci/unit', 'SUCCESS', T1), status('ci/e2e', 'SUCCESS', T1), status('ci/all', 'SUCCESS', T2)] }, { collector: withNonDefault });
+    assert.equal(fullMain.result.prs[0].aggregateState, 'success');
+    assert.equal(fullMain.result.prs[0].completedAtMs, Date.parse(T2));
+  }
+
+  // Non-default branch (e.g. pkg/batch-x) succeeds once its own contexts pass, without aggregateContext or main-only contexts.
+  const pkgPass = await summary({ baseRefName: 'pkg/batch-x', rollup: [status('ci/unit', 'SUCCESS', T1), status('ci/lint', 'SUCCESS', T2)] }, { collector: withNonDefault });
+  assert.equal(pkgPass.result.prs[0].baseRefName, 'pkg/batch-x');
+  assert.equal(pkgPass.result.prs[0].aggregateState, 'success');
+  assert.equal(pkgPass.result.prs[0].completedAtMs, Date.parse(T2));
+
+  // Non-default branch stays pending if one of its own contexts is missing or pending, and fails if one fails.
+  const pkgMissing = await summary({ baseRefName: 'pkg/batch-x', rollup: [status('ci/unit', 'SUCCESS', T1)] }, { collector: withNonDefault });
+  assert.equal(pkgMissing.result.prs[0].aggregateState, 'pending');
+  const pkgPending = await summary({ baseRefName: 'pkg/batch-x', rollup: [status('ci/unit', 'SUCCESS', T1), status('ci/lint', 'PENDING', T2)] }, { collector: withNonDefault });
+  assert.equal(pkgPending.result.prs[0].aggregateState, 'pending');
+  assert.equal(pkgPending.result.prs[0].pendingSinceMs, Date.parse(T2));
+  const pkgFailed = await summary({ baseRefName: 'pkg/batch-x', rollup: [status('ci/unit', 'FAILURE', T1), status('ci/lint', 'SUCCESS', T2)] }, { collector: withNonDefault });
+  assert.equal(pkgFailed.result.prs[0].aggregateState, 'failure');
+  assert.equal(pkgFailed.result.prs[0].completedAtMs, Date.parse(T1));
+});
+
+test('omitting nonDefaultBranch or baseRefName preserves legacy behavior for non-default branches', async () => {
+  // Without nonDefaultBranch, a PR targeting pkg/batch-x still requires all top-level contexts + aggregateContext.
+  const withoutOverride = await summary({ baseRefName: 'pkg/batch-x', rollup: [status('ci/unit', 'SUCCESS', T1)] });
+  assert.equal(withoutOverride.result.prs[0].baseRefName, 'pkg/batch-x');
+  assert.equal(withoutOverride.result.prs[0].aggregateState, 'pending');
+
+  const withNullOverride = await summary(
+    { baseRefName: 'pkg/batch-x', rollup: [status('ci/unit', 'SUCCESS', T1)] },
+    { collector: { githubChecks: { ...NAMES, nonDefaultBranch: null } } },
+  );
+  assert.equal(withNullOverride.result.prs[0].aggregateState, 'pending');
+
+  // When baseRefName is absent, nonDefaultBranch is not applied.
+  const missingBase = await summary(
+    { baseRefName: null, rollup: [status('ci/unit', 'SUCCESS', T1)] },
+    { collector: { githubChecks: { ...NAMES, nonDefaultBranch: { requiredContexts: ['ci/unit'], aggregateContext: '' } } } },
+  );
+  assert.equal(missingBase.result.prs[0].baseRefName, null);
+  assert.equal(missingBase.result.prs[0].aggregateState, 'pending');
 });

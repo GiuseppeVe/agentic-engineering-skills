@@ -14,7 +14,8 @@
   "githubChecks": {
     "requiredContexts": [],
     "aggregateContext": "",
-    "includeCheckRuns": true
+    "includeCheckRuns": true,
+    "nonDefaultBranch": null
   },
   "graceWindowMs": 180000,
   "gatePendingTimeoutMs": 5400000,
