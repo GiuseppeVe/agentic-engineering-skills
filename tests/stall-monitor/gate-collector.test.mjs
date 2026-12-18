@@ -25,7 +25,8 @@ function fakeGh({ rollup = [], state = 'OPEN', baseRefName = 'main', list = [{ n
       if (baseRefName !== null) payload.baseRefName = baseRefName;
       return { stdout: JSON.stringify(payload) };
     }
-    return { stdout: JSON.stringify(descriptions) };
+    const page = Number(new URL(args[1], 'https://example.test').searchParams.get('page') ?? 1);
+    return { stdout: JSON.stringify(descriptions.slice((page - 1) * 100, page * 100)) };
   };
   return { calls, execFileImpl };
 }
@@ -247,4 +248,26 @@ test('omitting nonDefaultBranch or baseRefName preserves legacy behavior for non
   );
   assert.equal(missingBase.result.prs[0].baseRefName, null);
   assert.equal(missingBase.result.prs[0].aggregateState, 'pending');
+});
+
+test('package watcher wakes on dedicated statuses after the last turn without a required check or model budget', async () => {
+  const { evaluateStage1 } = await import('../../scripts/stall-monitor/stage1-evaluator.mjs');
+  const requiredContexts = ['alfe-gates/suites', 'alfe-gates/playwright'];
+  const checks = { requiredContexts, aggregateContext: '', includeCheckRuns: false };
+  const entry = (index, state, time) => ({ context: requiredContexts[index], state, created_at: '2026-12-18T' + time + 'Z' });
+  const done = [entry(0, 'success', '07:09:28'), entry(1, 'success', '06:22:38')];
+  const pinnedThread = thread({ branch: 'main', pinned: true, status: 'waiting', lastTurnAtMs: Date.parse('2026-12-18T06:12:34Z'),
+    pendingBackgroundTasks: [{ taskId: 'pull-request-watch:github.com/acme/widgets#7' }] });
+  async function replay(descriptions) {
+    const { result } = await summary({ baseRefName: 'pkg/batch-sicurezza-chat', descriptions },
+      { input: { thread: pinnedThread }, collector: { githubChecks: { ...NAMES, nonDefaultBranch: checks } } });
+    return evaluateStage1({ pinnedThread, allReachableThreads: [pinnedThread], gateSummary: result,
+      nowMs: Date.parse('2026-12-18T07:20:00Z'), config: { graceWindowMs: 180000, gatePendingTimeoutMs: 7200000 } });
+  }
+  assert.equal((await replay([...done, entry(0, 'pending', '06:06:35')])).outcome, 'WAKE_THREAD');
+  assert.equal((await replay([done[0]])).outcome, 'WAIT_JOB');
+  const firstPage = [done[0], ...Array(99).fill(entry(0, 'pending', '06:06:35'))];
+  assert.equal((await replay([...firstPage, done[1]])).outcome, 'WAKE_THREAD');
+  assert.equal((await replay([entry(0, 'pending', '07:10:00'), ...done])).outcome, 'WAIT_JOB');
+  assert.equal((await replay([entry(0, 'failure', '07:10:00'), ...done])).outcome, 'WAKE_THREAD');
 });
