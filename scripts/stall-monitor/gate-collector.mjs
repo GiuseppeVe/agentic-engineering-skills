@@ -163,10 +163,16 @@ export function createGateCollector({
         if ((summary.aggregateState === 'pending' || statusOnly) && SHA.test(view.headRefOid)) {
           const names = new Set(summary.contexts.map((context) => context.name));
           // A failure here propagates: without the timeout a healthy pending gate could look expired.
-          const statuses = await gh(['api', `repos/${repo}/commits/${view.headRefOid}/statuses`]);
+          const endpoint = `repos/${repo}/commits/${view.headRefOid}/statuses`;
+          const statuses = [];
+          for (let page = 1; ; page++) {
+            const batch = await gh(['api', `${endpoint}?per_page=100&page=${page}`]);
+            if (!Array.isArray(batch)) throw new Error('Invalid commit status page');
+            statuses.push(...batch);
+            if (batch.length < 100) break;
+          }
           // Statuses are newest first; only the latest one per context counts.
-          // An unexpected payload only loses the optional timeout, never the pull request itself.
-          const latest = Array.isArray(statuses) ? [...new Map([...statuses].reverse().map((status) => [status.context, status])).values()] : [];
+          const latest = [...new Map(statuses.reverse().map((status) => [status.context, status])).values()];
           if (statusOnly && latest.length) {
             const published = latest.filter(s => checks.requiredContexts.includes(s.context));
             if (published.length) {

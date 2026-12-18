@@ -25,7 +25,8 @@ function fakeGh({ rollup = [], state = 'OPEN', baseRefName = 'main', list = [{ n
       if (baseRefName !== null) payload.baseRefName = baseRefName;
       return { stdout: JSON.stringify(payload) };
     }
-    return { stdout: JSON.stringify(descriptions) };
+    const page = Number(new URL(args[1], 'https://example.test').searchParams.get('page') ?? 1);
+    return { stdout: JSON.stringify(descriptions.slice((page - 1) * 100, page * 100)) };
   };
   return { calls, execFileImpl };
 }
@@ -265,6 +266,8 @@ test('package watcher wakes on dedicated statuses after the last turn without a 
   }
   assert.equal((await replay([...done, entry(0, 'pending', '06:06:35')])).outcome, 'WAKE_THREAD');
   assert.equal((await replay([done[0]])).outcome, 'WAIT_JOB');
+  const firstPage = [done[0], ...Array(99).fill(entry(0, 'pending', '06:06:35'))];
+  assert.equal((await replay([...firstPage, done[1]])).outcome, 'WAKE_THREAD');
   assert.equal((await replay([entry(0, 'pending', '07:10:00'), ...done])).outcome, 'WAIT_JOB');
   assert.equal((await replay([entry(0, 'failure', '07:10:00'), ...done])).outcome, 'WAKE_THREAD');
 });
