@@ -55,7 +55,8 @@ const extreme = (pick, values) => {
 function toEntry(node) {
   if (node.__typename === 'StatusContext') {
     const state = { SUCCESS: 'success', FAILURE: 'failure', ERROR: 'error' }[node.state] ?? 'pending';
-    return { name: node.context, kind: 'status', state, startedAt: ms(node.startedAt), completedAt: state === 'pending' ? Number.NaN : ms(node.startedAt) };
+    const time = ms(node.createdAt) || ms(node.startedAt);
+    return { name: node.context, kind: 'status', state, startedAt: time, completedAt: state === 'pending' ? Number.NaN : time };
   }
   const done = node.status === 'COMPLETED';
   const state = !done ? 'pending' : PASSING_CONCLUSIONS.has(node.conclusion) ? 'success' : 'failure';
@@ -151,17 +152,32 @@ export function createGateCollector({
         const view = await gh(['pr', 'view', String(number), '--repo', repo, '--json', 'number,state,baseRefName,headRefOid,url,statusCheckRollup']);
         if (view.state !== 'OPEN') return null;
         const baseRefName = typeof view.baseRefName === 'string' && view.baseRefName ? view.baseRefName : null;
-        const summary = aggregateRollup(view.statusCheckRollup, resolveGithubChecks(githubChecks, baseRefName));
+        const checks = resolveGithubChecks(githubChecks, baseRefName);
+        let summary = aggregateRollup(view.statusCheckRollup, checks);
         const canonical = repoFromUrl(view.url) ?? repo;
         let explicitTimeoutMs = null;
-        if (summary.aggregateState === 'pending' && SHA.test(view.headRefOid)) {
+        // Package gates publish commit statuses independently of required checks.
+        // Read their publication times on the exact head, even for an empty rollup.
+        const statusOnly = checks.includeCheckRuns === false && !checks.aggregateContext &&
+          checks.requiredContexts?.length > 0 && baseRefName && !DEFAULT_BRANCHES.has(baseRefName);
+        if ((summary.aggregateState === 'pending' || statusOnly) && SHA.test(view.headRefOid)) {
           const names = new Set(summary.contexts.map((context) => context.name));
           // A failure here propagates: without the timeout a healthy pending gate could look expired.
           const statuses = await gh(['api', `repos/${repo}/commits/${view.headRefOid}/statuses`]);
           // Statuses are newest first; only the latest one per context counts.
           // An unexpected payload only loses the optional timeout, never the pull request itself.
           const latest = Array.isArray(statuses) ? [...new Map([...statuses].reverse().map((status) => [status.context, status])).values()] : [];
-          explicitTimeoutMs = explicitTimeout(latest, names);
+          if (statusOnly && latest.length) {
+            const published = latest.filter(s => checks.requiredContexts.includes(s.context));
+            if (published.length) {
+              summary = aggregateRollup(published.map(s => ({
+                __typename: 'StatusContext', context: s.context, state: String(s.state).toUpperCase(),
+                createdAt: s.created_at,
+              })), checks);
+              for (const s of published) names.add(s.context);
+            }
+          }
+          if (summary.aggregateState === 'pending') explicitTimeoutMs = explicitTimeout(latest, names);
         }
         return { repo: canonical, prNumber: view.number, baseRefName, sha: view.headRefOid, state: view.state, ...summary, explicitTimeoutMs };
       })());
@@ -213,6 +229,16 @@ export function createGateCollector({
     };
 
     for (const candidate of [thread, ...children]) {
+      // The detail response can omit linked PRs. A native GitHub watcher still
+      // identifies its PR, including for coordinators on the default branch.
+      for (const task of candidate.pendingBackgroundTasks ?? []) {
+        const watch = /^pull-request-watch:github\.com\/([^#]+)#([1-9]\d{0,8})$/.exec(task.taskId);
+        if (!watch || !isValidRepo(watch[1])) continue;
+        const [, repo, number] = watch;
+        if (candidate.pullRequests?.some(pr => pr.number === Number(number) &&
+          (repoFromUrl(pr.url) ?? pr.repository)?.toLowerCase() === repo.toLowerCase())) continue;
+        await attempt(`pr view ${repo}#${number}`, () => add(repo, Number(number), candidate.threadId));
+      }
       for (const pr of candidate.pullRequests ?? []) {
         const repo = repoFromUrl(pr.url) ?? (isValidRepo(pr.repository) ? pr.repository : null);
         if (!repo || !Number.isInteger(pr.number) || ['merged', 'closed'].includes(String(pr.state).toLowerCase())) continue;
