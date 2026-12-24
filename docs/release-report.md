@@ -11,7 +11,7 @@ Bumps the plugin, both marketplaces, and the package to `1.12.0`. The spec repla
 - The contracts map names one holder spec for every shared file and contract, and the coordinating master manages the conflicts.
 - `archify` is removed with its patch, licenses, notices, and audit exceptions.
 
-The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.357`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:871747873c662cc02284d4577a7c4dcc9a3f548e8bf6cb34e28e3e0adb7c09a8`, Claude Code `sha256:cf263a75653e6795c70d1a8360834aa93e1f7c56be793f30602be28b3ea88cd6`, and full tree `sha256:51691142b8fb01684521d96c51338cd5face8290a8e37fe71fcb8fea78ff5302`. These installs check packaging only: they run no hook and no model. No hook changed in this release. Not yet verified in real work: a spec taken from launch to merge under the new flow.
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.357`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:7346a63f944ed87a9bb8f3672d03bc7d718286f048be6dd42725cd5b58222af2`, Claude Code `sha256:1af055b945438f8dd3e89fa7bac35e71d48dc12de734542a6315dc130f80fa97`, and full tree `sha256:3b527c4a2709ecd3e3484959cba9abf62606ee3b91c3528e9a88cd1e038a6be3`. These installs check packaging only: they run no hook and no model. No hook changed in this release. Not yet verified in real work: a spec taken from launch to merge under the new flow.
 
 ## v1.10.0 release: 2026-11-30
 
