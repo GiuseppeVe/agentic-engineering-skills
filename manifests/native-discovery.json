@@ -14,7 +14,7 @@
       "caveman",
       "cleaning-repo-with-knip",
       "codebase-design",
-      "coordinating-implementation-plans",
+      "coordinating-implementation-specs",
       "create-formal-verification-skill",
       "deslopping-cleanup",
       "development-process",
@@ -28,18 +28,17 @@
       "marketing-screenshots",
       "master-orchestrator",
       "mdx-to-html",
-      "plan-implement",
       "retro",
       "setup-goal",
       "setup-harness-evaluation",
       "setup-workflow-comparison",
       "simplify",
+      "spec-implement",
       "statechart",
       "test-driven-development",
       "to-spec",
       "wayfinder",
-      "writing-for-agents",
-      "writing-plans"
+      "writing-for-agents"
     ]
   },
   "hosts": {
@@ -50,7 +49,7 @@
         "caveman",
         "cleaning-repo-with-knip",
         "codebase-design",
-        "coordinating-implementation-plans",
+        "coordinating-implementation-specs",
         "create-formal-verification-skill",
         "deslopping-cleanup",
         "development-process",
@@ -64,18 +63,17 @@
         "marketing-screenshots",
         "master-orchestrator",
         "mdx-to-html",
-        "plan-implement",
         "retro",
         "setup-goal",
         "setup-harness-evaluation",
         "setup-workflow-comparison",
         "simplify",
+        "spec-implement",
         "statechart",
         "test-driven-development",
         "to-spec",
         "wayfinder",
-        "writing-for-agents",
-        "writing-plans"
+        "writing-for-agents"
       ],
       "discoveryBasis": "isolated-installed-manifest",
       "installedPayload": {
@@ -84,7 +82,7 @@
           "caveman",
           "cleaning-repo-with-knip",
           "codebase-design",
-          "coordinating-implementation-plans",
+          "coordinating-implementation-specs",
           "create-formal-verification-skill",
           "deslopping-cleanup",
           "development-process",
@@ -98,24 +96,23 @@
           "marketing-screenshots",
           "master-orchestrator",
           "mdx-to-html",
-          "plan-implement",
           "retro",
           "setup-goal",
           "setup-harness-evaluation",
           "setup-workflow-comparison",
           "simplify",
+          "spec-implement",
           "statechart",
           "test-driven-development",
           "to-spec",
           "wayfinder",
-          "writing-for-agents",
-          "writing-plans"
+          "writing-for-agents"
         ],
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:faed190385eb2a0b561808ddfa51bc3b505b0d8e6dd652d6e604fbe9d784070a",
-        "fullTreeHash": "sha256:16618d4c2a3a31a6eb3fc374f0b9deafdbb9c5876a82a91a27cf113262e25cf8"
+        "treeHash": "sha256:8a21c91dbd8210254c8b78e8496b1bd5b5c9849ab800184d6912429beba745ca",
+        "fullTreeHash": "sha256:9741d0efcf64bf8e946a94b624e2d20953c4032188c2c4aae3a2d9cd216fe4da"
       },
       "commands": [
         {
@@ -143,7 +140,7 @@
         "caveman",
         "cleaning-repo-with-knip",
         "codebase-design",
-        "coordinating-implementation-plans",
+        "coordinating-implementation-specs",
         "create-formal-verification-skill",
         "deslopping-cleanup",
         "development-process",
@@ -157,18 +154,17 @@
         "marketing-screenshots",
         "master-orchestrator",
         "mdx-to-html",
-        "plan-implement",
         "retro",
         "setup-goal",
         "setup-harness-evaluation",
         "setup-workflow-comparison",
         "simplify",
+        "spec-implement",
         "statechart",
         "test-driven-development",
         "to-spec",
         "wayfinder",
-        "writing-for-agents",
-        "writing-plans"
+        "writing-for-agents"
       ],
       "discoveryBasis": "isolated-installed-manifest",
       "installedPayload": {
@@ -177,7 +173,7 @@
           "caveman",
           "cleaning-repo-with-knip",
           "codebase-design",
-          "coordinating-implementation-plans",
+          "coordinating-implementation-specs",
           "create-formal-verification-skill",
           "deslopping-cleanup",
           "development-process",
@@ -191,24 +187,23 @@
           "marketing-screenshots",
           "master-orchestrator",
           "mdx-to-html",
-          "plan-implement",
           "retro",
           "setup-goal",
           "setup-harness-evaluation",
           "setup-workflow-comparison",
           "simplify",
+          "spec-implement",
           "statechart",
           "test-driven-development",
           "to-spec",
           "wayfinder",
-          "writing-for-agents",
-          "writing-plans"
+          "writing-for-agents"
         ],
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:5448ec8ed7079ebcdf6b827ddd27854fa9de7708242653965b489dfaf073269f",
-        "fullTreeHash": "sha256:16618d4c2a3a31a6eb3fc374f0b9deafdbb9c5876a82a91a27cf113262e25cf8"
+        "treeHash": "sha256:0dca8127640af9c02735bb1833442760f70f9409aa83108adc91449a88225477",
+        "fullTreeHash": "sha256:9741d0efcf64bf8e946a94b624e2d20953c4032188c2c4aae3a2d9cd216fe4da"
       },
       "commands": [
         {

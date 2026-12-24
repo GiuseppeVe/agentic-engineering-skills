@@ -2,13 +2,16 @@
 
 ## v1.12.0 release: 2026-12-24
 
-Bumps the plugin, both marketplaces, and the package to `1.12.0`. An approved spec now goes straight to implementation, and the `archify` skill leaves the package.
+Bumps the plugin, both marketplaces, and the package to `1.12.0`. The spec replaces the implementation plan, two skills take names that say so, and `writing-plans` and `archify` leave the package.
 
-- Spec launch (ADR 0012): the new reference `development-process/references/spec-launch.md` has `plan-implement` check the spec's recorded approval, verify the base, derive the slices in a table, and close a fresh-context design review before the first slice, all recorded with the spec. Plans that share a spec keep the identifier and requirements their contracts map assigns, each records its own launch, and only the spec's holder edits the spec. `writing-plans` stays for data migrations, access changes, work across repositories, or an explicit request.
-- `to-spec` writes a `## Requirements` table with stable `REQ-NNN` identifiers, an acceptance check, and an evidence level, replacing the draft that a plan had to refine.
+- One spec per unit that merges on its own (ADR 0012). The new reference `development-process/references/spec-launch.md` has `spec-implement` check the recorded approval, verify the base, derive the slices, and close a fresh-context design review before the first slice.
+- `to-spec` is rewritten as a short launch document: a requirements table with stable `REQ-NNN` identifiers, an acceptance check, and an evidence level, and no task lists, file lists, or commands.
+- `writing-plans` is removed. Its acceptance and evidence per requirement, risk and slice boundaries, two-ended contracts, verified base, and design review move to the spec or its launch.
+- `plan-implement` becomes `spec-implement` and `coordinating-implementation-plans` becomes `coordinating-implementation-specs`. The old names no longer resolve. The mandate and manifest JSON keep the keys `plan` and `plans`, which consumer checks read.
+- The contracts map names one holder spec for every shared file and contract, and the coordinating master manages the conflicts.
 - `archify` is removed with its patch, licenses, notices, and audit exceptions.
 
-The payload holds 30 skills for both hosts and 311 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.357`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:faed190385eb2a0b561808ddfa51bc3b505b0d8e6dd652d6e604fbe9d784070a`, Claude Code `sha256:5448ec8ed7079ebcdf6b827ddd27854fa9de7708242653965b489dfaf073269f`, and full tree `sha256:16618d4c2a3a31a6eb3fc374f0b9deafdbb9c5876a82a91a27cf113262e25cf8`. These installs check packaging only: they run no hook and no model. No hook changed in this release. Not yet verified in real work: a spec taken from launch to merge without a separate plan.
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.357`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:8a21c91dbd8210254c8b78e8496b1bd5b5c9849ab800184d6912429beba745ca`, Claude Code `sha256:0dca8127640af9c02735bb1833442760f70f9409aa83108adc91449a88225477`, and full tree `sha256:9741d0efcf64bf8e946a94b624e2d20953c4032188c2c4aae3a2d9cd216fe4da`. These installs check packaging only: they run no hook and no model. No hook changed in this release. Not yet verified in real work: a spec taken from launch to merge under the new flow.
 
 ## v1.10.0 release: 2026-11-30
 
