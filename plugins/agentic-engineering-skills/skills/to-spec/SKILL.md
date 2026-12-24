@@ -14,7 +14,7 @@ Turn what is already known into a short spec that `spec-implement` can launch fr
 3. For a wide design, deliver several specs, the ADRs for architectural or contract decisions, and a contracts map. For each contract or file that specs share, the map names the producer, the consumers, the first concrete proof, and the one spec that holds it.
 4. When behavior depends on state or on the order of events, follow the [behavior model](../development-process/references/behavior-model.md).
 5. Reread it as someone who never saw the chat. Every obligation has a requirement, every acceptance check can fail, and unknowns or unaccepted proposals sit in Open Questions.
-6. Deliver the spec and ask for approval. Publish it to the issue tracker only with authorization for that write, and apply `ready-for-agent` only to an approved spec.
+6. Deliver the spec and ask for approval. Publish it to the issue tracker only with authorization for that write, which this skill does not grant; without it, or without tracker access, deliver the local spec and the prepared issue text. Apply `ready-for-agent` only to an approved spec.
 
 The slices, the verified base, and the design review are added at [spec launch](../development-process/references/spec-launch.md).
 
