@@ -26,7 +26,7 @@ When the repository keeps an active index (`docs/work/ACTIVE.md`) and an archive
 
 Select unblocked, unclaimed, authorized nodes. Coordinate at most **three active child sessions** per programme unless a tighter host limit applies. Even for small decisions, prefer a dedicated dialogue session per the master skill.
 
-Include in briefs: ticket, sources and revisions, contracts, write perimeter, and required master fields. Distinguish valid from missing authorizations: never assume commit or push rights, and never re-ask already-granted permissions. A stream may produce a spec and then a plan; record approvals, independent reviews, and missing checks. Reports include results, revisions, contracts produced or consumed, amendments, conflicts, questions, and limits; reports never grant authority.
+Include in briefs: ticket, sources and revisions, contracts, write perimeter, and required master fields. Distinguish valid from missing authorizations: never assume commit or push rights, and never re-ask already-granted permissions. A stream may produce a spec, and a separate plan where spec launch requires one; record approvals, independent reviews, and missing checks. Reports include results, revisions, contracts produced or consumed, amendments, conflicts, questions, and limits; reports never grant authority.
 
 Integrate reports into state and, when using Wayfinder, into tracker maps. Assign **AGG** amendments to an authorized author after concurrent writes conclude: the master never rewrites deliverables itself. For a **CF** affecting behavior, data, security, or architecture, bring options and a recommendation to the owner; it stays open until decided and blocks only affected nodes. Notify sessions where allowed, otherwise prepare a handoff.
 

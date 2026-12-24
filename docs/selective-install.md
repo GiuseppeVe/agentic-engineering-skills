@@ -30,10 +30,10 @@ Complete plugin is supported install path. Selective installation is advanced: c
 | `simplify` | None | `LICENSE` | Review: behavior-preserving code cleanup |
 | `statechart` | None | `plugins/agentic-engineering-skills/licenses/cursor-plugins-pstack-LICENSE` | Verify: TLA+/TLC model checking and behavioral statechart review |
 | `test-driven-development` | `development-process` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Verify: red-green-refactor |
-| `to-spec` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: standalone specification |
+| `to-spec` | `development-process` | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: standalone specification |
 | `wayfinder` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: large-work map |
 | `writing-for-agents` | None | `LICENSE` | Design: agent-facing document writing |
-| `writing-plans` | None | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Plan: executable tasks for migrations, access changes, and multi-repository work |
+| `writing-plans` | `development-process` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Plan: executable tasks for migrations, access changes, and multi-repository work |
 
 ## Conditional prerequisites
 
@@ -42,9 +42,10 @@ The lock records unconditional skill dependencies only. For these branches, also
 - `wayfinder`: install `grilling` and `domain-modeling` when charting a map, resolving a Grilling ticket, or unsure which discussion skills apply.
 - `improve-codebase-architecture`: install `grilling` when a candidate is selected; install `domain-modeling` when no terminology source exists or decisions crystallise.
 - `plan-implement`: optionally install `simplify` and `cleaning-repo-with-knip` for the plan-level PR phase (`development-process` and `test-driven-development` are already lock-declared dependencies). This also applies when invoked through `coordinating-implementation-plans`.
+- `plan-implement`, `to-spec`: install `writing-plans` for work that needs a separate plan.
 - `create-formal-verification-skill`: install `statechart` when the generated project-local check uses TLA+ and TLC.
-- `brainstorming`, `grilling`, `to-spec`, `writing-plans`: install `development-process` and `statechart` when behavior depends on state or on the order of events.
-- `development-process`: install `statechart` for the same behavior model.
+- `brainstorming`, `grilling`: install `development-process` and `statechart` when behavior depends on state or on the order of events.
+- `development-process`, `to-spec`, `writing-plans`: install `statechart` for the same behavior model.
 
 ## Additional installation notes
 

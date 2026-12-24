@@ -20,7 +20,7 @@ Start with evidence, not an implementation guess. Use wayfinding when scope or a
 
 ## Preserve intent in durable artifacts
 
-Convert an approved design into a standalone specification, with traceable requirements, and launch from it. A specification records why, scope, and success criteria; its launch section records the base, slices, and design review. A separate plan is for migrations, access changes, or work across repositories. Neither artifact grants permission to publish.
+Convert an approved design into a standalone specification, with traceable requirements, and launch from it. A specification records why, scope, and success criteria; its launch section records the base, slices, and design review. A separate plan is for migrations, access changes, work across repositories, or an owner's request. Neither artifact grants permission to publish.
 
 ## Isolate implementation and separate evidence
 

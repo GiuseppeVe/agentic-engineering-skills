@@ -28,8 +28,8 @@ pushes and merges, and create the `integration/<map>` branch.
 
 ## 1. Sources, dependencies, and parallelism
 
-Read repository instructions, workflow docs, the contracts map, specs, and
-approved plans. On resume, reconcile these sources against ledgers, threads,
+Read repository instructions, workflow docs, the contracts map, approved specs,
+and any separate plans. On resume, reconcile these sources against ledgers, threads,
 branches, and live PRs; document recency or unchecked boxes never prove
 integration.
 
@@ -54,14 +54,16 @@ The contracts map, with its order and the holders of shared files, is the
 boundary between plans. Intervene only on conflicts the map does not cover;
 never reassign files or tasks one step at a time.
 
-Authorize plan threads only within the perimeter of the contracts map, specs,
-and approved plans. Each out-of-perimeter request requires explicit user
+Authorize plan threads only within the perimeter of the contracts map, approved
+specs, and any separate plans. Each out-of-perimeter request requires explicit user
 approval; one granted exception never authorizes subsequent requests.
 
 ## 2. Assign one visible thread per plan
 
 Create **one user-visible plan thread** that invokes `plan-implement` with the
-host's native command and receives the plan, spec, and contracts-map paths.
+host's native command and receives the paths of the spec, the contracts map, and
+any separate plan. Without a separate plan, the thread itself runs
+[spec launch](../development-process/references/spec-launch.md).
 Each plan thread coordinates its own slice-implementer and high-risk review
 subagents under `plan-implement`, and owns its ledger, full PR phase,
 authorized merge, and cleanup.
@@ -77,14 +79,17 @@ Before delegating a plan thread, commit the
 branch and, on `pkg/*`, commit or update the
 [package manifest](references/package-manifest.md) in the same step that
 updates the contracts map ([dialogue procedure](references/master-plan-dialogue.md)).
+For a plan that launches from its spec, fix `paths` in the revision that follows
+its launch, before its first slice.
 Never choose or drop CI gates: the project's versioned map selects them.
 
 Include in each plan brief:
 
 - the master's reachable address, plan mandate (path and revision), and
   reserved decisions;
-- workflow pointers; readable plan, spec, and map paths with revisions/SHAs;
-- the whole plan; dependencies and stop points from the contracts map; never
+- workflow pointers; readable spec and map paths, and the separate plan's when
+  there is one, with revisions/SHAs;
+- the whole plan, with its identifier and the `REQ-NNN` the map assigns to it; dependencies and stop points from the contracts map; never
   assign a subset of tasks;
 - `plan-implement`, project, branch, base SHA, and worktree constraints;
 - `pr_base`; `integration_target` only when explicitly planned;

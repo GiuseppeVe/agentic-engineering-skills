@@ -1,5 +1,5 @@
 diff --git a/writing-plans/SKILL.md b/writing-plans/SKILL.md
-index b1613eb..54a4e24 100644
+index b1613eb..84b4d78 100644
 --- a/writing-plans/SKILL.md
 +++ b/writing-plans/SKILL.md
 @@ -3 +3 @@
@@ -241,7 +241,7 @@ index b1613eb..54a4e24 100644
 +### Design review before implementation
 @@ -162 +149 @@
 -**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
-+Before the first task, a separate fresh-context reviewer reviews the plan on states, concurrency, cancellation, authorizations, and privacy. Record the review (reviewer, date, findings, and how each was closed) in the plan under `## Design Review`; no task starts without it.
++Before the first task, close the design review of [spec launch](../development-process/references/spec-launch.md) on the plan and its tasks, with the same reviewer, scope, and owner decisions. Record the review (reviewer, date, findings, and how each was closed) in the plan under `## Design Review`; no task starts without it.
 @@ -164 +151 @@
 -**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
 +## Execution handoff

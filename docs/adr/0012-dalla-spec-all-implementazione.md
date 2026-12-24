@@ -8,7 +8,9 @@ Fra la spec e il codice c'era sempre un piano dettagliato. Nei piani recenti la 
 
 ## Decisione
 
-`plan-implement` parte dalla spec approvata. Al lancio verifica la base, ricava le slice in una tabella e chiude la Design Review sul codice reale. La spec porta i requisiti con identificativo, criterio di accettazione e livello di prova.
+`plan-implement` parte dalla spec approvata. Al lancio verifica la base, ricava le slice in una tabella e chiude la Design Review sul codice reale. La spec porta i requisiti con identificativo, criterio di accettazione e livello di prova, e registra chi l'ha approvata: senza quell'approvazione non si lancia. Al lancio il significato di un requisito approvato cambia solo con l'owner.
+
+Se da una spec nascono più piani, la mappa dei contratti dà a ciascuno identificativo e requisiti, e ogni piano registra il lancio in un file proprio.
 
 Il piano separato con `writing-plans` resta per migrazioni di dati, cambi di accesso o autorizzazione, lavori su più repository, oppure su richiesta dell'owner. La procedura ha una sola fonte: `spec-launch.md` in `development-process`.
 

@@ -243,7 +243,7 @@ Version 1.2 makes this plugin the single source of my general development proces
 
 Version 1.5 refines that foundation: `development-process` splits daily workflow (with lightweight L1–L3 verification) from multi-package program orchestration in English, and `plan-implement` replaces `plan-orchestrator` and `task-implement` with a 2-level slice-subagent model and high-risk native review checkpoints.
 
-Version 1.12 lets an approved spec go straight to implementation: `plan-implement` checks the base, derives the slices, and gets the design review closed, and a separate plan is written only for migrations, access changes, or work across repositories.
+Version 1.12 lets an approved spec go straight to implementation: `plan-implement` checks the base, derives the slices, and gets the design review closed, and a separate plan is written only for migrations, access changes, work across repositories, or when the owner asks for one.
 
 The idea behind this software factory and the decisions that shape it are recorded in the [factory decision records](docs/adr/README.md), written in Italian.
 

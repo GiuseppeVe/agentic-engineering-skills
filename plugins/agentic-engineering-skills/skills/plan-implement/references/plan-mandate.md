@@ -8,6 +8,13 @@ not from memory or chat.
 A new revision changes boundaries, base, or decisions; it never unlocks the
 next task of the plan.
 
+When the plan launches from its spec, the files of each slice are not known
+yet. The first revision then covers the spec, the plan's launch file, and the
+area the contracts map assigns to the plan. After
+[spec launch](../../development-process/references/spec-launch.md) the plan
+thread sends its slice table, and the master commits the revision that fixes
+`paths` before the first slice.
+
 ## Who reads it
 
 - The plan thread reads it at launch and after every resume, and passes its
@@ -48,7 +55,7 @@ the label; a chat reply never replaces it.
 
 ## Required sections
 
-1. **Perimeter** — the plan and spec, with their revisions.
+1. **Perimeter** — the spec, any separate plan, and the `REQ-NNN` assigned to this plan, with revisions.
 2. **Paths** — the machine-readable block below.
 3. **Parallel plans** — active plans, their paths, and shared files with holders.
 4. **Overlap rule** — as above, plus any project-specific contact.

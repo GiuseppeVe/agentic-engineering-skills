@@ -412,8 +412,10 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/engineering/to-spec/",
       "sha256": "305911f9a65016bf31b209ade13da492042e3ebe1434db4161a777a4efc69dbb",
-      "localSha256": "0bc71647136c8f36007e5b149412055892d4e39962a9fd36da5c9f4d804b142e",
-      "dependencies": [],
+      "localSha256": "bc2a68ebe1f0a1fa158f0764294ca985ce9d9d0ff24e698260cdec9c23ecfcaa",
+      "dependencies": [
+        "development-process"
+      ],
       "changeNotice": "Enabled model invocation on both hosts, made the spec the launch document with a requirements table, and retained explicit tracker-publication authorization.",
       "patchPath": "manifests/patches/to-spec.patch",
       "licenseFiles": [
@@ -459,8 +461,10 @@
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/writing-plans/SKILL.md",
       "sha256": "272e1af349f5062c28dc282b3e21b220d58d683a7314a10c455b7432ec91d845",
-      "localSha256": "d08a11b3aa78926e0d053a9c8ce5b3239f1f687690501ae86bf5efdf9e1bec56",
-      "dependencies": [],
+      "localSha256": "2784f2ecc9d426a6eb7e5c9fe6b2e5fc8dd493b0d3cfc3fb07f52851ce227dec",
+      "dependencies": [
+        "development-process"
+      ],
       "changeNotice": "Adapted for cross-host Agent Skills distribution; limited to migrations, access changes, multi-repository work, or explicit requests; adds slice grouping, risk tags, and oracle selection guidance, routing multi-task plans to plan-implement.",
       "patchPath": "manifests/patches/writing-plans.patch",
       "licenseFiles": [

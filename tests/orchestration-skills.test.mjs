@@ -182,8 +182,10 @@ test("writing-plans uses contract-based template with risk tags, optional slices
 });
 
 test("an approved spec launches without a separate plan except in the listed cases", async () => {
-  const [launch, plan, toSpec, implement] = await Promise.all([
+  const [launch, runtime, mandate, plan, toSpec, implement] = await Promise.all([
     readSkillFile("development-process", "references/spec-launch.md"),
+    readSkillFile("plan-implement", "references/runtime-protocol.md"),
+    readSkillFile("plan-implement", "references/plan-mandate.md"),
     skill("writing-plans"),
     skill("to-spec"),
     skill("plan-implement"),
@@ -191,9 +193,19 @@ test("an approved spec launches without a separate plan except in the listed cas
   assert.match(launch, /migrates or irreversibly changes stored data/);
   assert.match(launch, /changes who can access what/);
   assert.match(launch, /spans several repositories/);
+  assert.match(launch, /or the owner asks for one/);
+  assert.match(launch, /Without that record, ask for approval instead of launching/);
   assert.match(launch, /separate fresh-context reviewer/);
-  assert.match(launch, /every requirement belongs to a slice, the review is closed, and the recorded SHA is still the verified base/);
+  assert.match(launch, /before the first slice/);
+  assert.match(launch, /a change to what an approved requirement means goes to the owner/);
+  assert.match(launch, /Each plan then keeps the identifier and the `REQ-NNN` that the map assigns to it/);
+  assert.match(launch, /every requirement in scope belongs to a slice, the review is closed, and the recorded SHA is still the verified base/);
+  assert.match(runtime, /verify its closed Design Review is recorded before dispatching the first slice/);
+  assert.match(mandate, /fixes\s+`paths` before the first slice/);
+  assert.match(plan, /^description: .*migrates stored data, changes who can access what, or spans several repositories, or when the user asks/m);
+  assert.match(plan, /close the design review of \[spec launch\]/);
   assert.match(toSpec, /\| REQ-001 \| behavior \|/);
+  assert.match(toSpec, /Ready for launch - approved by <who>, <date>/);
   for (const source of [plan, toSpec, implement]) assert.match(source, /references\/spec-launch\.md/);
 });
 

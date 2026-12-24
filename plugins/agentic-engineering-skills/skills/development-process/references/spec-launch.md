@@ -15,15 +15,20 @@ The plan then carries the base, tasks, and design review, and replaces the `## L
 
 In the other process documents, "plan" means the governing document: the separate plan when there is one, otherwise the spec with its `## Launch` section. The spec's identifier is then the plan identifier in mandates, `Plan: <id>` lines, and reports.
 
+Under a contracts map, one spec can feed several plans. Each plan then keeps the identifier and the `REQ-NNN` that the map assigns to it, and records its launch in its own file beside the spec, `<spec name>-launch-<plan id>.mdx`, so parallel branches never edit the same section. Its scope below is those requirements, not the whole spec.
+
 ## Launch steps
 
-1. **Verify the base.** Record the SHA of the target branch, and check the contracts, ADRs, and dependencies already integrated there. Read the code the spec touches: entry points, existing path, consumers, tests. If the base contradicts the spec or the contracts map, fix that document first; a change to an approved requirement goes to the owner.
-2. **Derive the slices.** One row per slice, covering every `REQ-NNN`; name both ends of each contract that crosses slices. Record outcomes and boundaries; the implementer designs the code.
-3. **Design review.** A separate fresh-context reviewer attacks the spec and the slice table against the real code: states, concurrency, cancellation and partial failure, authorization, privacy, and the environment the change runs in. Close each finding in the requirements or the slice table before the first slice.
+1. **Check the approval.** The spec records who approved it and when; the approver is the owner or whoever the mandate delegates. Without that record, ask for approval instead of launching. If an older approved spec has no `REQ-NNN` table, or defers details to planning, write the table from its obligations and settle those details here.
+2. **Verify the base.** Record the SHA of the target branch, and check the contracts, ADRs, and dependencies already integrated there. Read the code the spec touches: entry points, existing path, consumers, tests. If the base contradicts the spec or the contracts map, fix that document first.
+3. **Derive the slices.** One row per slice, covering every `REQ-NNN` in scope; name both ends of each contract that crosses slices. Record outcomes and boundaries; the implementer designs the code.
+4. **Design review.** A separate fresh-context reviewer attacks the spec and the slice table against the real code: states, concurrency, cancellation and partial failure, authorization, privacy, and the environment the change runs in. Close each finding in the slice table or the requirements before the first slice.
 
-Launch is complete when every requirement belongs to a slice, the review is closed, and the recorded SHA is still the verified base. If the target branch moves materially, verify it again and reopen the review.
+At every step, a change to what an approved requirement means goes to the owner. A finding that needs one stays open until the owner decides, and the new approval is recorded in the spec.
 
-Record it at the end of the spec, on the working branch:
+Launch is complete when every requirement in scope belongs to a slice, the review is closed, and the recorded SHA is still the verified base. If the target branch moves materially, verify it again and reopen the review.
+
+Record it on the working branch, at the end of the spec or in the plan's launch file:
 
 ```md
 ## Launch

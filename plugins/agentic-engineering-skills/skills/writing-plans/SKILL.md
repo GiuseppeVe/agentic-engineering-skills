@@ -146,7 +146,7 @@ Fix issues inline. Preserve required content even under deadline pressure.
 
 ### Design review before implementation
 
-Before the first task, a separate fresh-context reviewer reviews the plan on states, concurrency, cancellation, authorizations, and privacy. Record the review (reviewer, date, findings, and how each was closed) in the plan under `## Design Review`; no task starts without it.
+Before the first task, close the design review of [spec launch](../development-process/references/spec-launch.md) on the plan and its tasks, with the same reviewer, scope, and owner decisions. Record the review (reviewer, date, findings, and how each was closed) in the plan under `## Design Review`; no task starts without it.
 
 ## Execution handoff
 

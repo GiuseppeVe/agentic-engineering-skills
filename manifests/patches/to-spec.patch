@@ -1,5 +1,5 @@
 diff --git a/to-spec/SKILL.md b/to-spec/SKILL.md
-index f3cca8d..9d6006c 100644
+index f3cca8d..bf73732 100644
 --- a/to-spec/SKILL.md
 +++ b/to-spec/SKILL.md
 @@ -3,2 +3 @@
@@ -80,7 +80,7 @@ index f3cca8d..9d6006c 100644
 +   Verify that the expected outcome is supported by the requirements and their
 +   acceptance checks, and that it introduces no new obligation.
 +
-+6. Publish only when existing session authorization and applicable permissions allow tracker writes. Create or update the relevant spec issue and link the `.mdx`. Make `ready-for-agent` reflect the template status: apply it only for Ready for launch; remove it from a blocked draft when authorized. No additional triage is needed. If approval is required or tracker access/configuration is missing, deliver the reviewed local spec, prepared issue content, and concrete setup or publication proposal; report the pending action and request only the missing authorization or setup information. Already authorized actions need no repeated permission request. The skill does not grant tracker-write or setup-mutation permission.
++6. Publish only when existing session authorization and applicable permissions allow tracker writes. Create or update the relevant spec issue and link the `.mdx`. Make `ready-for-agent` reflect the template status: apply it only for Ready for launch; remove it from a blocked or unapproved spec when authorized. No additional triage is needed. If approval is required or tracker access/configuration is missing, deliver the reviewed local spec, prepared issue content, and concrete setup or publication proposal; report the pending action and request only the missing authorization or setup information. Already authorized actions need no repeated permission request. The skill does not grant tracker-write or setup-mutation permission.
 @@ -22,0 +79,17 @@
 +# <Feature Name> Spec
 +
@@ -88,7 +88,7 @@ index f3cca8d..9d6006c 100644
 +>
 +> **Downstream execution:** State the executor selected explicitly by the user or applicable project instructions. If none is selected, write "Executor selection pending at launch."
 +
-+**Status:** State "Ready for launch" only when remaining questions do not block safe, testable implementation. Otherwise write "Draft - blocked" and identify the blocking Open Questions. A behavior model awaiting owner approval, unknown required invariants, unresolved requirements that prevent acceptance criteria, and unaccepted defaults needed to settle those decisions are blockers. Nonblocking executor selection or tracker setup remains explicitly pending without inventing a decision.
++**Status:** State "Ready for launch - approved by <who>, <date>" only when remaining questions do not block safe, testable implementation and the user, or whoever the mandate delegates, has approved this content. Write "Awaiting approval" when only that approval is missing. Otherwise write "Draft - blocked" and identify the blocking Open Questions. A later change to what a requirement means returns the status to "Awaiting approval". A behavior model awaiting owner approval, unknown required invariants, unresolved requirements that prevent acceptance criteria, and unaccepted defaults needed to settle those decisions are blockers. Nonblocking executor selection or tracker setup remains explicitly pending without inventing a decision.
 +
 +---
 +

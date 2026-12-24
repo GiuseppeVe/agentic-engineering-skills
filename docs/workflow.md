@@ -52,7 +52,7 @@ Start a small or simple design with `brainstorming`, and a structured or complex
 
 ## Plan
 
-`wayfinder` maps work larger than one session. `to-spec` captures agreed behavior. `handoff` saves a compact continuation document when work moves between agents. An approved spec goes straight to `plan-implement`, following [spec launch](../plugins/agentic-engineering-skills/skills/development-process/references/spec-launch.md). `writing-plans` adds a separate plan with testable tasks, risk tags, and slice boundaries when the work migrates data, changes access, or spans repositories. `setup-goal` turns an agreed outcome into a runbook and activates the host-native Goal only after approval.
+`wayfinder` maps work larger than one session. `to-spec` captures agreed behavior. `handoff` saves a compact continuation document when work moves between agents. An approved spec goes straight to `plan-implement`, following [spec launch](../plugins/agentic-engineering-skills/skills/development-process/references/spec-launch.md). `writing-plans` adds a separate plan with testable tasks, risk tags, and slice boundaries when the work migrates data, changes access, or spans repositories, or when the owner asks for one. `setup-goal` turns an agreed outcome into a runbook and activates the host-native Goal only after approval.
 
 ## Implement
 
