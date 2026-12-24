@@ -63,4 +63,4 @@ The slices, the verified base, and the design review are added at [spec launch](
 - **Requirements** are the only source of obligations. One verifiable obligation per row; identifiers never change.
 - **Evidence** is the weakest proof that satisfies the obligation: `artifact` (static), `fixture` (simulated), `integration`, or `real-runtime`. A live proof is a requirement of its own that names the authority it needs.
 - **Migrations, access changes, and work across repositories** also need requirements for the order of the steps, the way back or recovery if one fails, and the proof on the real target.
-- **Approved** means that the user, or whoever the mandate delegates, approved this content and no open question blocks implementation. Changing a requirement returns the spec to Draft.
+- **Approved** means that the user, or whoever the mandate delegates, approved this content, the owner approved any behavior model, and no open question blocks implementation. Changing a requirement returns the spec to Draft.

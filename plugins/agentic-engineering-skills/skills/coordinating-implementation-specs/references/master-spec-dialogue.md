@@ -75,10 +75,12 @@ hosted CI check red solely due to billing is not a blocker.
 3. The spec thread escalates only residual flow doubts. The master checks first
    whether the mandate, sources, or state already answer it; if so, reply with
    the citation and record the basis.
-4. For integration order, shared files, and conflicts between specs, the master
-   decides directly and has the holder spec's thread make the change. When a proposal alters structure, contracts, behavior, perimeter,
-   or a reserved authorization left open by sources, the master asks the owner
-   with exact choice, observable effect, and blocked step.
+4. For integration order, shared files, conflicts between specs, and contract
+   adjustments that stay inside the map's specs, the master decides directly
+   and has the holder spec's thread make the change. When a proposal alters a
+   requirement, a behavior the specs leave open, the perimeter, or a reserved
+   decision, the master asks the owner with exact choice, observable effect,
+   and blocked step.
 5. Each decision identifies the question, scope, revision, and decision maker.
    If delivery changes, the master issues a distinct mandate citing the
    superseded one.
@@ -118,7 +120,7 @@ hosted CI check red solely due to billing is not a blocker.
 Verify the authorized integration path before proposing action. Derive spec and
 package state from GitHub, never from orchestrator logs:
 `gh pr list --base pkg/<x> --state merged --json number,title,body,mergeCommit`,
-matching each PR via the `Spec: <id>` line in its body. Record head, perimeter,
+matching each PR via the `Spec: <id>` line in its body, or `Plan: <id>` on older PRs. Record head, perimeter,
 and target, keeping observed facts, required perimeter, available evidence,
 readiness, and merge authorization distinct.
 

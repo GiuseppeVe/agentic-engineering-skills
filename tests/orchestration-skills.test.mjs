@@ -62,7 +62,7 @@ test("acceptance rejects blockers, missing evidence, and invented deferrals", as
     readSkillFile("spec-implement", "references/slice-contract.md"),
   ]);
   assert.match(protocol, /`done` report with unverified required items is `partial` and rejected for acceptance/);
-  assert.match(protocol, /deferred to a named later slice \*\*only\*\* when the spec explicitly assigns it there/);
+  assert.match(protocol, /deferred to a named later slice \*\*only\*\* when the launch table assigns it there/);
   assert.match(protocol, /owner chat remark can reassign a deferral ad hoc/);
   assert.match(sliceContract, /never invent or reassign a `REQ` deferral not stated in the spec/);
   assert.match(sliceContract, /missing required checks or unbacked deferrals make the status `partial` or `blocked`/);
@@ -187,9 +187,12 @@ test("an approved spec launches directly, with no separate plan", async () => {
   assert.match(launch, /separate fresh-context reviewer/);
   assert.match(launch, /Close every finding before the first slice/);
   assert.match(launch, /Only the owner adds, drops, or changes a requirement, or settles a behavior the spec leaves open/);
-  assert.match(launch, /If the target branch moves materially, repeat steps 2 and 4/);
+  assert.match(launch, /If the target branch moves materially, repeat steps 2 to 4/);
+  assert.match(launch, /its approval is the owner's own and its recorded hash must still match/);
+  assert.match(launch, /closed by the last one; the others prove their part/);
+  assert.match(launch, /wait for the \[mandate\]\([^)]+\) revision that fixes `paths` before the first slice/);
   assert.match(runtime, /verify its closed Design Review is recorded before dispatching the first slice/);
-  assert.match(mandate, /after launch the master commits the revision that fixes `paths`/);
+  assert.match(mandate, /the master commits\s+the revision that fixes `paths`, and the first slice waits for it/);
   assert.match(implement, /references\/spec-launch\.md/);
   await assert.rejects(access(path.join(skillsRoot, "writing-plans")), { code: "ENOENT" });
 });
@@ -199,7 +202,25 @@ test("the map names a holder spec for each shared contract and the master manage
   assert.match(source, /For every shared file and contract it names one holder spec, and a conflict there belongs to that spec/);
   assert.match(source, /You manage it: threads report the conflict to you and never settle it among themselves/);
   assert.match(source, /have the holder's thread make the change, update the map and the mandates, and notify the affected threads/);
-  assert.match(source, /A change to a requirement goes to the owner/);
+  assert.match(source, /is not an owner decision, before or during closeout\. A change to a requirement goes to the owner/);
+  assert.doesNotMatch(source, /contract changes, or uncovered behaviors to the owner/);
+  const [master, thread] = (await Promise.all([
+    readSkillFile("coordinating-implementation-specs", "references/master-spec-dialogue.md"),
+    readSkillFile("spec-implement", "references/reporting-to-master.md"),
+  ])).map((text) => text.replace(/\s+/g, " "));
+  assert.match(master, /contract adjustments that stay inside the map's specs, the master decides directly/);
+  assert.match(thread, /a conflict on a shared file or contract, which the master settles; never agree it with another spec thread/);
+});
+
+test("mandate and manifest examples keep the keys that consumer checks read", async () => {
+  const block = (text) => JSON.parse(text.match(/```json\r?\n([\s\S]*?)```/)[1]);
+  const mandate = block(await readSkillFile("spec-implement", "references/spec-mandate.md"));
+  assert.equal(typeof mandate.plan, "string");
+  assert.ok(mandate.paths.some((entry) => /specs\/.+\.mdx$/.test(entry)), "the spec file belongs to its own mandate");
+  const manifestSource = await readSkillFile("coordinating-implementation-specs", "references/package-manifest.md");
+  const manifest = block(manifestSource);
+  assert.ok(Array.isArray(manifest.plans) && manifest.plans.every(({ id }) => typeof id === "string"));
+  assert.match(manifestSource, /`exclude:<spec>` label/);
 });
 
 test("no skill points to the removed plan skills", async () => {
@@ -208,6 +229,9 @@ test("no skill points to the removed plan skills", async () => {
     if (!entry.isFile() || !/\.(?:md|ya?ml)$/.test(entry.name)) continue;
     const file = path.join(entry.parentPath, entry.name);
     assert.doesNotMatch(await readFile(file, "utf8"), removed, path.relative(skillsRoot, file));
+  }
+  for (const guide of ["workflow", "philosophy", "selective-install", "compatibility"]) {
+    assert.doesNotMatch(await readFile(path.join(root, "docs", `${guide}.md`), "utf8"), removed, guide);
   }
 });
 

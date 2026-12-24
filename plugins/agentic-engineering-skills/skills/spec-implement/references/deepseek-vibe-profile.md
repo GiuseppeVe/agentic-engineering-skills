@@ -3,15 +3,15 @@
 Apply this profile only when a `spec-implement` slice is explicitly routed to
 DeepSeek V4.1 Flash through Vibe.
 
-The [slice contract](slice-contract.md), repository instructions, spec, and
-specification remain authoritative. This profile tunes execution discipline
+The [slice contract](slice-contract.md), repository instructions, and spec
+remain authoritative. This profile tunes execution discipline
 only.
 
 ## Execution bias
 
 Start from the exact assigned slice and move toward implementation quickly.
 
-- Read the assigned slice tasks, referenced `REQ-NNN` entries, and directly
+- Read the assigned slice brief, referenced `REQ-NNN` entries, and directly
   relevant repository instructions.
 - Inspect only the entrypoints, consumers, contracts, and tests needed for that
   slice.
@@ -21,7 +21,7 @@ Start from the exact assigned slice and move toward implementation quickly.
   reconsider, or restate the spec.
 - Implement the smallest coherent change that satisfies the slice.
 
-Do not read the entire spec, specification, or repository for completeness.
+Do not read the entire spec or repository for completeness.
 Do not repeat searches or large file reads without new evidence.
 
 ## Failure handling

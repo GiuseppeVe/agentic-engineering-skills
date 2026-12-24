@@ -30,12 +30,13 @@ dependent slice whose next action follows the approved integration path.
 Escalate only:
 
 - a residual doubt about the programme flow that the sources leave open;
-- a proposal that changes structure, contract, behavior, perimeter, or a
-  reserved authorization while the approved sources leave the choice open.
+- a conflict on a shared file or contract, which the master settles; never
+  agree it with another spec thread;
+- a proposal that changes a requirement, an open behavior, the perimeter, or a
+  reserved decision, which the master takes to the owner.
 
-For a reserved choice, state the precise choice, the observable effect, and the
-dependent step, then route it to the owner through the master. Do not decide a
-reserved choice yourself.
+State the precise choice, the observable effect, and the dependent step. Do not
+decide either kind yourself.
 
 Never substitute, drop, or narrow a CI gate. The project's versioned map selects
 the gates, and a PR to `main` runs the full suite. The only reduction is the

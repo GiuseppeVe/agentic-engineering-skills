@@ -44,18 +44,18 @@ the contracts map to verify absence of collisions or explicit handling
 to affected specs; keep independent specs moving. Respect host capacity limits.
 
 Preserve checkouts, forks, sessions, and processes outside the programme,
-including during cleanup. Bring source conflicts, contract changes, or
-uncovered behaviors to the owner; use already-granted mandate authority for
-ordinary steps. A contract adjustment made during package closeout that stays
-inside the map's specs and touches no reserved decision is not an
-owner decision (section 4).
+including during cleanup. Bring to the owner a changed
+requirement, a behavior the specs leave open, or a reserved decision; use
+already-granted mandate authority for the rest.
 
 The contracts map is the boundary between specs. For every shared file and
 contract it names one holder spec, and a conflict there belongs to that spec.
 You manage it: threads report the conflict to you and never settle it among
 themselves. Decide, have the holder's thread make the change, update the map
 and the mandates, and notify the affected threads. If the map names no holder,
-name one first. A change to a requirement goes to the owner.
+name one first. A contract adjustment that stays inside the map's specs and
+touches no reserved decision is not an owner decision, before or during
+closeout. A change to a requirement goes to the owner.
 
 Authorize spec threads only within the perimeter of the contracts map and
 the approved specs. Each out-of-perimeter request requires explicit user
@@ -81,7 +81,8 @@ Before delegating a spec thread, commit the
 branch and, on `pkg/*`, commit or update the
 [package manifest](references/package-manifest.md) in the same step that
 updates the contracts map ([dialogue procedure](references/master-spec-dialogue.md)).
-Fix its `paths` in the revision that follows launch, before the first slice.
+When the thread sends its launch, commit the revision that fixes `paths` and
+reply with it: the first slice waits for that revision.
 Never choose or drop CI gates: the project's versioned map selects them.
 
 Include in each spec brief:

@@ -9,9 +9,11 @@ A new revision changes boundaries, base, or decisions; it never unlocks the
 next slice of the spec.
 
 The slices are not known until [spec launch](../../development-process/references/spec-launch.md).
-The first revision therefore covers the spec and the area the contracts map
-assigns to it; after launch the master commits the revision that fixes `paths`,
-before the first slice.
+The first revision therefore covers the spec file, where the thread records the
+launch, and the area the contracts map assigns to the spec. After launch the
+thread pushes the spec and sends the master its path and SHA; the master commits
+the revision that fixes `paths`, and the first slice waits for it. Keep the spec
+file in `paths` in every revision.
 
 ## Who reads it
 
@@ -73,7 +75,7 @@ Exactly one fenced `json` block; consumers check diffs against it. The key
   "base": "pkg/k4-sources",
   "revision": 1,
   "supersedes": null,
-  "paths": ["backend/src/sources/**", "backend/test/sources/**"],
+  "paths": ["docs/work/specs/k4-a-sources.mdx", "backend/src/sources/**", "backend/test/sources/**"],
   "shared": [{ "path": "backend/package.json", "holder": "K4-B" }]
 }
 ```
