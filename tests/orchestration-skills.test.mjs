@@ -189,8 +189,8 @@ test("an approved spec launches directly, with no separate plan", async () => {
   assert.match(launch, /Only the owner adds, drops, or changes a requirement, or settles a behavior the spec leaves open/);
   assert.match(launch, /If the target branch moves materially, repeat steps 2 to 4/);
   assert.match(launch, /its approval is the owner's own and its recorded hash must still match/);
-  assert.match(launch, /closed by the last one; the others prove their part/);
-  assert.match(launch, /wait for the \[mandate\]\([^)]+\) revision that fixes `paths` before the first slice/);
+  assert.match(launch, /closed by the one that lists the others under `After`; they prove their part/);
+  assert.match(launch, /wait for the \[mandate\]\([^)]+\) revision that fixes `paths` before the first slice, and again if a new launch changes them/);
   assert.match(runtime, /verify its closed Design Review is recorded before dispatching the first slice/);
   assert.match(mandate, /the master commits\s+the revision that fixes `paths`, and the first slice waits for it/);
   assert.match(implement, /references\/spec-launch\.md/);
@@ -209,7 +209,7 @@ test("the map names a holder spec for each shared contract and the master manage
     readSkillFile("spec-implement", "references/reporting-to-master.md"),
   ])).map((text) => text.replace(/\s+/g, " "));
   assert.match(master, /contract adjustments that stay inside the map's specs, the master decides directly/);
-  assert.match(thread, /a conflict on a shared file or contract, which the master settles; never agree it with another spec thread/);
+  assert.match(thread, /a conflict on, or a change to, a shared file or contract, even one this spec holds; the master settles it/);
 });
 
 test("mandate and manifest examples keep the keys that consumer checks read", async () => {

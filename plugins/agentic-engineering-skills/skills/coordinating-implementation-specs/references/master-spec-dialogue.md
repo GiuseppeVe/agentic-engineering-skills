@@ -20,7 +20,7 @@ its slice subagents. Questions travel along this ladder:
 | Sender | Recipient | Content |
 | --- | --- | --- |
 | Slice subagent | Spec thread | Question on its assigned slice or mandate |
-| Spec thread | Master | Residual flow doubt or reserved choice only, with mandate, suspended action, proposed choice, and consequence |
+| Spec thread | Master | Residual flow doubt, conflict on or change to a shared file or contract, or reserved choice only, with mandate, suspended action, proposed choice, and consequence |
 | Master | Owner | Reserved choice only, with exact choice, observable effect, and blocked step |
 | Master | Affected specs | Decision correlated to the question, with scope and revision; only to affected specs |
 
@@ -72,7 +72,7 @@ hosted CI check red solely due to billing is not a blocker.
    thread creates or resumes its branch, worktree, and slice subagents.
 2. An informational update binds to the active mandate. Any receipt confirmation
    preserves delivery identity, creates no step, and grants no authority.
-3. The spec thread escalates only residual flow doubts. The master checks first
+3. The spec thread escalates only what the ladder above lists. The master checks first
    whether the mandate, sources, or state already answer it; if so, reply with
    the citation and record the basis.
 4. For integration order, shared files, conflicts between specs, and contract

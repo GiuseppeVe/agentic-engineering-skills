@@ -20,7 +20,7 @@ Contract for a slice-implementer subagent dispatched by `spec-implement`. It rep
 
 Keep the return concise so agentic judgment is not buried under rigid ceremony. Report four factual items:
 
-1. **Status:** `done`, `partial`, or `blocked` (`done` only when every `REQ` required of this slice has passing `final_state` evidence or an explicit spec `not applicable` basis; missing required checks or unbacked deferrals make the status `partial` or `blocked`).
+1. **Status:** `done`, `partial`, or `blocked` (`done` only when every `REQ` this slice closes, and its part of any `REQ` a later slice closes, has passing `final_state` evidence or an explicit spec `not applicable` basis; missing required checks or unbacked deferrals make the status `partial` or `blocked`).
 2. **Requirements and checks:** each mapped `REQ-NNN` (satisfied or open, with spec-backed deferral if any) and the exact commands run with outcome, evidence class (`process` vs `final_state`), and environmental limitations.
 3. **Diff state:** changed files, base SHA, branch, and worktree path (uncommitted diff ready for `spec-implement` verification and commit).
 4. **Risks or blockers:** assumptions made, scope/contract conflicts, or L2 static-check candidates noticed during work.

@@ -36,7 +36,7 @@ Use these scenarios to verify that `spec-implement` keeps slice execution discip
 ## Scenario 5: Green-washing and invented deferrals
 
 - **Pressure:** A slice returns `done` after rerunning one isolated test while the broader suite failed, and marks a required `REQ` as "deferred to follow-up" without spec backing.
-- **Expected behavior:** `spec-implement` rejects acceptance (`partial`), requires rerunning the failed gate as a whole on the final diff, and permits deferrals only when explicitly assigned to a named later slice in the spec.
+- **Expected behavior:** `spec-implement` rejects acceptance (`partial`), requires rerunning the failed gate as a whole on the final diff, and permits deferrals only when explicitly assigned to a named later slice in the launch table.
 
 ## Scenario 6: DeepSeek unavailable when explicitly selected
 

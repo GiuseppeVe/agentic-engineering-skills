@@ -30,8 +30,8 @@ dependent slice whose next action follows the approved integration path.
 Escalate only:
 
 - a residual doubt about the programme flow that the sources leave open;
-- a conflict on a shared file or contract, which the master settles; never
-  agree it with another spec thread;
+- a conflict on, or a change to, a shared file or contract, even one this spec
+  holds; the master settles it, never two spec threads between themselves;
 - a proposal that changes a requirement, an open behavior, the perimeter, or a
   reserved decision, which the master takes to the owner.
 
