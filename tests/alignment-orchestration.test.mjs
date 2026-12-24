@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const skillsRoot = path.join(root, "plugins", "agentic-engineering-skills", "skills");
-const planImplementRoot = path.join(skillsRoot, "plan-implement");
+const specImplementRoot = path.join(skillsRoot, "spec-implement");
 const developmentProcessRoot = path.join(skillsRoot, "development-process");
-const coordinatorRoot = path.join(skillsRoot, "coordinating-implementation-plans");
+const coordinatorRoot = path.join(skillsRoot, "coordinating-implementation-specs");
 
 async function source(file) {
   return readFile(file, "utf8");
@@ -39,22 +39,22 @@ async function markdownFiles(directory, prefix = "") {
 }
 
 test("orchestration and process references resolve within their skill packages", async () => {
-  await assertMarkdownLinksResolve(planImplementRoot);
+  await assertMarkdownLinksResolve(specImplementRoot);
   await assertMarkdownLinksResolve(developmentProcessRoot);
   await assertMarkdownLinksResolve(coordinatorRoot);
 });
 
-async function planImplementSources() {
+async function specImplementSources() {
   const [skill, protocol, slice] = await Promise.all([
-    source(path.join(planImplementRoot, "SKILL.md")),
-    source(path.join(planImplementRoot, "references", "runtime-protocol.md")),
-    source(path.join(planImplementRoot, "references", "slice-contract.md")),
+    source(path.join(specImplementRoot, "SKILL.md")),
+    source(path.join(specImplementRoot, "references", "runtime-protocol.md")),
+    source(path.join(specImplementRoot, "references", "slice-contract.md")),
   ]);
   return { skill, protocol, slice, combined: `${skill}\n${protocol}\n${slice}` };
 }
 
-test("plan-implement keeps portable host-neutral protocol and slice contract references", async () => {
-  const { skill, protocol, slice } = await planImplementSources();
+test("spec-implement keeps portable host-neutral protocol and slice contract references", async () => {
+  const { skill, protocol, slice } = await specImplementSources();
   assert.match(skill, /references\/runtime-protocol\.md/);
   assert.match(skill, /references\/slice-contract\.md/);
   assert.match(skill, /slice-implementer/);

@@ -10,7 +10,7 @@ This repository shares composable skills for Codex and Claude Code, organized ar
 
 ## My working philosophy
 
-I start from evidence instead of an implementation guess, then turn decisions into durable specifications and traceable plans. I isolate implementation work, keep worker output separate from independent evidence, and use two quality dimensions: whether delivery remains faithful to its plan and whether implemented behavior is correct. Publication and other external actions stay under explicit owner control; a plan or passing test suite does not grant publication permission.
+I start from evidence instead of an implementation guess, then turn decisions into durable, traceable specifications. I isolate implementation work, keep worker output separate from independent evidence, and use two quality dimensions: whether delivery remains faithful to its spec and whether implemented behavior is correct. Publication and other external actions stay under explicit owner control; a spec or passing test suite does not grant publication permission.
 
 Vendor files remain byte-exact, adaptations stay auditable, and repository-original files use this repository's MIT license. Third-party assets keep their own terms even when bundled in an MIT-licensed skill. [Workflow philosophy](docs/philosophy.md) records lifecycle gates, handoff evidence, optional-tool fallbacks, and human authority boundaries.
 
@@ -36,7 +36,6 @@ docs/
     DEVELOPMENT_OPERATIONS.md  # Verification and development procedures
   work/
     specs/                     # Approved requirements and designs
-    plans/                     # Implementation plans and progress
     reports/                   # Verification results and historical evidence
 ```
 
@@ -71,17 +70,17 @@ In a fresh Codex chat, explicitly invoke `$master-orchestrator`. In Claude Code,
 
 The master keeps the run's objective, state, decisions, and dependencies in view. Delegates inspect sources and return filtered, attributable findings; a different delegate authors the deliverable, with independent review when needed. The master evaluates the reports and updates the graph, adding or revisiting nodes as evidence changes. Human decisions pause their dependent nodes while unrelated work can continue. Creating visible chats, using trackers, and preserving resumable state depend on the host's capabilities and the user's authorization.
 
-For larger design programs, the master also maintains a map of decisions and a separate map of shared contracts. It coordinates authorized streams, ownership, amendments, and unresolved conflicts before delivering specifications, plans, or an implementation handoff. The master itself does not implement code.
+For larger design programs, the master also maintains a map of decisions and a separate map of shared contracts. It coordinates authorized streams, ownership, amendments, and unresolved conflicts before delivering specifications or an implementation handoff. The master itself does not implement code.
 
-![Available non-implementation graph workflow: a user starts a master chat, the master dispatches scoped investigation and authorship, reviews filtered results, and updates the graph before delivering decisions, specifications, plans, or a handoff](assets/graph-workflow-non-implementation.svg)
+![Available non-implementation graph workflow: a user starts a master chat, the master dispatches scoped investigation and authorship, reviews filtered results, and updates the graph before delivering decisions, specifications, or a handoff](assets/graph-workflow-non-implementation.svg)
 
 ### Implementation programs — available
 
-In a new chat, explicitly invoke [`coordinating-implementation-plans`](plugins/agentic-engineering-skills/skills/coordinating-implementation-plans/SKILL.md) with the approved contracts map, plans, specifications, constraints and authorizations. The master coordinates dependencies and compatible plans in parallel; a dependency is ready only when the required revision is available on its target.
+In a new chat, explicitly invoke [`coordinating-implementation-specs`](plugins/agentic-engineering-skills/skills/coordinating-implementation-specs/SKILL.md) with the approved contracts map, specs, constraints and authorizations. The master coordinates dependencies, runs compatible specs in parallel, and manages conflicts on shared files and contracts; a dependency is ready only when the required revision is available on its target.
 
-Each plan has a visible subordinate thread using `plan-implement`, which delegates contiguous module tasks to persistent slice-implementer subagents, verifies deterministic L1–L3 checks, runs clean-room native review checkpoints on `risk: high` slices and shared contracts, commits accepted slices when authorized, and runs the full-diff PR phase once on the integrated head. Independent slices may overlap only in isolated worktrees with disjoint ownership and a defined integration order. The plan thread owns its PR lifecycle and authorized merge and cleanup; the master verifies evidence, maintains the contract map and unblocks dependent work. If the host cannot create the required visible threads, the workflow reports a block. For a single plan, invoke `plan-implement` directly.
+Each spec has a visible subordinate thread using `spec-implement`, which delegates contiguous module tasks to persistent slice-implementer subagents, verifies deterministic L1–L3 checks, runs clean-room native review checkpoints on `risk: high` slices and shared contracts, commits accepted slices when authorized, and runs the full-diff PR phase once on the integrated head. Independent slices may overlap only in isolated worktrees with disjoint ownership and a defined integration order. The spec thread owns its PR lifecycle and authorized merge and cleanup; the master verifies evidence, maintains the contract map and unblocks dependent work. If the host cannot create the required visible threads, the workflow reports a block. For a single spec, invoke `spec-implement` directly.
 
-![Implementation graph workflow: the master coordinates parallel plan threads, each with sequential implementation and independent review, then verifies integration and unblocks dependencies](assets/graph-workflow-implementation.svg)
+![Implementation graph workflow: the master coordinates parallel spec threads, each with sequential implementation and independent review, then verifies integration and unblocks dependencies](assets/graph-workflow-implementation.svg)
 
 ## How I use the workflow
 
@@ -95,10 +94,9 @@ The master selects relevant specialist routes within the authorized scope. These
 | Bounded or creative design | `Brainstorming` | Clarify intent before changes. |
 | Consequential or disputed design | `Grilling` | Pressure-test assumptions. |
 | Agreed design | `To Spec` | Create standalone specification. |
-| Migrations, access changes, several repositories, or an explicit request | `Writing Plans` | Create a separate traceable implementation plan. |
-| Implementation program with multiple plans | `Coordinating Implementation Plans` | Coordinate compatible plan threads in parallel and track dependencies. |
-| One approved spec or plan | `Plan Implement` | Launch from the spec, then coordinate dependency-ready slices with persistent slice-implementer subagents, L1–L3 verification, and high-risk native review checkpoints. |
-| Small, well-understood implementation | Inline with `Test-Driven Development` | Implement directly with red-green-refactor, deterministic checks, and explicit checkpoints without plan-level orchestration. |
+| Implementation program with multiple specs | `Coordinating Implementation Specs` | Coordinate compatible spec threads in parallel, track dependencies, and manage conflicts. |
+| One approved spec | `Spec Implement` | Launch from the spec, then coordinate dependency-ready slices with persistent slice-implementer subagents, L1–L3 verification, and high-risk native review checkpoints. |
+| Small, well-understood implementation | Inline with `Test-Driven Development` | Implement directly with red-green-refactor, deterministic checks, and explicit checkpoints without spec-level orchestration. |
 | Repository cleanup across responsibilities | `Deslopping Cleanup` | Investigate candidates, review evidence, and commit verified cleanup batches. |
 | General process rules for any session | `Development Process` | Read the daily workflow (mandate, verification, PR phase, closing report) and program orchestration rules that the other skills point to. |
 
@@ -108,7 +106,7 @@ See [workflow guide](docs/workflow.md) for routing detail.
 
 ## The quality loop
 
-For ordered work, `Test-Driven Development` checks plan fidelity, requirement coverage, and implementation correctness through failing tests, implementation, and passing tests, backed by deterministic L1–L3 checks (typecheck, static analysis, and behavioral, contract, property, or real-runtime tests). Findings return through the TDD fix cycle before acceptance, then independent evidence informs host-native code review.
+For ordered work, `Test-Driven Development` checks spec fidelity, requirement coverage, and implementation correctness through failing tests, implementation, and passing tests, backed by deterministic L1–L3 checks (typecheck, static analysis, and behavioral, contract, property, or real-runtime tests). Findings return through the TDD fix cycle before acceptance, then independent evidence informs host-native code review.
 
 The [process rules](plugins/agentic-engineering-skills/skills/development-process/SKILL.md) fix the order of the PR phase: a draft PR, fast checks on the diff and their fixes, one `simplify` pass (and Knip), only then one independent host-native review of the whole diff, fixes in one commit, a delta review, `gh pr ready`, and the full gates once on the final head. They are guidance the agent follows under the receiving project's rules; no hook enforces them.
 
@@ -180,10 +178,10 @@ implementation is handed off to an appropriate, authorized execution route.
 
 For a large change spanning multiple modules, I start with `Master Orchestrator`
 to coordinate discovery and design, using `Wayfinder` when useful and available.
-After the agreed design and plan are ready, an authorized handoff can use
-`Plan Implement` to dispatch persistent slice-implementer subagents, verify
+After the spec is approved, an authorized handoff can use
+`Spec Implement` to dispatch persistent slice-implementer subagents, verify
 deterministic checks, run clean-room native review checkpoints on high-risk
-slices, and open one plan PR.
+slices, and open one spec PR.
 
 For a small, well-understood change, I implement inline with `Test-Driven Development`, retaining
 the relevant TDD, verification and owner-approval gates.
@@ -195,8 +193,8 @@ This diagram is the canonical overview of delivery responsibilities. A graph run
 ```mermaid
 flowchart LR
   U[Understand] --> D[Design]
-  D --> P[Plan]
-  P --> I[Implement]
+  D --> S[Specify]
+  S --> I[Implement]
   I --> V[Verify]
   V --> R[Review]
   R --> C[Clean]
@@ -229,7 +227,7 @@ Enable and trust the plugin hooks separately from skill installation; see [Hooks
 
 Role attachments and native-agent registrations are separate. Implementation session profiles require explicit local setup; see the relevant implementation skill for its role and routing requirements.
 
-The plugin exposes 30 shared skills to both Codex and Claude Code. Role-appropriate models and reasoning effort are selected from host, plan, or operator workspace options rather than hardcoded defaults.
+The plugin exposes 29 shared skills to both Codex and Claude Code. Role-appropriate models and reasoning effort are selected from host, spec, or operator workspace options rather than hardcoded defaults.
 
 Selective copying is advanced and can remove workflow stages. See [selective installation](docs/selective-install.md).
 
@@ -237,13 +235,13 @@ Selective copying is advanced and can remove workflow stages. See [selective ins
 
 Version 1.1 introduced graph workflows: instead of managing one chat at a time, I start with a master orchestrator that coordinates the work.
 
-For research and design, the master delegates focused investigations and brings the results together. For implementation, a second master coordinates the plans launched from approved specs, running compatible plan threads in parallel while each plan handles its tasks and reviews in sequence.
+For research and design, the master delegates focused investigations and brings the results together. For implementation, a second master coordinates the approved specs, running compatible spec threads in parallel while each spec handles its slices and reviews in sequence.
 
 Version 1.2 makes this plugin the single source of my general development process. The `development-process` skill carries the process and orchestration rules, and the orchestration skills point to it instead of restating them or pointing at one project's documents. The PR lifecycle hooks, the PR preflight verifier and its marker are removed: enforcement inside agent sessions slowed the work down, so the rules are now short guidance and each repository keeps its own git hooks and CI.
 
-Version 1.5 refines that foundation: `development-process` splits daily workflow (with lightweight L1–L3 verification) from multi-package program orchestration in English, and `plan-implement` replaces `plan-orchestrator` and `task-implement` with a 2-level slice-subagent model and high-risk native review checkpoints.
+Version 1.5 refines that foundation: `development-process` splits daily workflow (with lightweight L1–L3 verification) from multi-package program orchestration in English, and `plan-implement` (now `spec-implement`) replaces `plan-orchestrator` and `task-implement` with a 2-level slice-subagent model and high-risk native review checkpoints.
 
-Version 1.12 lets an approved spec go straight to implementation: `plan-implement` checks the base, derives the slices, and gets the design review closed, and a separate plan is written only for migrations, access changes, work across repositories, or when the owner asks for one.
+Version 1.12 replaces implementation plans with the spec. `to-spec` writes a shorter spec, `spec-implement` checks the base, derives the slices, and gets the design review closed, and `writing-plans` is removed. `plan-implement` and `coordinating-implementation-plans` become `spec-implement` and `coordinating-implementation-specs`.
 
 The idea behind this software factory and the decisions that shape it are recorded in the [factory decision records](docs/adr/README.md), written in Italian.
 

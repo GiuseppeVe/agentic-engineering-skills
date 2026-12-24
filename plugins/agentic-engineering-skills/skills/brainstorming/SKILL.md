@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Use to resolve open product, behavior, scope, or contract decisions before writing a spec or plan.
+description: Use to resolve open product, behavior, scope, or contract decisions before writing a spec.
 ---
 
 # Brainstorming

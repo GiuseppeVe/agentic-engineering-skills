@@ -1,5 +1,0 @@
-interface:
-  display_name: "Plan Implement"
-  short_description: "Execute an approved spec or plan with slice subagents and L1-L3 verification"
-policy:
-  allow_implicit_invocation: true

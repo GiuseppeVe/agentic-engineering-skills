@@ -7,14 +7,14 @@ Complete plugin is supported install path. Selective installation is advanced: c
 | `brainstorming` | `to-spec` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Understand: intent discovery |
 | `caveman` | None | `plugins/agentic-engineering-skills/licenses/JuliusBrussee-caveman-0574b85-LICENSE` | Understand: compact collaboration |
 | `cleaning-repo-with-knip` | None | `LICENSE` | Clean: dead-code cleanup |
-| `development-process` | None | `LICENSE` | Plan: general process rules and orchestration guide that the orchestration skills reference |
+| `development-process` | None | `LICENSE` | Specify: general process rules and orchestration guide that the orchestration skills reference |
 | `deslopping-cleanup` | `development-process` | `LICENSE` | Clean: evidence review, report and separate commit per verified batch |
 | `codebase-design` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Design: module boundaries |
 | `domain-modeling` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Design: domain vocabulary |
-| `grilling` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Review: plan pressure-test |
+| `grilling` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Review: design pressure-test |
 | `graphify` | None | `plugins/agentic-engineering-skills/licenses/Graphify-Labs-graphify-LICENSE`; `plugins/agentic-engineering-skills/licenses/Graphify-Labs-graphify-LICENSE-MIT`; `plugins/agentic-engineering-skills/licenses/Graphify-Labs-graphify-NOTICE` | Understand: persistent codebase knowledge graph |
-| `handoff` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-4ae2317-LICENSE` | Plan: save a concise resumable handoff |
-| `coordinating-implementation-plans` | `development-process`; `plan-implement` | `LICENSE` | Implement: coordinate multiple plans and their dependencies |
+| `handoff` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-4ae2317-LICENSE` | Specify: save a concise resumable handoff |
+| `coordinating-implementation-specs` | `development-process`; `spec-implement` | `LICENSE` | Implement: coordinate multiple specs, their dependencies, and conflicts |
 | `create-formal-verification-skill` | None | `plugins/agentic-engineering-skills/licenses/cursor-plugins-pstack-LICENSE` | Verify: create and prove project-local formal verification checks |
 | `impeccable` | None | `plugins/agentic-engineering-skills/licenses/pbakaus-impeccable-LICENSE`; `plugins/agentic-engineering-skills/licenses/pbakaus-impeccable-NOTICE` | Design: frontend craft and critique |
 | `improve-codebase-architecture` | `codebase-design` | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Design: architecture audit |
@@ -22,18 +22,17 @@ Complete plugin is supported install path. Selective installation is advanced: c
 | `marketing-screenshots` | None | `LICENSE` | Design: capture and inspect real product UI for marketing assets |
 | `master-orchestrator` | None | `LICENSE` | Understand: coordinate a dynamic non-implementation graph, filtered reports, decisions and design contracts |
 | `mdx-to-html` | None | `LICENSE` | Verify: create a standalone MDX review artifact |
-| `plan-implement` | `development-process`; `test-driven-development` | `LICENSE` | Implement: dependency-aware slice execution, L1–L3 verification, and high-risk native review checkpoints |
+| `spec-implement` | `development-process`; `test-driven-development` | `LICENSE` | Implement: dependency-aware slice execution, L1–L3 verification, and high-risk native review checkpoints |
 | `retro` | `writing-for-agents` | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-4ae2317-LICENSE` | Review: reflect on a coding session |
-| `setup-goal` | None | `LICENSE` | Plan: outcome runbook and approved native Goal setup |
+| `setup-goal` | None | `LICENSE` | Specify: outcome runbook and approved native Goal setup |
 | `setup-harness-evaluation` | None | `LICENSE` | Verify: independent harness runs for manual evaluation |
 | `setup-workflow-comparison` | None | `LICENSE` | Verify: independent workflow variants for manual evaluation |
 | `simplify` | None | `LICENSE` | Review: behavior-preserving code cleanup |
 | `statechart` | None | `plugins/agentic-engineering-skills/licenses/cursor-plugins-pstack-LICENSE` | Verify: TLA+/TLC model checking and behavioral statechart review |
 | `test-driven-development` | `development-process` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Verify: red-green-refactor |
-| `to-spec` | `development-process` | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: standalone specification |
-| `wayfinder` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: large-work map |
+| `to-spec` | `development-process` | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Specify: standalone specification |
+| `wayfinder` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Specify: large-work map |
 | `writing-for-agents` | None | `LICENSE` | Design: agent-facing document writing |
-| `writing-plans` | `development-process` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Plan: executable tasks for migrations, access changes, multi-repository work, or an explicit request |
 
 ## Conditional prerequisites
 
@@ -41,11 +40,10 @@ The lock records unconditional skill dependencies only. For these branches, also
 
 - `wayfinder`: install `grilling` and `domain-modeling` when charting a map, resolving a Grilling ticket, or unsure which discussion skills apply.
 - `improve-codebase-architecture`: install `grilling` when a candidate is selected; install `domain-modeling` when no terminology source exists or decisions crystallise.
-- `plan-implement`: optionally install `simplify` and `cleaning-repo-with-knip` for the plan-level PR phase (`development-process` and `test-driven-development` are already lock-declared dependencies). This also applies when invoked through `coordinating-implementation-plans`.
-- `plan-implement`, `to-spec`: install `writing-plans` for work that needs a separate plan.
+- `spec-implement`: optionally install `simplify` and `cleaning-repo-with-knip` for the spec-level PR phase (`development-process` and `test-driven-development` are already lock-declared dependencies). This also applies when invoked through `coordinating-implementation-specs`.
 - `create-formal-verification-skill`: install `statechart` when the generated project-local check uses TLA+ and TLC.
 - `brainstorming`, `grilling`: install `development-process` and `statechart` when behavior depends on state or on the order of events.
-- `development-process`, `to-spec`, `writing-plans`: install `statechart` for the same behavior model.
+- `development-process`, `to-spec`: install `statechart` for the same behavior model.
 
 ## Additional installation notes
 
@@ -55,8 +53,8 @@ For Impeccable, also retain `plugins/agentic-engineering-skills/licenses/pbakaus
 
 `deslopping-cleanup` uses `development-process` for verification and documents optional external specialist routes. Its directory includes a portable skill-local copy of the repository MIT `LICENSE`; retain that copy when selectively redistributing the skill. See [dependencies and publication review](deslopping-cleanup.md) for route availability and fallbacks.
 
-`plan-implement` does not hardcode model names or effort presets. It selects models and reasoning effort from options available in the host, the approved plan, or the operator's workspace configuration, keeping high-risk or architecture-sensitive slices on a high-reasoning profile and recording effective routing.
+`spec-implement` does not hardcode model names or effort presets. It selects models and reasoning effort from options available in the host, the approved spec, or the operator's workspace configuration, keeping high-risk or architecture-sensitive slices on a high-reasoning profile and recording effective routing.
 
-Both hosts discover the same 30 skills from the shared `skills/` directory; no host-specific skill root is needed.
+Both hosts discover the same 29 skills from the shared `skills/` directory; no host-specific skill root is needed.
 
 After copying, preserve flat layout `<skills-root>/<name>/SKILL.md`. Re-run host discovery. For provenance meaning see [provenance](provenance.md); for modification rules see [customization](customization.md).

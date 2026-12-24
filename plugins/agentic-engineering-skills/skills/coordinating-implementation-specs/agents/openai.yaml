@@ -1,0 +1,5 @@
+interface:
+  display_name: "Coordinating Implementation Specs"
+  short_description: "Coordinate an approved multi-spec contracts map and packages"
+policy:
+  allow_implicit_invocation: false

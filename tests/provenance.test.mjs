@@ -382,7 +382,6 @@ test("adapted and original local imports retain provenance contracts", async () 
     "to-spec": "mattpocock/skills",
     wayfinder: "mattpocock/skills",
     "test-driven-development": "obra/superpowers",
-    "writing-plans": "obra/superpowers",
   };
   for (const [name, upstream] of Object.entries(adapted)) {
     const entry = byName.get(name);
@@ -396,7 +395,7 @@ test("adapted and original local imports retain provenance contracts", async () 
     assert.ok((await stat(patchUrl)).size > 0);
     assert.doesNotMatch(await readFile(patchUrl, "utf8"), /(?:C:\\\\Users|\\\\wsl\.localhost|\/home\/[^/]+)/);
   }
-  for (const name of ["cleaning-repo-with-knip", "plan-implement", "coordinating-implementation-plans", "simplify", "development-process"]) {
+  for (const name of ["cleaning-repo-with-knip", "spec-implement", "coordinating-implementation-specs", "simplify", "development-process"]) {
     const entry = byName.get(name);
     assert.equal(entry.sourceType, "original");
     assert.equal("revision" in entry, false);
@@ -494,9 +493,9 @@ test("all skill frontmatter is closed and adaptation notices stay in Markdown bo
   }
 });
 
-test("plan-implement is shared rather than a host-only payload", async () => {
+test("spec-implement is shared rather than a host-only payload", async () => {
   const lock = JSON.parse(await readFile(new URL("../manifests/skills.lock.json", import.meta.url), "utf8"));
-  const entry = lock.skills.find(({ name }) => name === "plan-implement");
+  const entry = lock.skills.find(({ name }) => name === "spec-implement");
   assert.equal(entry.payloadPath, undefined);
-  assert.equal(await sha256Path(fileURLToPath(new URL("../plugins/agentic-engineering-skills/skills/plan-implement/", import.meta.url))), entry.localSha256);
+  assert.equal(await sha256Path(fileURLToPath(new URL("../plugins/agentic-engineering-skills/skills/spec-implement/", import.meta.url))), entry.localSha256);
 });

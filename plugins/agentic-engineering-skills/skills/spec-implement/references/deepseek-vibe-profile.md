@@ -1,9 +1,9 @@
 # DeepSeek Vibe Execution Profile
 
-Apply this profile only when a `plan-implement` slice is explicitly routed to
+Apply this profile only when a `spec-implement` slice is explicitly routed to
 DeepSeek V4.1 Flash through Vibe.
 
-The [slice contract](slice-contract.md), repository instructions, plan, and
+The [slice contract](slice-contract.md), repository instructions, spec, and
 specification remain authoritative. This profile tunes execution discipline
 only.
 
@@ -18,10 +18,10 @@ Start from the exact assigned slice and move toward implementation quickly.
 - Prefer one focused discovery pass. Extend it only when concrete evidence
   reveals missing context.
 - Once the next safe action is clear, perform it. Do not repeatedly narrate,
-  reconsider, or restate the plan.
+  reconsider, or restate the spec.
 - Implement the smallest coherent change that satisfies the slice.
 
-Do not read the entire plan, specification, or repository for completeness.
+Do not read the entire spec, specification, or repository for completeness.
 Do not repeat searches or large file reads without new evidence.
 
 ## Failure handling
@@ -39,7 +39,7 @@ authority, or unavailable prerequisite, return `partial` or `blocked` under
 
 Implement directly by default.
 
-Do not start subagents or nested reviewers unless `plan-implement` explicitly
+Do not start subagents or nested reviewers unless `spec-implement` explicitly
 authorized delegation for this slice.
 
 ## Stop and report

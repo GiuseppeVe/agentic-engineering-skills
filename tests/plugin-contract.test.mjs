@@ -98,7 +98,8 @@ test("both host manifests expose the same shared skills without duplicates", asy
     }
     assert.equal(new Set(discovered).size, discovered.length, `${host}: duplicate skill discovery`);
     assert.deepEqual(discovered.sort(), expectedSkillsByHost[host]);
-    assert.equal(discovered.includes("plan-implement"), true);
+    assert.equal(discovered.includes("spec-implement"), true);
+    for (const removed of ["plan-implement", "writing-plans", "coordinating-implementation-plans"]) assert.equal(discovered.includes(removed), false);
     assert.equal(discovered.includes("task-implement"), false);
     assert.equal(discovered.includes("plan-orchestrator"), false);
   }
@@ -146,7 +147,7 @@ test("retired generic profiles, legacy implementation skills, and Claude-only sk
   for (const relativePath of ["agent-profiles", "manifests/agent-profiles.json", "skills/task-implement", "skills/plan-orchestrator"]) {
     await assert.rejects(access(path.join(pluginRoot, relativePath)), { code: "ENOENT" });
   }
-  await access(path.join(pluginRoot, "skills/plan-implement/SKILL.md"));
-  await access(path.join(pluginRoot, "skills/plan-implement/references/slice-contract.md"));
+  await access(path.join(pluginRoot, "skills/spec-implement/SKILL.md"));
+  await access(path.join(pluginRoot, "skills/spec-implement/references/slice-contract.md"));
   await assert.rejects(access(path.join(pluginRoot, "claude-skills")), { code: "ENOENT" });
 });

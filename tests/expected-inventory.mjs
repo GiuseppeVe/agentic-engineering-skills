@@ -3,7 +3,7 @@ export const expectedSkills = [
   "caveman",
   "cleaning-repo-with-knip",
   "codebase-design",
-  "coordinating-implementation-plans",
+  "coordinating-implementation-specs",
   "create-formal-verification-skill",
   "deslopping-cleanup",
   "development-process",
@@ -17,18 +17,17 @@ export const expectedSkills = [
   "marketing-screenshots",
   "master-orchestrator",
   "mdx-to-html",
-  "plan-implement",
   "retro",
   "setup-goal",
   "setup-harness-evaluation",
   "setup-workflow-comparison",
   "simplify",
+  "spec-implement",
   "statechart",
   "test-driven-development",
   "to-spec",
   "wayfinder",
   "writing-for-agents",
-  "writing-plans",
 ].sort();
 
 export const expectedSkillsByHost = {

@@ -7,7 +7,7 @@
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/brainstorming/",
       "sha256": "a3782402a2ea2a0c57f1a79b1b0608f2b91bd098e12e8cb1ee8702fb4a882b68",
-      "localSha256": "65a410489e4c95a5f1b1ed3ac177e188d97f620d7a801b009354ce5304c127e3",
+      "localSha256": "3e1d529ecd3ca853fa78f1ed80fa18fb5e69a9216e5a442a8627de44f5a055d4",
       "dependencies": [
         "to-spec"
       ],
@@ -69,7 +69,7 @@
       ]
     },
     {
-      "name": "coordinating-implementation-plans",
+      "name": "coordinating-implementation-specs",
       "sourceType": "original",
       "localSha256": "8505e80c43eed00ada636d1564ea8497747af64803c27e9ea696d3bda7195e8c",
       "releaseCommit": "17b149d33a62e71e425ed5d9ce5ea5ba517a70aa",
@@ -77,7 +77,7 @@
       "payloadType": "directory",
       "dependencies": [
         "development-process",
-        "plan-implement"
+        "spec-implement"
       ]
     },
     {
@@ -174,7 +174,7 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/productivity/grilling/",
       "sha256": "1468bb9078a95a6672a687cd37b97cbc25be2584ec327400b94613e69a1f5956",
-      "localSha256": "4118d3d56c35a3c49118483596ee09bcfd0220c25038e8388ebede9bafa79cb7",
+      "localSha256": "233d8407a712b89af29ea65a7c25cc1aa50d9f0906e0a3d9ff74d3d38528b6e2",
       "dependencies": [],
       "changeNotice": "Added host metadata and host-aligned review guidance to the pinned upstream skill. Includes fresh-context dispatch guidance.",
       "patchPath": "manifests/patches/grilling.patch",
@@ -193,7 +193,7 @@
       "revision": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
       "upstreamPath": "skills/productivity/handoff/",
       "sha256": "4f617ccf1f815c05bec26b782c69e46ee84e3d47c06532041e95e742c78d102c",
-      "localSha256": "41dfe7278fa5b328d205c614cde22a8fa58c844b825f4bb1cdd3a012db52a6f6",
+      "localSha256": "73afe3722e369d98481f2bfc8b99eaa95e88b2e3890484169f435d11668ab433",
       "dependencies": [],
       "changeNotice": "Made invocation explicit on both hosts and retained portable handoff metadata.",
       "patchPath": "manifests/patches/handoff.patch",
@@ -297,18 +297,6 @@
       "dependencies": []
     },
     {
-      "name": "plan-implement",
-      "sourceType": "original",
-      "localSha256": "ef545edd9d52956d2e05ca8f1b47378b4dada98bf31d1cbb9c38f5663de5d782",
-      "releaseCommit": "17b149d33a62e71e425ed5d9ce5ea5ba517a70aa",
-      "license": "MIT",
-      "payloadType": "directory",
-      "dependencies": [
-        "development-process",
-        "test-driven-development"
-      ]
-    },
-    {
       "name": "retro",
       "sourceType": "adapted",
       "repository": "https://github.com/mattpocock/skills",
@@ -366,6 +354,18 @@
       "dependencies": []
     },
     {
+      "name": "spec-implement",
+      "sourceType": "original",
+      "localSha256": "ef545edd9d52956d2e05ca8f1b47378b4dada98bf31d1cbb9c38f5663de5d782",
+      "releaseCommit": "17b149d33a62e71e425ed5d9ce5ea5ba517a70aa",
+      "license": "MIT",
+      "payloadType": "directory",
+      "dependencies": [
+        "development-process",
+        "test-driven-development"
+      ]
+    },
+    {
       "name": "statechart",
       "sourceType": "adapted",
       "repository": "https://github.com/cursor/plugins",
@@ -412,11 +412,11 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/engineering/to-spec/",
       "sha256": "305911f9a65016bf31b209ade13da492042e3ebe1434db4161a777a4efc69dbb",
-      "localSha256": "e389f6f45ec653414d857b1d769e5c94d10e342f8fe49127394c9342ea76206d",
+      "localSha256": "6440a2f3b05a30a06c45b15773820ff4aee36cfbca0e5309d2eb6a777931b3f7",
       "dependencies": [
         "development-process"
       ],
-      "changeNotice": "Enabled model invocation on both hosts, made the spec the launch document with a requirements table, and retained explicit tracker-publication authorization.",
+      "changeNotice": "Rewritten as a short launch document for spec-implement with a requirements table; enabled model invocation on both hosts and retained explicit tracker-publication authorization.",
       "patchPath": "manifests/patches/to-spec.patch",
       "licenseFiles": [
         {
@@ -453,27 +453,6 @@
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
-    },
-    {
-      "name": "writing-plans",
-      "sourceType": "adapted",
-      "repository": "https://github.com/obra/superpowers",
-      "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
-      "upstreamPath": "skills/writing-plans/SKILL.md",
-      "sha256": "272e1af349f5062c28dc282b3e21b220d58d683a7314a10c455b7432ec91d845",
-      "localSha256": "a1d926ff09a23d6934bb5ecbc8f30ae2cccb7a91ff46050518c4acfea96e4df4",
-      "dependencies": [
-        "development-process"
-      ],
-      "changeNotice": "Adapted for cross-host Agent Skills distribution; limited to migrations, access changes, multi-repository work, or explicit requests; adds slice grouping, risk tags, and oracle selection guidance, routing multi-task plans to plan-implement.",
-      "patchPath": "manifests/patches/writing-plans.patch",
-      "licenseFiles": [
-        {
-          "upstreamPath": "LICENSE",
-          "path": "plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE",
-          "sha256": "a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400"
-        }
-      ]
     }
   ]
 }

@@ -16,9 +16,9 @@ function trackedFiles() {
     .filter(Boolean);
 }
 
-test("requested inventory contains exactly 30 unique sorted skills", () => {
-  assert.equal(expectedSkills.length, 30);
-  assert.equal(new Set(expectedSkills).size, 30);
+test("requested inventory contains exactly 29 unique sorted skills", () => {
+  assert.equal(expectedSkills.length, 29);
+  assert.equal(new Set(expectedSkills).size, 29);
   assert.deepEqual(expectedSkills, [...expectedSkills].sort());
 });
 

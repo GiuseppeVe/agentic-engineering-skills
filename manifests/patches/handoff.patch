@@ -1,5 +1,5 @@
 diff --git a/handoff/SKILL.md b/handoff/SKILL.md
-index a224edc..23c6028 100644
+index a224edc..3708d00 100644
 --- a/handoff/SKILL.md
 +++ b/handoff/SKILL.md
 @@ -4 +3,0 @@
@@ -7,6 +7,9 @@ index a224edc..23c6028 100644
 @@ -7,0 +7,2 @@
 +> **Adaptation:** Based on Matt Pocock's `handoff`; adapted with portable host metadata for cross-host distribution.
 +
+@@ -12 +13 @@
+-Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.
++Do not duplicate content already captured in other artifacts (specs, ADRs, issues, commits, diffs). Reference them by path or URL instead.
 diff --git a/handoff/agents/openai.yaml b/handoff/agents/openai.yaml
 index 6e1d8da..166a019 100644
 --- a/handoff/agents/openai.yaml

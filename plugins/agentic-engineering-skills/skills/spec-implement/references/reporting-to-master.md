@@ -1,7 +1,7 @@
 # Reporting to the Master
 
-Read this file when the `plan-implement` thread starts or resumes **as a
-subthread of a master** (`coordinating-implementation-plans`, or a run assigned
+Read this file when the `spec-implement` thread starts or resumes **as a
+subthread of a master** (`coordinating-implementation-specs`, or a run assigned
 by it). A standalone run reads only [programme messages](programme-messages.md)
 and keeps its original commissioner.
 
@@ -15,16 +15,16 @@ subagent.
   executes, and the reserved decisions already granted.
 - Publish that address, the mandate, and the applicable stop criterion (what
   suspends which action, and the scope of any explicit owner stop) to every
-  slice subagent you dispatch. A slice subagent sends its question to the plan
+  slice subagent you dispatch. A slice subagent sends its question to the spec
   thread, not to the master.
 - On resume, reuse the addresses and mandates already recorded. Do not invent a
   missing address, and do not treat a stale brief as a new mandate.
 
 ## Resolve locally first
 
-A doubt already answered by the mandate, the plan, the spec, an ordinary
+A doubt already answered by the mandate, the spec, an ordinary
 project rule, or a decision in force is resolved locally. Record the basis; do
-not forward it. This holds for steps the plan already covers, including a
+not forward it. This holds for steps the spec already covers, including a
 dependent slice whose next action follows the approved integration path.
 
 Escalate only:
@@ -64,7 +64,7 @@ change never reduces the CI gates that run.
   action.
 - If delivery is uncertain, verify receipt before resending. A chat
   acknowledgement without an observed step is not resumption.
-- Read the mandate document ([plan-mandate.md](plan-mandate.md)) at launch and
+- Read the mandate document ([spec-mandate.md](spec-mandate.md)) at launch and
   after resume; a mandate change is a new committed revision, not a chat
   message. Out-of-perimeter or held paths become a question to the master.
 

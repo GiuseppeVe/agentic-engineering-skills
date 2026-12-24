@@ -41,10 +41,10 @@
       "patchPath": "manifests/patches/codebase-design.patch"
     },
     {
-      "name": "coordinating-implementation-plans",
+      "name": "coordinating-implementation-specs",
       "sourceType": "original",
       "localRoot": "projectSkills",
-      "localPath": "coordinating-implementation-plans/",
+      "localPath": "coordinating-implementation-specs/",
       "license": "MIT",
       "origin": {
         "state": "untracked-local-snapshot",
@@ -209,16 +209,6 @@
       }
     },
     {
-      "name": "plan-implement",
-      "sourceType": "original",
-      "localRoot": "projectSkills",
-      "localPath": "plan-implement/",
-      "license": "MIT",
-      "origin": {
-        "state": "owner-supplied"
-      }
-    },
-    {
       "name": "retro",
       "sourceType": "adapted",
       "repository": "https://github.com/mattpocock/skills",
@@ -267,6 +257,16 @@
       "localRoot": "projectSkills"
     },
     {
+      "name": "spec-implement",
+      "sourceType": "original",
+      "localRoot": "projectSkills",
+      "localPath": "spec-implement/",
+      "license": "MIT",
+      "origin": {
+        "state": "owner-supplied"
+      }
+    },
+    {
       "name": "statechart",
       "sourceType": "adapted",
       "repository": "https://github.com/cursor/plugins",
@@ -298,7 +298,7 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/engineering/to-spec/",
       "localPath": "to-spec/",
-      "changeNotice": "Enabled model invocation on both hosts, made the spec the launch document with a requirements table, and retained explicit tracker-publication authorization.",
+      "changeNotice": "Rewritten as a short launch document for spec-implement with a requirements table; enabled model invocation on both hosts and retained explicit tracker-publication authorization.",
       "patchPath": "manifests/patches/to-spec.patch",
       "localRoot": "projectSkills"
     },
@@ -322,17 +322,6 @@
       "origin": {
         "state": "owner-supplied"
       }
-    },
-    {
-      "name": "writing-plans",
-      "sourceType": "adapted",
-      "repository": "https://github.com/obra/superpowers",
-      "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
-      "upstreamPath": "skills/writing-plans/SKILL.md",
-      "localPath": "writing-plans/SKILL.md",
-      "changeNotice": "Adapted for cross-host Agent Skills distribution; limited to migrations, access changes, multi-repository work, or explicit requests; adds slice grouping, risk tags, and oracle selection guidance, routing multi-task plans to plan-implement.",
-      "patchPath": "manifests/patches/writing-plans.patch",
-      "localRoot": "projectSkills"
     }
   ]
 }

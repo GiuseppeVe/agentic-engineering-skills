@@ -54,7 +54,7 @@ carrying a candidate forward.
 - Repository and root; branch/worktree; full input SHA and relevant content digest.
 - Predecessor Run-ID/output, closure evidence and acceptance reference, where needed;
   actual baseline comparison, drift and any required evidence refresh. Inherited
-  tickets and plans re-validated against the current base.
+  tickets and specs re-validated against the current base.
 - Scope, exclusions, pre-existing changes and authorization references.
 - Authorized batch actions, local commits and checks; unresolved decisions.
 - User-confirmed reference documents for intended features/integrations, their
@@ -97,7 +97,7 @@ An unintentionally lost live connection blocks batch closure and the next batch.
 Repair within the approved scope or return the problem for a decision. A retained
 component already disconnected gets a functional follow-up: intended caller,
 target contract, prerequisites, required changes and approval still needed.
-For intentionally pending integration, record its existing plan/status; do not
+For intentionally pending integration, record its existing spec/status; do not
 treat the missing link as a defect or invent a repair mandate. Record the owner
 and documentation check from
 [the core rule](../SKILL.md#disconnected-components-and-the-owner).

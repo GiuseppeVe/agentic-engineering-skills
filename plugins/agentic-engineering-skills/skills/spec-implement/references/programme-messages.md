@@ -2,7 +2,7 @@
 
 Single definition of the logical correlation between a work mandate, a
 question, a decision, an informational update, and a delivery report in a
-coordinated programme. The plan thread reaches this file from its normal entry
+coordinated programme. The spec thread reaches this file from its normal entry
 ([SKILL.md](../SKILL.md)) and the master reaches the same file from its role
 reference. This file fixes meaning and identity only: the host supplies
 transport and the consumer project supplies its own evidence, gate, and merge
@@ -14,10 +14,10 @@ format.
 | --- | --- | --- |
 | Owner | The programme entry point | Reserved decisions only |
 | Master | The programme brief | Its own reachable address, the mandate, and reserved decisions |
-| Plan thread (`plan-implement`) | The master brief or run entry point | Its own reachable address to every slice subagent it dispatches |
-| Slice subagent | The plan thread that dispatched it | Nothing outside its plan thread |
+| Spec thread (`spec-implement`) | The master brief or run entry point | Its own reachable address to every slice subagent it dispatches |
+| Slice subagent | The spec thread that dispatched it | Nothing outside its spec thread |
 
-A plan thread that received no master address is not orphaned: its original
+A spec thread that received no master address is not orphaned: its original
 commissioner remains the addressee for questions and deliveries. Never invent a
 master address, and never forward upward a question that the mandate, the
 approved sources, or a decision in force already answers. Only a residual doubt
@@ -81,31 +81,31 @@ report stays attributed to its original mandate even after a later decision. A
 later decision keeps precedence inside its own scope only.
 
 End each delivery report, including standalone runs, with the following block.
-Use the stable plan identifier from the mandate or the repository-relative plan
-path, plus a durable run reference (thread ID or permalink). Keep the plan
+Use the stable spec identifier from the mandate or the repository-relative spec
+path, plus a durable run reference (thread ID or permalink). Keep the spec
 identifier across retries. Record one to three observed incidents for this
 delivery, or the single literal line `nessun attrito` when none occurred.
 
-A plan thread's delivery report states its plan coverage: tasks delivered,
-tasks suspended (with cause and unblock condition), and tasks deferred by the
-owner. With any task suspended the status is `partial`, never `done`.
+A spec thread's delivery report states its coverage: requirements
+delivered, suspended (with cause and unblock condition), and deferred by the
+owner. With any requirement suspended the status is `partial`, never `done`.
 
 ```markdown
-Plan ID: <stable plan identifier>
+Spec ID: <stable spec identifier>
 Run: <run reference>
-Delivery: <sequence number within this plan, starting at 1>
+Delivery: <sequence number within this spec, starting at 1>
 ## Attriti
 Gate verification | Reconstructed the gate command manually | 3 attempts
 ```
 
 Each incident gives the step, what happened, and the observable cost. Copy the
-block to the plan PR description, preserving unrelated content and earlier
-deliveries. Identify a block by plan ID and delivery number. Reuse its number
+block to the spec PR description, preserving unrelated content and earlier
+deliveries. Identify a block by spec ID and delivery number. Reuse its number
 when publishing the same report again. Assign the next number to a new report.
 If delivery precedes a PR, use the workspace's configured collection path. By
 default, write the report under the repository root in
-`delivery-reports/<plan-key>/<delivery-number>.md`, where plan-key is the
-lowercase SHA-256 hex digest of the UTF-8 plan ID. Return the path to the
+`delivery-reports/<spec-key>/<delivery-number>.md`, where spec-key is the
+lowercase SHA-256 hex digest of the UTF-8 spec ID. Return the path to the
 commissioner. Carry its block forward when the PR exists.
 
 ## Correlation rules
@@ -139,14 +139,14 @@ step does not prove resumption.
 ## Worked example
 
 1. Master sends mandate `A` with base `main@c0ffee` and the expected outcome.
-2. Plan sends an informational update on `A`; the master confirms receipt. Both
+2. Spec sends an informational update on `A`; the master confirms receipt. Both
    keep `A` as the work identity.
-3. Plan asks: mandate `A`, action suspended "synchronize the branch", proposed
+3. Spec asks: mandate `A`, action suspended "synchronize the branch", proposed
    choice "sync now or after review", consequence "Gate X runs on a different
    revision".
 4. Master decides: sync after review, scope `A`, cites the question reference.
    The decision changes the base, so the master issues mandate `B` and cites
    `A` as superseded.
 5. A delivery report for `A` arrives late. It is verified against `A`'s base
-   and expected outcome and stays attributed to `A`. The plan's next step cites
+   and expected outcome and stays attributed to `A`. The spec's next step cites
    the decision and proceeds under `B`.

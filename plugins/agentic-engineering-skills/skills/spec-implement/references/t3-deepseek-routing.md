@@ -1,6 +1,6 @@
 # T3 DeepSeek Routing
 
-Apply this branch only when the owner or plan explicitly routes an
+Apply this branch only when the owner or spec explicitly routes an
 implementation slice to DeepSeek V4.1 Flash through Vibe. When DeepSeek is not
 selected, use normal host routing unchanged. When DeepSeek is selected but T3
 orchestration tools are unavailable, follow [Fallback](#fallback).
@@ -38,7 +38,7 @@ Create one fresh child per assigned slice with:
 - a stable `clientRequestId` for retries of that dispatch request.
 
 The child executes the slice under `slice-contract.md` and
-`test-driven-development`; it does not receive the plan queue or authority to
+`test-driven-development`; it does not receive the spec queue or authority to
 accept or commit slices. Record the returned `taskId`, `childThreadId`,
 `providerInstanceId`, `model`, status, and summary. Verify that provider and
 model equal the requested target and that the recorded variant equals the
