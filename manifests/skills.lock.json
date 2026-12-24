@@ -412,7 +412,7 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/engineering/to-spec/",
       "sha256": "305911f9a65016bf31b209ade13da492042e3ebe1434db4161a777a4efc69dbb",
-      "localSha256": "a1bdae1e550ed609681695715c93a6ac646f50e1c1e3fee059b934f04cb22841",
+      "localSha256": "211df30f204fcb6f737b1c321800aa12e084db6808e17c3dc575c81586f2f9e8",
       "dependencies": [
         "development-process"
       ],

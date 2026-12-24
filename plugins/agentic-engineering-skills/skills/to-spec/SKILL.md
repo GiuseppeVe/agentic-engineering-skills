@@ -3,8 +3,6 @@ name: to-spec
 description: Use when the user asks to turn an existing conversation, wayfinder map, or planning context into a standalone MDX spec.
 ---
 
-> **Adaptation:** Based on `mattpocock/skills`; adapted for portable Codex and Claude Code use and explicit tracker-publication authorization.
-
 Turn what is already known into a short spec that `spec-implement` can launch from. Say what must be true when the work is done, and why. Leave how to build it to the implementer, who reads the code. Do not interview the user.
 
 ## Process

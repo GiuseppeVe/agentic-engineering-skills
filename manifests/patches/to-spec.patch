@@ -1,18 +1,17 @@
 diff --git a/to-spec/SKILL.md b/to-spec/SKILL.md
-index f3cca8d..5a37a41 100644
+index f3cca8d..80a1f5b 100644
 --- a/to-spec/SKILL.md
 +++ b/to-spec/SKILL.md
 @@ -3,2 +3 @@
 -description: Turn the current conversation into a spec and publish it to the project issue tracker — no interview, just synthesis of what you've already discussed.
 -disable-model-invocation: true
 +description: Use when the user asks to turn an existing conversation, wayfinder map, or planning context into a standalone MDX spec.
-@@ -7 +6 @@
+@@ -7,3 +6 @@
 -This skill takes the current conversation context and codebase understanding and produces a spec (you may know this document as a PRD). Do NOT interview the user — just synthesize what you already know.
-+> **Adaptation:** Based on `mattpocock/skills`; adapted for portable Codex and Claude Code use and explicit tracker-publication authorization.
-@@ -9 +8 @@
+-
 -The issue tracker and triage label vocabulary should have been provided to you — run `/setup-matt-pocock-skills` if not.
 +Turn what is already known into a short spec that `spec-implement` can launch from. Say what must be true when the work is done, and why. Leave how to build it to the implementer, who reads the code. Do not interview the user.
-@@ -13 +12,6 @@
+@@ -13 +10,6 @@
 -1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching.
 +1. Read only what you need to describe the current system. Use the project's glossary and respect its ADRs. If it keeps a log of recurring gaps, check this area.
 +2. Write one `.mdx` file per unit that can be built and merged on its own, in the repository's spec folder or, without one, `docs/superpowers/specs/YYYY-MM-DD-<feature-name>.mdx`. When the repository keeps `docs/work/ACTIVE.md`, read it first and update it under the [daily workflow](../development-process/references/daily-workflow.md#mandate-and-git).
@@ -20,55 +19,48 @@ index f3cca8d..5a37a41 100644
 +4. When behavior depends on state or on the order of events, follow the [behavior model](../development-process/references/behavior-model.md).
 +5. Reread it as someone who never saw the chat. Every obligation has a requirement, every acceptance check can fail, and unknowns or unaccepted proposals sit in Open Questions.
 +6. Deliver the spec and ask for approval. Publish it to the issue tracker only with authorization for that write, which this skill does not grant; without it, or without tracker access, deliver the local spec and the prepared issue text. Apply `ready-for-agent` only to an approved spec.
-@@ -15 +19 @@
+@@ -15 +17 @@
 -2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
 +The slices, the verified base, and the design review are added at [spec launch](../development-process/references/spec-launch.md).
-@@ -17 +21 @@
+@@ -17 +19 @@
 -Check with the user that these seams match their expectations.
 +## Keep it light
-@@ -19 +23,3 @@
+@@ -19 +21,3 @@
 -3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
 +- Skip any section that would be empty. Add a diagram or table only when it is clearer than prose.
 +- No task lists, file lists, commands, or code. Exception: a schema, type, or state machine that states a decision more precisely than words.
 +- State each rule once, in the requirement it belongs to.
-@@ -23 +29 @@
+@@ -23,11 +27 @@
 -## Problem Statement
-+# <Feature Name> Spec
-@@ -25 +31 @@
+-
 -The problem that the user is facing, from the user's perspective.
-+**Status:** Draft | Approved by <who>, <date>
-@@ -27 +33 @@
+-
 -## Solution
-+## Expected Outcome
-@@ -29 +35 @@
+-
 -The solution to the problem, from the user's perspective.
-+<One to three sentences: who gains what, and what observable result shows it works.>
-@@ -31 +37 @@
+-
 -## User Stories
-+## Context
-@@ -33 +39 @@
+-
 -A LONG, numbered list of user stories. Each user story should be in the format of:
-+<The problem, how the system behaves today, and links to the map, tickets, and related specs, each with its decision in one line.>
-@@ -35 +41 @@
++# <Feature Name> Spec
+@@ -35 +29 @@
 -1. As an <actor>, I want a <feature>, so that <benefit>
-+## Requirements
-@@ -37,3 +43,5 @@
++**Status:** Draft | Approved by <who>, <date>
+@@ -37,3 +31 @@
 -<user-story-example>
 -1. As a mobile bank customer, I want to see balance on my accounts, so that I can make better informed decisions about my spending
 -</user-story-example>
-+| ID | Type | Obligation | Acceptance | Evidence |
-+| --- | --- | --- | --- | --- |
-+| REQ-001 | behavior | <what the system must do> | <observable check that would fail if it did not> | fixture |
-+| REQ-002 | constraint | <what must always hold> | <objective check> | artifact |
-+| REQ-003 | contract | <producer, consumer, and what passes between them> | <test exercising both real ends> | integration |
-@@ -41 +49 @@
++## Expected Outcome
+@@ -41 +33 @@
 -This list of user stories should be extremely extensive and cover all aspects of the feature.
-+## Decisions
-@@ -43,23 +51 @@
++<One to three sentences: who gains what, and what observable result shows it works.>
+@@ -43 +35 @@
 -## Implementation Decisions
--
++## Context
+@@ -45 +37 @@
 -A list of implementation decisions that were made. This can include:
--
++<The problem, how the system behaves today, and links to the map, tickets, and related specs, each with its decision in one line.>
+@@ -47,7 +39 @@
 -- The modules that will be built/modified
 -- The interfaces of those modules that will be modified
 -- Technical clarifications from the developer
@@ -76,11 +68,18 @@ index f3cca8d..5a37a41 100644
 -- Schema changes
 -- API contracts
 -- Specific interactions
--
++## Requirements
+@@ -55 +41,5 @@
 -Do NOT include specific file paths or code snippets. They may end up being outdated very quickly.
--
++| ID | Type | Obligation | Acceptance | Evidence |
++| --- | --- | --- | --- | --- |
++| REQ-001 | behavior | <what the system must do> | <observable check that would fail if it did not> | fixture |
++| REQ-002 | constraint | <what must always hold> | <objective check> | artifact |
++| REQ-003 | contract | <producer, consumer, and what passes between them> | <test exercising both real ends> | integration |
+@@ -57 +47 @@
 -Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it within the relevant decision and note briefly that it came from a prototype. Trim to the decision-rich parts — not a working demo, just the important bits.
--
++## Decisions
+@@ -59,7 +49 @@
 -## Testing Decisions
 -
 -A list of testing decisions that were made. Include:
@@ -89,15 +88,15 @@ index f3cca8d..5a37a41 100644
 -- Which modules will be tested
 -- Prior art for the tests (i.e. similar types of tests in the codebase)
 +<Agreed choices and their reasons: contracts, data shapes, existing test seams.>
-@@ -69,3 +55 @@
+@@ -69,3 +53 @@
 -A description of the things that are out of scope for this spec.
 -
 -## Further Notes
 +## Open Questions
-@@ -73 +57 @@
+@@ -73 +55 @@
 -Any further notes about the feature.
 +<Each with a proposed default and its reason. Mark the ones that block implementation.>
-@@ -75,0 +60,7 @@
+@@ -75,0 +58,7 @@
 +
 +## Rules for the template
 +

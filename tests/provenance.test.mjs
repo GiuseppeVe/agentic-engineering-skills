@@ -390,7 +390,9 @@ test("adapted and original local imports retain provenance contracts", async () 
     const localSkill = new URL(`../${entry.payloadPath ?? `plugins/agentic-engineering-skills/skills/${name}`}/`, import.meta.url);
     const localHash = entry.upstreamPath.endsWith("/") ? await sha256Path(fileURLToPath(localSkill)) : await sha256File(new URL("SKILL.md", localSkill));
     assert.equal(localHash, entry.localSha256);
-    if (name !== "caveman") assert.match(await readFile(new URL(`../plugins/agentic-engineering-skills/skills/${name}/SKILL.md`, import.meta.url), "utf8"), new RegExp(`Adaptation:[^\\n]+${upstream.replace("/", "\\/")}`));
+    // caveman and to-spec carry no notice in the body: their attribution lives in the notices table.
+    if (["caveman", "to-spec"].includes(name)) assert.match(await readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"), new RegExp(`\\| \`${name}\` \\| \\[${upstream}\\]`));
+    else assert.match(await readFile(new URL(`../plugins/agentic-engineering-skills/skills/${name}/SKILL.md`, import.meta.url), "utf8"), new RegExp(`Adaptation:[^\\n]+${upstream.replace("/", "\\/")}`));
     const patchUrl = new URL(`../${entry.patchPath}`, import.meta.url);
     assert.ok((await stat(patchUrl)).size > 0);
     assert.doesNotMatch(await readFile(patchUrl, "utf8"), /(?:C:\\\\Users|\\\\wsl\.localhost|\/home\/[^/]+)/);
@@ -489,7 +491,7 @@ test("all skill frontmatter is closed and adaptation notices stay in Markdown bo
     assert.match(frontmatter, /^name:\s*[^\n]+$/m, `${entry.name} frontmatter requires name`);
     assert.match(frontmatter, /^description:\s*(?:>|[^\n]+)$/m, `${entry.name} frontmatter requires description`);
     assert.doesNotMatch(frontmatter, /Adaptation:/, `${entry.name} adaptation notice must not be YAML`);
-    if (entry.sourceType === "adapted" && entry.name !== "caveman") assert.match(body, /Adaptation:/, `${entry.name} adaptation notice must be Markdown body`);
+    if (entry.sourceType === "adapted" && !["caveman", "to-spec"].includes(entry.name)) assert.match(body, /Adaptation:/, `${entry.name} adaptation notice must be Markdown body`);
   }
 });
 
