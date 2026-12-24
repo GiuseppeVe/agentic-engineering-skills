@@ -9,9 +9,10 @@ A new revision changes boundaries, base, or decisions; it never unlocks the
 next task of the plan.
 
 When the plan launches from its spec, the files of each slice are not known
-yet. The first revision then covers the plan's launch file and the area the
-contracts map assigns to the plan, and lists a spec that several plans use under
-`shared` with its holder. After
+yet. The first revision then covers the file that records the launch and the area
+the contracts map assigns to the plan. That file is the spec when only this plan
+uses it; otherwise it is the plan's launch file, and the spec goes under `shared`
+with its holder. After
 [spec launch](../../development-process/references/spec-launch.md) the plan
 thread sends its slice table, and the master commits the revision that fixes
 `paths` before the first slice.

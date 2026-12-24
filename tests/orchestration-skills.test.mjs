@@ -194,12 +194,15 @@ test("an approved spec launches without a separate plan except in the listed cas
   assert.match(launch, /changes who can access what/);
   assert.match(launch, /spans several repositories/);
   assert.match(launch, /or the owner asks for one/);
+  assert.match(launch, /and the separate plan when there is one, each record who approved it and when/);
   assert.match(launch, /Without that record, ask for approval instead of launching/);
   assert.match(launch, /separate fresh-context reviewer/);
   assert.match(launch, /before the first slice/);
   assert.match(launch, /the owner decides whether to add, drop, or change a requirement, and any behavior or scope the approved spec leaves open/);
   assert.match(launch, /those requirements are its scope for launch, coverage, completion, and PR/);
-  assert.match(launch, /never edits the spec\. The map names the one holder of the spec/);
+  assert.match(launch, /never edits the spec, unless the map names it as the spec's holder/);
+  assert.match(launch, /only when the map names it as the closing plan; otherwise it delivers and proves its own part/);
+  assert.match(runtime, /this plan's proven part counts as closed here; report it as such, never as the whole requirement/);
   assert.match(launch, /every requirement in scope belongs to a slice, the review is closed, and the recorded SHA is still the verified base/);
   assert.match(runtime, /verify its closed Design Review is recorded before dispatching the first slice/);
   assert.match(mandate, /fixes\s+`paths` before the first slice/);

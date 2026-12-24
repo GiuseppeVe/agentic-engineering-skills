@@ -31,7 +31,7 @@
     <rect x="54" y="342" width="1092" height="51" rx="6" class="pill"/>
     <rect x="54" y="342" width="241" height="51" rx="6" fill="#984e40"/>
     <text x="74" y="373" fill="#fff9f2" font-size="12" font-weight="700" letter-spacing=".8">IMPLEMENTATION</text>
-    <text x="321" y="374" class="ink" font-size="14" font-weight="700">Approved plans</text><text x="481" y="374" class="accent" font-size="16">→</text>
+    <text x="321" y="374" class="ink" font-size="14" font-weight="700">Approved specs</text><text x="481" y="374" class="accent" font-size="16">→</text>
     <text x="513" y="374" class="ink" font-size="14" font-weight="700">Implement</text><text x="633" y="374" class="accent" font-size="16">→</text>
     <text x="665" y="374" class="ink" font-size="14" font-weight="700">Independent review</text><text x="858" y="374" class="accent" font-size="16">→</text>
     <text x="890" y="374" class="ink" font-size="14" font-weight="700">Integration</text>

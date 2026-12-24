@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
   <title id="title">Implementation program graph workflow</title>
-  <desc id="desc">A user starts an implementation master with approved plans and contracts. The master coordinates compatible plan threads in parallel. Each plan uses a sequential orchestrator to dispatch implementation and independent review in separate subordinate threads, repeating per task. Plan threads own their PR lifecycle, authorized merge and cleanup. The master verifies integration, updates the contract map and unblocks dependent plans. Visible threads require host support and authorization.</desc>
+  <desc id="desc">A user starts an implementation master with approved specs and contracts. The master coordinates compatible plan threads in parallel. Each plan uses a sequential orchestrator to dispatch implementation and independent review in separate subordinate threads, repeating per task. Plan threads own their PR lifecycle, authorized merge and cleanup. The master verifies integration, updates the contract map and unblocks dependent plans. Visible threads require host support and authorization.</desc>
   <defs>
     <linearGradient id="page" x2="1" y2="1"><stop stop-color="#fbf7f0"/><stop offset="1" stop-color="#eee5d9"/></linearGradient>
     <pattern id="grain" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="4" r=".6" fill="#302722" opacity=".07"/></pattern>
@@ -13,7 +13,7 @@
   <text x="50" y="104" class="serif" font-size="34">One master. Parallel plans. Independent review.</text>
   <text x="50" y="132" class="detail">A coordinated program with ordered work inside each plan</text><text x="1149" y="58" class="eyebrow" text-anchor="end">02  /  02</text>
 
-  <rect x="50" y="166" width="300" height="112" rx="8" class="card"/><text x="70" y="194" class="eyebrow">01  /  NEW CHAT</text><text x="70" y="225" class="label">You provide the program</text><text x="70" y="252" class="detail">Approved plans, contracts, scope</text>
+  <rect x="50" y="166" width="300" height="112" rx="8" class="card"/><text x="70" y="194" class="eyebrow">01  /  NEW CHAT</text><text x="70" y="225" class="label">You provide the program</text><text x="70" y="252" class="detail">Approved specs, contracts, scope</text>
   <path d="M350 222H397" class="line"/>
   <rect x="400" y="166" width="388" height="112" rx="8" class="master"/><text x="422" y="194" class="eyebrow">02  /  IMPLEMENTATION MASTER</text><text x="422" y="225" class="label">Coordinate the program</text><text x="422" y="252" class="detail">Dependencies, contracts, evidence</text>
   <path d="M788 222H835" class="soft"/>

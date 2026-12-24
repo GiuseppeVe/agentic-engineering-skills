@@ -60,7 +60,7 @@ flowchart TD
 
 1. Inspect only missing context needed to describe the current system. Use the project domain glossary and respect applicable ADRs. Reuse prior exploration.
 
-For a wide design (several plans, threads, or repositories), the spec is one of three deliverables: the spec, the ADRs for its architectural or contract decisions, and a contracts map naming each shared contract's producer, consumer, and first concrete proof, the spec's holder, and each plan's identifier, `REQ-NNN`, and area. Slices, any separate plan, and the Design Review come when each package launches, against the then-current Git base (see [spec launch](../development-process/references/spec-launch.md)).
+For a wide design (several plans, threads, or repositories), the spec is one of three deliverables: the spec, the ADRs for its architectural or contract decisions, and a contracts map naming each shared contract's producer, consumer, and first concrete proof, the spec's holder, each plan's identifier, `REQ-NNN`, and area, and the plan that closes each shared requirement. Slices, any separate plan, and the Design Review come when each package launches, against the then-current Git base (see [spec launch](../development-process/references/spec-launch.md)).
 
 2. If the project maintains an implementation-findings or recurring-gaps log, check it for past issues in this area. Address recurring failures explicitly as requirements, constraints, or open questions. If a relevant log is unavailable, disclose that limit.
 

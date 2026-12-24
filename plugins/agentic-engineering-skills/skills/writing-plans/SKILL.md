@@ -134,7 +134,7 @@ task enough context to execute and verify its outcome.
 
 Review yourself first, with the spec and fresh eyes:
 
-1. Map every spec requirement to a `REQ`; add gaps.
+1. Map every spec requirement in the plan's scope to a `REQ`; add gaps.
 2. Scan architecture, context, tasks, comments for MUST/SHALL/REQUIRED/"has to"/"ensure that"/"always"/"never". Capture each obligation, especially cross-cutting constraints, in the inventory.
 3. Check every task's external assumptions for a contract naming both endpoints; verify `_None._` claims.
 4. Verify bidirectional `Satisfied by:` / `Satisfies:` links, with no orphan requirements or tasks.

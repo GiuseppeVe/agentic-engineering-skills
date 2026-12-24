@@ -44,7 +44,7 @@ Use the lightest workspace layout that isolates concurrent mutations:
 
 Integrate accepted slices in dependency order without replacing remote work or using force-push/reset. Verify the target SHA after each integration step.
 
-Complete the plan only after every required `REQ-NNN` in the plan's scope is closed with evidence or a supported `not applicable` basis, every required checkbox is closed, every slice is accepted, and the plan's expected outcome is verified on the integrated result. An open deferred `REQ` or unchecked required item prevents plan completion.
+Complete the plan only after every required `REQ-NNN` in the plan's scope is closed with evidence or a supported `not applicable` basis, every required checkbox is closed, every slice is accepted, and the plan's expected outcome is verified on the integrated result. For a shared requirement that the contracts map closes in another plan, this plan's proven part counts as closed here; report it as such, never as the whole requirement. An open deferred `REQ` or unchecked required item prevents plan completion.
 
 When the assignment includes a PR, open one plan-level PR (not per-slice PRs) on the integrated candidate head by running `gh pr create --draft` in a shell tool toward the authorized branch, and follow [PR phase](../../development-process/references/daily-workflow.md#pr-phase) once: lint, quick checks and relevant tests on the integrated diff, and their fixes; conditional `simplify` and Knip per PR phase; only then an independent full-diff native review; confirmed P0–P2 fixes in one commit; delta-only review if fixes touched code; `gh pr ready <number>` as a standalone command; gates verified on that head SHA. After two fix rounds without convergence, stop and deliver `partial`.
 

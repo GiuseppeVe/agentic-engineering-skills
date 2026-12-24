@@ -412,7 +412,7 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/engineering/to-spec/",
       "sha256": "305911f9a65016bf31b209ade13da492042e3ebe1434db4161a777a4efc69dbb",
-      "localSha256": "479e2294f800358c7bf9034cce43af525ea3963a980ec79abb2d25fbd6d7edda",
+      "localSha256": "e389f6f45ec653414d857b1d769e5c94d10e342f8fe49127394c9342ea76206d",
       "dependencies": [
         "development-process"
       ],
@@ -461,7 +461,7 @@
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/writing-plans/SKILL.md",
       "sha256": "272e1af349f5062c28dc282b3e21b220d58d683a7314a10c455b7432ec91d845",
-      "localSha256": "32bee8030a272918232004a039176fd94374490f41c93b6ffd78f725ff912d63",
+      "localSha256": "a1d926ff09a23d6934bb5ecbc8f30ae2cccb7a91ff46050518c4acfea96e4df4",
       "dependencies": [
         "development-process"
       ],
