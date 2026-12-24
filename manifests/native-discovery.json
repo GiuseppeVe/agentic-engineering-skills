@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "evidenceSource": "isolated-native-installs",
-  "capturedAt": "2026-11-30",
+  "capturedAt": "2026-12-24",
   "environment": {
     "isolation": "Separate temporary Windows profiles for Codex and Claude Code, each with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, CODEX_HOME, and CLAUDE_CONFIG_DIR redirected.",
     "commandNotation": "Both hosts installed from the local marketplace of the release working tree.",
@@ -10,7 +10,6 @@
   "installedPayload": {
     "root": "plugins/agentic-engineering-skills",
     "skills": [
-      "archify",
       "brainstorming",
       "caveman",
       "cleaning-repo-with-knip",
@@ -45,9 +44,8 @@
   },
   "hosts": {
     "codex": {
-      "version": "codex-cli 0.172.0",
+      "version": "codex-cli 0.180.0",
       "discoveredSkills": [
-        "archify",
         "brainstorming",
         "caveman",
         "cleaning-repo-with-knip",
@@ -82,7 +80,6 @@
       "discoveryBasis": "isolated-installed-manifest",
       "installedPayload": {
         "skills": [
-          "archify",
           "brainstorming",
           "caveman",
           "cleaning-repo-with-knip",
@@ -117,8 +114,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:2a89c50231507af243076a52ca9b81acfe3e22ffe2ac831cdf74dc031c6f250b",
-        "fullTreeHash": "sha256:b92199fe528a8eddc084fb4ebdf0dd70e3c4cd8d6b296453cd05cbc08f0352c3"
+        "treeHash": "sha256:b5826dc08ca717fa3d21641a67ec60cbd4872acf8e18b5e6ef4a942ed5002ead",
+        "fullTreeHash": "sha256:9bf8ae7d5a83eaf73a047ea0517fe500f60f5ef619ea51308d6090b021b99d8d"
       },
       "commands": [
         {
@@ -140,9 +137,8 @@
       ]
     },
     "claude": {
-      "version": "2.1.332 (Claude Code)",
+      "version": "2.1.357 (Claude Code)",
       "discoveredSkills": [
-        "archify",
         "brainstorming",
         "caveman",
         "cleaning-repo-with-knip",
@@ -177,7 +173,6 @@
       "discoveryBasis": "isolated-installed-manifest",
       "installedPayload": {
         "skills": [
-          "archify",
           "brainstorming",
           "caveman",
           "cleaning-repo-with-knip",
@@ -212,8 +207,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:07a177ef2bc67e55b23fd6e14db8f62c7785a3a4d4bf84e3a516400d669875b2",
-        "fullTreeHash": "sha256:b92199fe528a8eddc084fb4ebdf0dd70e3c4cd8d6b296453cd05cbc08f0352c3"
+        "treeHash": "sha256:495e8bc1285bf79aad6d931d724cc584ec18094b6fdd94a1dd2254598c3c36dc",
+        "fullTreeHash": "sha256:9bf8ae7d5a83eaf73a047ea0517fe500f60f5ef619ea51308d6090b021b99d8d"
       },
       "commands": [
         {

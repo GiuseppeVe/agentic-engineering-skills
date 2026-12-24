@@ -1,5 +1,15 @@
 # Release verification report
 
+## v1.12.0 release: 2026-12-24
+
+Bumps the plugin, both marketplaces, and the package to `1.12.0`. An approved spec now goes straight to implementation, and the `archify` skill leaves the package.
+
+- Spec launch (ADR 0012): the new reference `development-process/references/spec-launch.md` has `plan-implement` verify the base, derive the slices in a table, and close a fresh-context design review before the first slice, all recorded in the spec. `writing-plans` stays for data migrations, access changes, work across repositories, or an explicit request.
+- `to-spec` writes a `## Requirements` table with stable `REQ-NNN` identifiers, an acceptance check, and an evidence level, replacing the draft that a plan had to refine.
+- `archify` is removed with its patch, licenses, notices, and audit exceptions.
+
+The payload holds 30 skills for both hosts and 311 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.357`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:b5826dc08ca717fa3d21641a67ec60cbd4872acf8e18b5e6ef4a942ed5002ead`, Claude Code `sha256:495e8bc1285bf79aad6d931d724cc584ec18094b6fdd94a1dd2254598c3c36dc`, and full tree `sha256:9bf8ae7d5a83eaf73a047ea0517fe500f60f5ef619ea51308d6090b021b99d8d`. These installs check packaging only: they run no hook and no model. No hook changed in this release. Not yet verified in real work: a spec taken from launch to merge without a separate plan.
+
 ## v1.10.0 release: 2026-11-30
 
 Bumps the plugin, both marketplaces, and the package to `1.10.0`. The package lifecycle said what happens on the PR from `pkg/*` to `main` but named no actor, and the master does not edit product code.
