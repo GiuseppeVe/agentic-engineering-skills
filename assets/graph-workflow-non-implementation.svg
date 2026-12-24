@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" role="img" aria-labelledby="title desc">
   <title id="title">Research, analysis and design graph workflow</title>
-  <desc id="desc">A user explicitly starts a master orchestrator. The master maintains a task graph, dispatches scoped investigation, delegates authorship separately and requests independent review when needed. It evaluates reports and revisits affected tasks or delivers decisions, specifications, plans or a handoff. Large design programs also maintain decision and shared-contract maps. Visible chats and persistent state depend on host support and authorization.</desc>
+  <desc id="desc">A user explicitly starts a master orchestrator. The master maintains a task graph, dispatches scoped investigation, delegates authorship separately and requests independent review when needed. It evaluates reports and revisits affected tasks or delivers decisions, specifications or a handoff. Large design programs also maintain decision and shared-contract maps. Visible chats and persistent state depend on host support and authorization.</desc>
   <defs>
     <linearGradient id="page" x2="1" y2="1"><stop stop-color="#fbf7f0"/><stop offset="1" stop-color="#eee5d9"/></linearGradient>
     <pattern id="grain" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="4" r=".6" fill="#302722" opacity=".07"/></pattern>
@@ -39,6 +39,6 @@
   <text x="50" y="599" class="small">New evidence</text><text x="50" y="618" class="small">or decisions</text>
   <path d="M591 676V710" class="line"/>
   <rect x="294" y="714" width="594" height="72" rx="8" fill="#e8eee7" stroke="#b7c7b7"/>
-  <text x="316" y="743" class="eyebrow">05  /  OUTCOME</text><text x="316" y="769" font-size="17" font-weight="700">Decisions · specifications · plans · implementation handoff</text>
+  <text x="316" y="743" class="eyebrow">05  /  OUTCOME</text><text x="316" y="769" font-size="17" font-weight="700">Decisions · specifications · implementation handoff</text>
   <text x="50" y="810" class="small">Visible chats and durable state require host support and authorization. The master does not implement code.</text>
 </svg>

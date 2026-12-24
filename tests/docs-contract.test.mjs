@@ -147,9 +147,8 @@ test('README documents conditional workflow routing and example', () => {
     ['Bounded or creative design', 'Brainstorming'],
     ['Consequential or disputed design', 'Grilling'],
     ['Agreed design', 'To Spec'],
-    ['Multi-step implementation', 'Writing Plans'],
-    ['Implementation program with multiple approved plans', 'Coordinating Implementation Plans'],
-    ['One implementation plan', 'Plan Implement'],
+    ['Implementation program with multiple specs', 'Coordinating Implementation Specs'],
+    ['One approved spec', 'Spec Implement'],
     ['Small, well-understood implementation', 'Inline with `Test-Driven Development`'],
   ]) {
     const cell = path.includes('`') ? path : `\`${path}\``;
@@ -163,7 +162,7 @@ test('README documents conditional workflow routing and example', () => {
   assert.match(routing, /no native Goal capability[\s\S]*activation is reported as blocked/);
   assert.doesNotMatch(source, /long-task-run|Long Task Run/i);
   assert.match(example, /diagram below shows the shared lifecycle of delivery responsibilities/i);
-  assert.match(example, /large change spanning multiple modules[\s\S]*Wayfinder[\s\S]*Plan Implement/i);
+  assert.match(example, /large change spanning multiple modules[\s\S]*Wayfinder[\s\S]*Spec Implement/i);
   assert.match(example, /small, well-understood change[\s\S]*Test-Driven Development[\s\S]*owner-approval gates/i);
 });
 
@@ -175,16 +174,16 @@ test('README explains philosophy, quality signals, and supporting skills', () =>
 
   for (const concept of [
     /start from evidence/i,
-    /durable specifications and traceable plans/i,
+    /durable, traceable specifications/i,
     /isolate implementation work/i,
     /worker output separate from independent evidence/i,
-    /faithful to its plan/i,
+    /faithful to its spec/i,
     /implemented behavior is correct/i,
     /explicit owner control/i,
   ]) assert.match(philosophy, concept);
 
   assert.doesNotMatch(quality, /Test Gaps/i);
-  assert.match(quality, /`Test-Driven Development` checks plan fidelity, requirement coverage, and implementation correctness/i);
+  assert.match(quality, /`Test-Driven Development` checks spec fidelity, requirement coverage, and implementation correctness/i);
   assert.match(quality, /TDD fix cycle before acceptance/i);
 
   for (const skill of ['Impeccable', 'Caveman', 'Improve Codebase Architecture']) {
@@ -209,8 +208,8 @@ test('graph workflow documentation explains both available orchestration routes'
   const available = graph.slice(graph.indexOf('### Research'), graph.indexOf('### Implementation'));
   const preview = graph.slice(graph.indexOf('### Implementation'));
   assert.match(available, /research, audits, design, and migration planning/i);
-  assert.match(preview, /coordinating-implementation-plans\/SKILL\.md/);
-  assert.match(preview, /plan-implement/);
+  assert.match(preview, /coordinating-implementation-specs\/SKILL\.md/);
+  assert.match(preview, /spec-implement/);
   assert.match(preview, /visible subordinate thread/i);
   assert.match(preview, /host cannot create the required visible threads/i);
 
@@ -240,7 +239,7 @@ test('README owns the canonical workflow overview without duplicating it in the 
   assert.equal(workflowDiagrams.length, 1, 'workflow guide must contain only its detailed routing diagram');
 
   const overview = readmeDiagrams[0];
-  const canonicalStages = ['Understand', 'Design', 'Plan', 'Implement', 'Verify', 'Review', 'Clean'];
+  const canonicalStages = ['Understand', 'Design', 'Specify', 'Implement', 'Verify', 'Review', 'Clean'];
   const positions = canonicalStages.map((stage) => overview.indexOf(`[${stage}]`));
   assert.ok(positions.every((position) => position >= 0), 'overview must contain every canonical stage');
   assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'overview stages must appear in canonical order');
@@ -286,8 +285,8 @@ test('primary documentation links a complete, auditable workflow philosophy', ()
 
 test('workflow presents seven phases in order and maps included skills', () => {
   const source = read('docs/workflow.md');
-  const phases = [...source.matchAll(/^## (Understand|Design|Plan|Implement|Verify|Review|Clean)$/gm)].map((match) => match[1]);
-  assert.deepEqual(phases, ['Understand', 'Design', 'Plan', 'Implement', 'Verify', 'Review', 'Clean']);
+  const phases = [...source.matchAll(/^## (Understand|Design|Specify|Implement|Verify|Review|Clean)$/gm)].map((match) => match[1]);
+  assert.deepEqual(phases, ['Understand', 'Design', 'Specify', 'Implement', 'Verify', 'Review', 'Clean']);
   for (const name of names) assert.match(source, new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`));
   assert.match(source, /not every skill/i);
 });
@@ -335,7 +334,7 @@ test('selective installation has one lock-derived row per skill', () => {
     const licenses = licenseCell.split(';').map((value) => value.trim());
     assert.deepEqual(dependencies, skill.dependencies, `wrong dependencies for ${skill.name}`);
     assert.deepEqual(licenses, skill.licenseFiles?.map(({ path }) => path) ?? ['LICENSE'], `wrong licenses for ${skill.name}`);
-    assert.match(lostStage, /^(Understand|Design|Plan|Implement|Verify|Review|Clean):\s*\S/);
+    assert.match(lostStage, /^(Understand|Design|Specify|Implement|Verify|Review|Clean):\s*\S/);
   }
 });
 
@@ -373,9 +372,9 @@ test('selective installation explains conditional skill prerequisites', () => {
   assert.match(architecture, /`grilling`.*candidate.*select/i);
   assert.match(architecture, /`domain-modeling`.*terminology.*decisions/i);
 
-  const planImplement = lineFor('plan-implement');
-  assert.match(planImplement, /`simplify`.*`cleaning-repo-with-knip`/i);
-  assert.match(planImplement, /`coordinating-implementation-plans`/);
+  const specImplement = lineFor('spec-implement');
+  assert.match(specImplement, /`simplify`.*`cleaning-repo-with-knip`/i);
+  assert.match(specImplement, /`coordinating-implementation-specs`/);
   assert.doesNotMatch(source, /bundled worker reference/i);
 
   for (const [skill, conditional] of [

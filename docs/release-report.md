@@ -1,5 +1,18 @@
 # Release verification report
 
+## v1.12.0 release: 2026-12-24
+
+Bumps the plugin, both marketplaces, and the package to `1.12.0`. The spec replaces the implementation plan, two skills take names that say so, and `writing-plans` and `archify` leave the package.
+
+- One spec per unit that merges on its own (ADR 0012). The new reference `development-process/references/spec-launch.md` has `spec-implement` check the recorded approval, verify the base, derive the slices, and close a fresh-context design review before the first slice.
+- `to-spec` is rewritten as a short launch document: a requirements table with stable `REQ-NNN` identifiers, an acceptance check, and an evidence level, and no task lists, file lists, or commands.
+- `writing-plans` is removed. Its acceptance and evidence per requirement, risk and slice boundaries, two-ended contracts, verified base, and design review move to the spec or its launch.
+- `plan-implement` becomes `spec-implement` and `coordinating-implementation-plans` becomes `coordinating-implementation-specs`. The old names no longer resolve. The mandate and manifest JSON keep the keys `plan` and `plans`, which consumer checks read.
+- The contracts map names one holder spec for every shared file and contract, and the coordinating master manages the conflicts.
+- `archify` is removed with its patch, licenses, notices, and audit exceptions.
+
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.357`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:7346a63f944ed87a9bb8f3672d03bc7d718286f048be6dd42725cd5b58222af2`, Claude Code `sha256:1af055b945438f8dd3e89fa7bac35e71d48dc12de734542a6315dc130f80fa97`, and full tree `sha256:3b527c4a2709ecd3e3484959cba9abf62606ee3b91c3528e9a88cd1e038a6be3`. These installs check packaging only: they run no hook and no model. No hook changed in this release. Not yet verified in real work: a spec taken from launch to merge under the new flow.
+
 ## v1.10.0 release: 2026-11-30
 
 Bumps the plugin, both marketplaces, and the package to `1.10.0`. The package lifecycle said what happens on the PR from `pkg/*` to `main` but named no actor, and the master does not edit product code.

@@ -1,6 +1,6 @@
 # Workflow
 
-A new chat explicitly invoking `master-orchestrator` starts the available non-implementation graph workflow. The master turns the request into ready, scoped nodes, delegates investigation and deliverables to distinct agents, and updates dependencies and decisions from filtered reports. For large design programs it also maintains decision and contract maps through its conditional `coordinating-design` reference. User-visible child chats and persistent state require host capability and authorization. For an approved implementation program, invoke `coordinating-implementation-plans` in a new chat: it dispatches visible plan threads using `plan-implement`, coordinates dependencies and integration, and respects host capability and authorization. A single plan can use `plan-implement` directly. This task graph is distinct from Graphify’s semantic codebase graph.
+A new chat explicitly invoking `master-orchestrator` starts the available non-implementation graph workflow. The master turns the request into ready, scoped nodes, delegates investigation and deliverables to distinct agents, and updates dependencies and decisions from filtered reports. For large design programs it also maintains decision and contract maps through its conditional `coordinating-design` reference. User-visible child chats and persistent state require host capability and authorization. For an approved implementation program, invoke `coordinating-implementation-specs` in a new chat: it dispatches visible spec threads using `spec-implement`, coordinates dependencies, conflicts, and integration, and respects host capability and authorization. A single spec can use `spec-implement` directly. This task graph is distinct from Graphify’s semantic codebase graph.
 
 Seven phases form a composable path. Not every skill runs on every task; choose only skills matching risk and scope. The [workflow philosophy](philosophy.md) defines decision gates, required evidence, optional-tool fallbacks, and owner authority over publication.
 
@@ -31,7 +31,6 @@ A workflow skill describes a reusable process; project instructions and document
 - `LOCAL_SETUP.md`: Describe prerequisites and reproducible steps to start the project locally. Note environment limitations and which instructions were actually verified.
 - `DEVELOPMENT_OPERATIONS.md`: Record available tests, checks and development procedures, including prerequisites and how to interpret results. Keep commands current with the repository.
 - `specs/`: Capture the intended behavior, scope and acceptance criteria of significant changes.
-- `plans/`: Translate approved work into implementation steps, dependencies and verification; distinguish planned work from shipped behavior.
 - `reports/`: Record what was actually checked, the relevant revision or environment, results and limitations. Historical evidence does not by itself establish current behavior.
 
 ### Keep the map useful
@@ -46,17 +45,17 @@ Before adopting Graphify, weigh its indexing and upkeep costs against the time a
 
 ## Design
 
-`domain-modeling` sharpens vocabulary and boundaries. `codebase-design` deepens module interfaces. `improve-codebase-architecture` finds structural opportunities. `archify` creates checked diagrams and explainers from requirements or repository evidence. Invoke `impeccable` for frontend visual, interaction, accessibility, and design-system decisions. Invoke `marketing-screenshots` to capture real product UI for inspectable marketing assets. `writing-for-agents` shapes skills, agent instructions, and referenced documents.
+`domain-modeling` sharpens vocabulary and boundaries. `codebase-design` deepens module interfaces. `improve-codebase-architecture` finds structural opportunities. Invoke `impeccable` for frontend visual, interaction, accessibility, and design-system decisions. Invoke `marketing-screenshots` to capture real product UI for inspectable marketing assets. `writing-for-agents` shapes skills, agent instructions, and referenced documents.
 
-Start a small or simple design with `brainstorming`, and a structured or complex feature or component with `grilling`. When behavior depends on state or on the order of events, design also produces a [behavior model](../plugins/agentic-engineering-skills/skills/development-process/references/behavior-model.md): a `statechart` diagram that the owner approves before planning.
+Start a small or simple design with `brainstorming`, and a structured or complex feature or component with `grilling`. When behavior depends on state or on the order of events, design also produces a [behavior model](../plugins/agentic-engineering-skills/skills/development-process/references/behavior-model.md): a `statechart` diagram that the owner approves before implementation.
 
-## Plan
+## Specify
 
-`wayfinder` maps work larger than one session. `to-spec` captures agreed behavior. `handoff` saves a compact continuation document when work moves between agents. `writing-plans` turns requirements into testable implementation tasks with risk tags and optional slice boundaries, offering `plan-implement` for dependency-aware multi-task execution. `setup-goal` turns an agreed outcome into a runbook and activates the host-native Goal only after approval.
+`wayfinder` maps work larger than one session. `to-spec` captures agreed behavior. `handoff` saves a compact continuation document when work moves between agents. An approved spec goes straight to `spec-implement`, following [spec launch](../plugins/agentic-engineering-skills/skills/development-process/references/spec-launch.md). `setup-goal` turns an agreed outcome into a runbook and activates the host-native Goal only after approval.
 
 ## Implement
 
-Repository instructions determine worktree isolation and merge approval. `development-process` holds the general process rules split between `references/daily-workflow.md` (mandate and Git boundaries, L1–L3 verification, PR phase, closing report) and `references/program-orchestration.md` (multi-package delegation, plan and package lifecycle, convergence limits). `test-driven-development` drives red-green-refactor and bug red-reproduction. `plan-implement` coordinates an approved plan using one persistent slice-implementer subagent per module slice, verifies deterministic `final_state` checks, dispatches clean-room native review checkpoints on `risk: high` slices and shared contracts, and commits accepted slices when authorized. Independent slices overlap only in isolated worktrees with disjoint ownership. Model and reasoning effort are selected from host, plan, or operator workspace options rather than hardcoded defaults. Authorized multi-agent work uses the host's available delegation tools and repository routing.
+Repository instructions determine worktree isolation and merge approval. `development-process` holds the general process rules split between `references/daily-workflow.md` (mandate and Git boundaries, L1–L3 verification, PR phase, closing report) and `references/program-orchestration.md` (multi-package delegation, spec and package lifecycle, convergence limits). `test-driven-development` drives red-green-refactor and bug red-reproduction. `spec-implement` coordinates an approved spec using one persistent slice-implementer subagent per module slice, verifies deterministic `final_state` checks, dispatches clean-room native review checkpoints on `risk: high` slices and shared contracts, and commits accepted slices when authorized. Independent slices overlap only in isolated worktrees with disjoint ownership. Model and reasoning effort are selected from host, spec, or operator workspace options rather than hardcoded defaults. Authorized multi-agent work uses the host's available delegation tools and repository routing.
 
 ## Verify
 
@@ -64,13 +63,13 @@ For new behavior and bug fixes, `test-driven-development` requires an observed b
 
 ## Review
 
-`plan-implement` dispatches clean-room native review checkpoints on `risk: high` slices and runs the full-diff PR review once on the integrated head. `grilling` can challenge consequential design decisions before publication. `retro` guides a retrospective after a coding session, including promoting recurring review findings into deterministic L1–L3 checks.
+`spec-implement` dispatches clean-room native review checkpoints on `risk: high` slices and runs the full-diff PR review once on the integrated head. `grilling` can challenge consequential design decisions before publication. `retro` guides a retrospective after a coding session, including promoting recurring review findings into deterministic L1–L3 checks.
 
 The PR phase in `development-process` runs `simplify` when the PR diff meets the file and line thresholds in the PR phase, for behavior-preserving cleanup, after the fast checks and before the independent native review. It checks quality concerns such as reuse, efficiency, and abstraction level; it does not replace correctness review.
 
 ## Clean
 
-`cleaning-repo-with-knip` removes verified dead code and records false positives. `plan-implement` keeps slice implementation diffs separate from accepted slice commits and runs cleanup checks before the plan PR gate.
+`cleaning-repo-with-knip` removes verified dead code and records false positives. `spec-implement` keeps slice implementation diffs separate from accepted slice commits and runs cleanup checks before the spec PR gate.
 
 `deslopping-cleanup` coordinates a cleanup campaign through complementary macro-runs and coherent batches. Independent reviewers check exploration claims and batch diffs; the controller checks decision-bearing source evidence before selecting batches, actual diffs and check evidence before committing, and the verified output baseline before run handoff. Before batch approval, the controller presents a separate justified proposal for every file/action, including evidence, expected behavior or wiring impact and uncertainty. Incomplete proposals block approval; material changes require renewed approval of the affected proposal. Each approved, verified batch updates its run report and receives a separate local commit before the next batch. Missing required evidence keeps the candidate uncertain or its batch open; publishing and merging follow repository approval gates. After discovery, the campaign can continue with branch integration, operational residue and workspace closure, where every action outside files needs its own owner approval. See [dependencies and publication review](deslopping-cleanup.md).
 
@@ -86,7 +85,7 @@ flowchart TD
   G --> D
   B --> D
   S -->|Yes| D
-  D --> P[Traceable plan]
+  D --> P[Launch: base, slices, design review]
   P --> I[Isolated test-first implementation]
   I --> E[Independent verification and review]
   E --> C[Public-surface, provenance, and cleanup checks]
@@ -99,6 +98,6 @@ Optional integrations strengthen these stages but never become hidden dependenci
 
 ## Implementation role routing
 
-`plan-implement` does not hardcode model names or effort presets. It selects models and reasoning effort only from options actually available in the host, the approved plan, or the operator's workspace configuration, keeping `risk: high` or architecture-sensitive slices on a high-reasoning profile and recording effective routing. Effective model routing remains subject to host support; never silently substitute an unavailable provider or model.
+`spec-implement` does not hardcode model names or effort presets. It selects models and reasoning effort only from options actually available in the host, the approved spec, or the operator's workspace configuration, keeping `risk: high` or architecture-sensitive slices on a high-reasoning profile and recording effective routing. Effective model routing remains subject to host support; never silently substitute an unavailable provider or model.
 
 Return to [README](../README.md).

@@ -5,7 +5,7 @@ This repository uses a documentation-first, host-neutral operating model. Work m
 ```mermaid
 flowchart LR
   D[Discover intent] --> S[Approve specification]
-  S --> P[Write traceable plan]
+  S --> P[Launch: base, slices, design review]
   P --> I[Implement in isolation]
   I --> R[Independent review and tests]
   R --> A{Owner approves publication?}
@@ -20,7 +20,7 @@ Start with evidence, not an implementation guess. Use wayfinding when scope or a
 
 ## Preserve intent in durable artifacts
 
-Convert an approved design into a standalone specification, then a requirement-traceable implementation plan. A specification records why, scope, and success criteria. A plan records how, ownership, tests, and review evidence. Neither artifact grants permission to publish.
+Convert an approved design into a standalone specification, with traceable requirements, and launch from it. A specification records why, scope, and success criteria; its launch section records the base, slices, and design review. It does not grant permission to publish.
 
 ## Isolate implementation and separate evidence
 
@@ -30,7 +30,7 @@ Implement on a dedicated branch or worktree and keep file ownership explicit. Se
 
 Tests validate observable behavior. Reviews compare the result with requirements, repository rules, and public-safety constraints. A frontend handoff import additionally needs a runnable immutable reference, complete observable contract, identical reference/candidate matrix, and explicit treatment of boundary deviations. Before release, scan public artifacts for secrets, private data, internal names, logs, and temporary residue. Verify provenance before copied or adapted third-party material enters the repository.
 
-For ordered plans, `plan-implement` dispatches one persistent slice-implementer subagent per module slice, verifies deterministic L1–L3 `final_state` checks, runs a separate clean-room native review checkpoint on `risk: high` or shared-contract slices, commits accepted slices when authorized, and runs the full-diff PR phase once on the integrated head.
+For an approved spec, `spec-implement` dispatches one persistent slice-implementer subagent per module slice, verifies deterministic L1–L3 `final_state` checks, runs a separate clean-room native review checkpoint on `risk: high` or shared-contract slices, commits accepted slices when authorized, and runs the full-diff PR phase once on the integrated head.
 
 ## Treat maintenance as research-led change
 
@@ -42,8 +42,7 @@ flowchart TD
   Q -->|No| D[Wayfinding, grilling, or brainstorming]
   D --> S[Specification]
   Q -->|Yes| S
-  S --> P[Implementation plan]
-  P --> W[Isolated branch or worktree]
+  S --> W[Isolated branch or worktree]
   W --> T[Test-first implementation]
   T --> E[Independent tests and review]
   E --> G{Public-surface and provenance gates pass?}

@@ -67,7 +67,6 @@ test("third-party notice rows exactly join lock entries to legal files", async (
     ["https://github.com/mattpocock/skills", "Matt Pocock"],
     ["https://github.com/ruvnet/ruflo", "ruvnet"],
     ["https://github.com/pbakaus/impeccable", "Paulo Bakaus"],
-    ["https://github.com/tt-a1i/archify", "tt-a1i; Cocoon AI"],
     ["https://github.com/Graphify-Labs/graphify", "Safi Shamsi and Graphify contributors"],
     ["https://github.com/cursor/plugins", "Lauren Tan"],
   ]);
@@ -79,37 +78,14 @@ test("third-party notice rows exactly join lock entries to legal files", async (
     assert.equal(row[2], `\`${entry.revision}\``);
     assert.equal(row[3], entry.sourceType);
     assert.equal(row[4], holders.get(entry.repository));
-    const expectedLicense = entry.name === "archify"
-      ? "MIT for Archify code; separately licensed assets per notice"
-      : entry.name === "graphify"
-        ? "Apache-2.0; MIT for portions retained under prior license"
-        : entry.name === "impeccable" ? "Apache-2.0" : "MIT";
+    const expectedLicense = entry.name === "graphify"
+      ? "Apache-2.0; MIT for portions retained under prior license"
+      : entry.name === "impeccable" ? "Apache-2.0" : "MIT";
     assert.equal(row[5], expectedLicense);
     assert.equal(row[6], entry.licenseFiles.map(({ path }) => `\`${path}\``).join("<br>"));
     assert.ok(row[7].trim(), `${entry.name}: modification notice missing`);
   }
   assert.equal(rows.size, lock.skills.filter(({ sourceType, excluded }) => sourceType !== "original" && !excluded).length);
-});
-
-test("Archify notice preserves non-commercial, share-alike, and font terms", async () => {
-  const archify = lock.skills.find(({ name }) => name === "archify");
-  const legal = archify.licenseFiles.find(({ upstreamPath }) => upstreamPath === "THIRD_PARTY_NOTICES.md");
-  assert.ok(legal, "Archify third-party notice is retained in the lock");
-  const notice = await readFile(new URL(legal.path, root), "utf8");
-  assert.match(notice, /CC-BY-NC-SA-4\.0/);
-  assert.match(notice, /CC-BY-SA-3\.0/);
-  assert.match(notice, /CC-BY-SA-4\.0/);
-  assert.match(notice, /SIL Open Font License 1\.1/);
-  assert.match(notice, /non-commercial and share-alike conditions remain applicable/i);
-
-  const thirdParty = await readFile(new URL("THIRD_PARTY_NOTICES.md", root), "utf8");
-  const row = thirdParty.split("\n").find(line => line.startsWith("| `archify` |"));
-  assert.match(row, /MIT for Archify code; separately licensed assets per notice/);
-  assert.match(thirdParty, /Archify is not wholly MIT-licensed/i);
-
-  const readme = await readFile(new URL("README.md", root), "utf8");
-  assert.match(readme, /Archify's MIT license covers its code, while bundled artwork includes CC-BY-NC-SA-4\.0/);
-  assert.match(readme, /pinned Archify asset notice/);
 });
 
 test("Impeccable carries its upstream NOTICE and separately pinned MIT attribution", async () => {

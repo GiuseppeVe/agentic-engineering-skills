@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Use to resolve open product, behavior, scope, or contract decisions before writing a spec or plan.
+description: Use to resolve open product, behavior, scope, or contract decisions before writing a spec.
 ---
 
 # Brainstorming
@@ -22,7 +22,7 @@ When a mockup or diagram would help resolve a decision, offer the
 
 When behavior depends on state or on the order of events, follow the
 [behavior model](../development-process/references/behavior-model.md)
-before any plan: the owner approves the diagrammed behavior.
+before any implementation: the owner approves the diagrammed behavior.
 
 Summarize the expected outcome, agreed decisions, constraints, and any open
 questions. When a standalone spec is needed, use the

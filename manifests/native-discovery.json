@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "evidenceSource": "isolated-native-installs",
-  "capturedAt": "2026-11-30",
+  "capturedAt": "2026-12-24",
   "environment": {
     "isolation": "Separate temporary Windows profiles for Codex and Claude Code, each with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, CODEX_HOME, and CLAUDE_CONFIG_DIR redirected.",
     "commandNotation": "Both hosts installed from the local marketplace of the release working tree.",
@@ -10,12 +10,11 @@
   "installedPayload": {
     "root": "plugins/agentic-engineering-skills",
     "skills": [
-      "archify",
       "brainstorming",
       "caveman",
       "cleaning-repo-with-knip",
       "codebase-design",
-      "coordinating-implementation-plans",
+      "coordinating-implementation-specs",
       "create-formal-verification-skill",
       "deslopping-cleanup",
       "development-process",
@@ -29,30 +28,28 @@
       "marketing-screenshots",
       "master-orchestrator",
       "mdx-to-html",
-      "plan-implement",
       "retro",
       "setup-goal",
       "setup-harness-evaluation",
       "setup-workflow-comparison",
       "simplify",
+      "spec-implement",
       "statechart",
       "test-driven-development",
       "to-spec",
       "wayfinder",
-      "writing-for-agents",
-      "writing-plans"
+      "writing-for-agents"
     ]
   },
   "hosts": {
     "codex": {
-      "version": "codex-cli 0.172.0",
+      "version": "codex-cli 0.180.0",
       "discoveredSkills": [
-        "archify",
         "brainstorming",
         "caveman",
         "cleaning-repo-with-knip",
         "codebase-design",
-        "coordinating-implementation-plans",
+        "coordinating-implementation-specs",
         "create-formal-verification-skill",
         "deslopping-cleanup",
         "development-process",
@@ -66,28 +63,26 @@
         "marketing-screenshots",
         "master-orchestrator",
         "mdx-to-html",
-        "plan-implement",
         "retro",
         "setup-goal",
         "setup-harness-evaluation",
         "setup-workflow-comparison",
         "simplify",
+        "spec-implement",
         "statechart",
         "test-driven-development",
         "to-spec",
         "wayfinder",
-        "writing-for-agents",
-        "writing-plans"
+        "writing-for-agents"
       ],
       "discoveryBasis": "isolated-installed-manifest",
       "installedPayload": {
         "skills": [
-          "archify",
           "brainstorming",
           "caveman",
           "cleaning-repo-with-knip",
           "codebase-design",
-          "coordinating-implementation-plans",
+          "coordinating-implementation-specs",
           "create-formal-verification-skill",
           "deslopping-cleanup",
           "development-process",
@@ -101,24 +96,23 @@
           "marketing-screenshots",
           "master-orchestrator",
           "mdx-to-html",
-          "plan-implement",
           "retro",
           "setup-goal",
           "setup-harness-evaluation",
           "setup-workflow-comparison",
           "simplify",
+          "spec-implement",
           "statechart",
           "test-driven-development",
           "to-spec",
           "wayfinder",
-          "writing-for-agents",
-          "writing-plans"
+          "writing-for-agents"
         ],
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:2a89c50231507af243076a52ca9b81acfe3e22ffe2ac831cdf74dc031c6f250b",
-        "fullTreeHash": "sha256:b92199fe528a8eddc084fb4ebdf0dd70e3c4cd8d6b296453cd05cbc08f0352c3"
+        "treeHash": "sha256:7346a63f944ed87a9bb8f3672d03bc7d718286f048be6dd42725cd5b58222af2",
+        "fullTreeHash": "sha256:3b527c4a2709ecd3e3484959cba9abf62606ee3b91c3528e9a88cd1e038a6be3"
       },
       "commands": [
         {
@@ -140,14 +134,13 @@
       ]
     },
     "claude": {
-      "version": "2.1.332 (Claude Code)",
+      "version": "2.1.357 (Claude Code)",
       "discoveredSkills": [
-        "archify",
         "brainstorming",
         "caveman",
         "cleaning-repo-with-knip",
         "codebase-design",
-        "coordinating-implementation-plans",
+        "coordinating-implementation-specs",
         "create-formal-verification-skill",
         "deslopping-cleanup",
         "development-process",
@@ -161,28 +154,26 @@
         "marketing-screenshots",
         "master-orchestrator",
         "mdx-to-html",
-        "plan-implement",
         "retro",
         "setup-goal",
         "setup-harness-evaluation",
         "setup-workflow-comparison",
         "simplify",
+        "spec-implement",
         "statechart",
         "test-driven-development",
         "to-spec",
         "wayfinder",
-        "writing-for-agents",
-        "writing-plans"
+        "writing-for-agents"
       ],
       "discoveryBasis": "isolated-installed-manifest",
       "installedPayload": {
         "skills": [
-          "archify",
           "brainstorming",
           "caveman",
           "cleaning-repo-with-knip",
           "codebase-design",
-          "coordinating-implementation-plans",
+          "coordinating-implementation-specs",
           "create-formal-verification-skill",
           "deslopping-cleanup",
           "development-process",
@@ -196,24 +187,23 @@
           "marketing-screenshots",
           "master-orchestrator",
           "mdx-to-html",
-          "plan-implement",
           "retro",
           "setup-goal",
           "setup-harness-evaluation",
           "setup-workflow-comparison",
           "simplify",
+          "spec-implement",
           "statechart",
           "test-driven-development",
           "to-spec",
           "wayfinder",
-          "writing-for-agents",
-          "writing-plans"
+          "writing-for-agents"
         ],
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:07a177ef2bc67e55b23fd6e14db8f62c7785a3a4d4bf84e3a516400d669875b2",
-        "fullTreeHash": "sha256:b92199fe528a8eddc084fb4ebdf0dd70e3c4cd8d6b296453cd05cbc08f0352c3"
+        "treeHash": "sha256:1af055b945438f8dd3e89fa7bac35e71d48dc12de734542a6315dc130f80fa97",
+        "fullTreeHash": "sha256:3b527c4a2709ecd3e3484959cba9abf62606ee3b91c3528e9a88cd1e038a6be3"
       },
       "commands": [
         {

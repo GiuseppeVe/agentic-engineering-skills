@@ -1,10 +1,10 @@
 diff --git a/brainstorming/SKILL.md b/brainstorming/SKILL.md
-index b0d52b2..bf89c18 100644
+index b0d52b2..2c804e3 100644
 --- a/brainstorming/SKILL.md
 +++ b/brainstorming/SKILL.md
 @@ -3 +3 @@
 -description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation."
-+description: Use to resolve open product, behavior, scope, or contract decisions before writing a spec or plan.
++description: Use to resolve open product, behavior, scope, or contract decisions before writing a spec.
 @@ -6 +6 @@
 -# Brainstorming Ideas Into Designs
 +# Brainstorming
@@ -33,7 +33,7 @@ index b0d52b2..bf89c18 100644
 -Every project goes through this process. A todo list, a single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple projects), but you MUST present it and get approval.
 +When behavior depends on state or on the order of events, follow the
 +[behavior model](../development-process/references/behavior-model.md)
-+before any plan: the owner approves the diagrammed behavior.
++before any implementation: the owner approves the diagrammed behavior.
 @@ -20,140 +27,5 @@
 -## Checklist
 -
@@ -182,13 +182,13 @@ index b0d52b2..bf89c18 100644
 +planning, and execution.
 diff --git b/brainstorming/agents/openai.yaml b/brainstorming/agents/openai.yaml
 new file mode 100644
-index 0000000..1b7449b
+index 0000000..b71f1b9
 --- /dev/null
 +++ b/brainstorming/agents/openai.yaml
 @@ -0,0 +1,5 @@
 +interface:
 +  display_name: "Brainstorming"
-+  short_description: "Resolve product, scope, and contract decisions before planning"
++  short_description: "Resolve product, scope, and contract decisions before writing a spec"
 +policy:
 +  allow_implicit_invocation: true
 diff --git a/brainstorming/scripts/frame-template.html b/brainstorming/scripts/frame-template.html

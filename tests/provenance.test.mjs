@@ -382,7 +382,6 @@ test("adapted and original local imports retain provenance contracts", async () 
     "to-spec": "mattpocock/skills",
     wayfinder: "mattpocock/skills",
     "test-driven-development": "obra/superpowers",
-    "writing-plans": "obra/superpowers",
   };
   for (const [name, upstream] of Object.entries(adapted)) {
     const entry = byName.get(name);
@@ -391,12 +390,14 @@ test("adapted and original local imports retain provenance contracts", async () 
     const localSkill = new URL(`../${entry.payloadPath ?? `plugins/agentic-engineering-skills/skills/${name}`}/`, import.meta.url);
     const localHash = entry.upstreamPath.endsWith("/") ? await sha256Path(fileURLToPath(localSkill)) : await sha256File(new URL("SKILL.md", localSkill));
     assert.equal(localHash, entry.localSha256);
-    if (name !== "caveman") assert.match(await readFile(new URL(`../plugins/agentic-engineering-skills/skills/${name}/SKILL.md`, import.meta.url), "utf8"), new RegExp(`Adaptation:[^\\n]+${upstream.replace("/", "\\/")}`));
+    // caveman and to-spec carry no notice in the body: their attribution lives in the notices table.
+    if (["caveman", "to-spec"].includes(name)) assert.match(await readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"), new RegExp(`\\| \`${name}\` \\| \\[${upstream}\\]`));
+    else assert.match(await readFile(new URL(`../plugins/agentic-engineering-skills/skills/${name}/SKILL.md`, import.meta.url), "utf8"), new RegExp(`Adaptation:[^\\n]+${upstream.replace("/", "\\/")}`));
     const patchUrl = new URL(`../${entry.patchPath}`, import.meta.url);
     assert.ok((await stat(patchUrl)).size > 0);
     assert.doesNotMatch(await readFile(patchUrl, "utf8"), /(?:C:\\\\Users|\\\\wsl\.localhost|\/home\/[^/]+)/);
   }
-  for (const name of ["cleaning-repo-with-knip", "plan-implement", "coordinating-implementation-plans", "simplify", "development-process"]) {
+  for (const name of ["cleaning-repo-with-knip", "spec-implement", "coordinating-implementation-specs", "simplify", "development-process"]) {
     const entry = byName.get(name);
     assert.equal(entry.sourceType, "original");
     assert.equal("revision" in entry, false);
@@ -490,13 +491,13 @@ test("all skill frontmatter is closed and adaptation notices stay in Markdown bo
     assert.match(frontmatter, /^name:\s*[^\n]+$/m, `${entry.name} frontmatter requires name`);
     assert.match(frontmatter, /^description:\s*(?:>|[^\n]+)$/m, `${entry.name} frontmatter requires description`);
     assert.doesNotMatch(frontmatter, /Adaptation:/, `${entry.name} adaptation notice must not be YAML`);
-    if (entry.sourceType === "adapted" && entry.name !== "caveman") assert.match(body, /Adaptation:/, `${entry.name} adaptation notice must be Markdown body`);
+    if (entry.sourceType === "adapted" && !["caveman", "to-spec"].includes(entry.name)) assert.match(body, /Adaptation:/, `${entry.name} adaptation notice must be Markdown body`);
   }
 });
 
-test("plan-implement is shared rather than a host-only payload", async () => {
+test("spec-implement is shared rather than a host-only payload", async () => {
   const lock = JSON.parse(await readFile(new URL("../manifests/skills.lock.json", import.meta.url), "utf8"));
-  const entry = lock.skills.find(({ name }) => name === "plan-implement");
+  const entry = lock.skills.find(({ name }) => name === "spec-implement");
   assert.equal(entry.payloadPath, undefined);
-  assert.equal(await sha256Path(fileURLToPath(new URL("../plugins/agentic-engineering-skills/skills/plan-implement/", import.meta.url))), entry.localSha256);
+  assert.equal(await sha256Path(fileURLToPath(new URL("../plugins/agentic-engineering-skills/skills/spec-implement/", import.meta.url))), entry.localSha256);
 });

@@ -8,11 +8,11 @@ Portable process rules for everyday work in repositories that adopt this workflo
 - Implementation, commit, push, PR, and live operations are separate scopes: act only within the authorized scope. Available tools or credentials do not expand the mandate.
 - Exhaust legitimate paths within the mandate before asking the owner. Ask only for product or contract decisions, missing permissions, or credentials.
 - Deployments, cloud resources, credentials, and product decisions require explicit owner approval.
-- Default path for substantial changes: settled decisions → spec → owner review (with the [behavior model](behavior-model.md) when behavior depends on state or event order) → plan → scoped implementation → verification and review → authorized integration.
+- Default path for substantial changes: settled decisions → spec → owner review (with the [behavior model](behavior-model.md) when behavior depends on state or event order) → [launch](spec-launch.md) → scoped implementation → verification and review → authorized integration.
 - Edit code, configuration, and tests in a dedicated branch and worktree (`<repo-root>/.worktrees/<name>`); keep the `main` checkout for reading current state. Docs-only edits are exempt.
 - Stage only touched paths; never `git add .`. No direct pushes to `main`, force-pushes, or destructive resets.
 - Preserve others' work: check status, branch, SHA, and diff before editing or committing. Close worktrees and branches you open when done, or list them in the closing report with path, branch, and state. Inventory all worktrees of a repository with `scripts/worktrees.mjs`; removal covers only merged clean worktrees and requires owner authorization.
-- Active work index: when the repository keeps `docs/work/ACTIVE.md` (open specs, plans, dependencies, shared contracts) and `docs/work/archive/`, read the index before starting. Update it when a spec or plan opens or closes. At closure, move closed or superseded documents to the archive with `git mv` only once closure is demonstrable (merged PR or recorded decision), then fix the index and every link to the moved file in the same commit; references pinned to a commit or hash stay on the original path.
+- Active work index: when the repository keeps `docs/work/ACTIVE.md` (open specs, dependencies, shared contracts) and `docs/work/archive/`, read the index before starting. Update it when a spec opens or closes. At closure, move closed or superseded documents to the archive with `git mv` only once closure is demonstrable (merged PR or recorded decision), then fix the index and every link to the moved file in the same commit; references pinned to a commit or hash stay on the original path.
 - Merging into `main` requires explicit owner authorization for that PR. Merging into non-`main` branches is within agent authority unless restricted by a mandate.
 
 ## Verification
@@ -37,9 +37,9 @@ Anti-green-washing rules:
 
 ## PR Phase
 
-Order on every PR (single PR, plan into `pkg/*`, or package into `main`):
+Order on every PR (single PR, spec into `pkg/*`, or package into `main`):
 
-1. **Open draft PR** with `gh pr create --draft` in a shell tool, from the working branch toward the authorized target branch. Include in the PR body: `ADR impact: none | NNNN | new`, `Plan: none | <id>` (for PRs targeting `pkg/*`), and `Docs: none | <spec, plan, and ADR paths>`. Reviewers and fixers read document paths from the PR body instead of repeating them in briefs.
+1. **Open draft PR** with `gh pr create --draft` in a shell tool, from the working branch toward the authorized target branch. Include in the PR body: `ADR impact: none | NNNN | new`, `Spec: none | <id>` (for PRs targeting `pkg/*`), and `Docs: none | <spec and ADR paths>`. Reviewers and fixers read document paths from the PR body instead of repeating them in briefs.
 2. **Fast checks on the integrated diff, and their fixes:** the repository's lint checks, the repository's L1/L2 quick checks, and the L3 tests relevant to the touched files. Fix what fails and push.
 3. **Conditional `simplify` pass.** After the fast-check fixes, run `simplify` once if the draft-opening hook emitted a `[simplify-review]` notice. The hook checks for at least 2 product files and at least 150 lines (additions plus deletions) via `git diff --numstat` on the draft diff. Run `cleaning-repo-with-knip` when warranted. Push any changes before independent review.
    - If the repository has a boundary inventory, follow [occasional formal verification](formal-verification.md) before independent review and pass its outcome to the reviewer.

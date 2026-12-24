@@ -23,8 +23,7 @@ test("grilling follows the source project’s frontier rounds and waits for conf
 test("to-spec keeps tracker publication behind explicit authorization", async () => {
   const toSpec = await skill("to-spec");
 
-  assert.match(toSpec, /continue the local spec/);
-  assert.match(toSpec, /Publish only when existing session authorization and applicable permissions allow tracker writes/);
-  assert.match(toSpec, /The skill does not grant tracker-write or setup-mutation permission/);
-  assert.match(toSpec, /prepared issue content/);
+  assert.match(toSpec, /without it, or without tracker access, deliver the local spec and the prepared issue text/);
+  assert.match(toSpec, /Publish it to the issue tracker only with authorization for that write, which this skill does not grant/);
+  assert.match(toSpec, /Apply `ready-for-agent` only to an approved spec/);
 });
