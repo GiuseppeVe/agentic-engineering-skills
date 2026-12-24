@@ -1,5 +1,4 @@
 export const expectedSkills = [
-  "archify",
   "brainstorming",
   "caveman",
   "cleaning-repo-with-knip",

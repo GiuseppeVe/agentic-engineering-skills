@@ -4,7 +4,6 @@
 
 | Skill | Status | Acquisition source |
 | --- | --- | --- |
-| `archify` | adapted | `tt-a1i/archify@208acba8d412335185b2056fedf54b3405df43fb` |
 | `brainstorming` | adapted | `obra/superpowers@d884ae04edebef577e82ff7c4e143debd0bbec99` |
 | `caveman` | adapted | `JuliusBrussee/caveman@0574b85a19ab7b2b7f42cc3b3838e20f24ab85eb` |
 | `cleaning-repo-with-knip` | original | Updated payload recorded in lock |

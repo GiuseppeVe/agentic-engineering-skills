@@ -1,17 +1,6 @@
 {
   "skills": [
     {
-      "name": "archify",
-      "sourceType": "adapted",
-      "repository": "https://github.com/tt-a1i/archify",
-      "revision": "208acba8d412335185b2056fedf54b3405df43fb",
-      "upstreamPath": "archify/",
-      "localRoot": "projectSkills",
-      "localPath": "archify/",
-      "changeNotice": "Packaged Archify skill and its supporting assets for the cross-host Agent Skills distribution.",
-      "patchPath": "manifests/patches/archify.patch"
-    },
-    {
       "name": "brainstorming",
       "sourceType": "adapted",
       "repository": "https://github.com/obra/superpowers",
@@ -287,7 +276,9 @@
       "localPath": "statechart/",
       "changeNotice": "Packaged from cursor/plugins (pstack) with explicit-invocation Codex metadata and without the upstream internal test corpus.",
       "patchPath": "manifests/patches/statechart.patch",
-      "excludePaths": ["scripts/test/"]
+      "excludePaths": [
+        "scripts/test/"
+      ]
     },
     {
       "name": "test-driven-development",
@@ -307,7 +298,7 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/engineering/to-spec/",
       "localPath": "to-spec/",
-      "changeNotice": "Enabled model invocation on both hosts, focused the spec template on key user scenarios, and retained explicit tracker-publication authorization.",
+      "changeNotice": "Enabled model invocation on both hosts, made the spec the launch document with a requirements table, and retained explicit tracker-publication authorization.",
       "patchPath": "manifests/patches/to-spec.patch",
       "localRoot": "projectSkills"
     },
@@ -339,7 +330,7 @@
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/writing-plans/SKILL.md",
       "localPath": "writing-plans/SKILL.md",
-      "changeNotice": "Adapted for cross-host Agent Skills distribution; adds slice grouping, risk tags, and oracle selection guidance, routing multi-task plans to plan-implement.",
+      "changeNotice": "Adapted for cross-host Agent Skills distribution; limited to migrations, access changes, multi-repository work, or explicit requests; adds slice grouping, risk tags, and oracle selection guidance, routing multi-task plans to plan-implement.",
       "patchPath": "manifests/patches/writing-plans.patch",
       "localRoot": "projectSkills"
     }

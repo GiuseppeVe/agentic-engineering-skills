@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when a spec or requirements need a multi-step implementation plan before code changes, including standalone MDX plans.
+description: Use when work migrates stored data, changes who can access what, or spans several repositories, or when the user asks for an implementation plan. Other approved specs go straight to plan-implement.
 ---
 
 # Writing Plans
@@ -8,6 +8,8 @@ description: Use when a spec or requirements need a multi-step implementation pl
 > **Adaptation:** Based on `obra/superpowers`; updated with a portable contract-based writing-plans workflow routing multi-task plans to `plan-implement`.
 
 Write standalone `.mdx` plans for skilled engineers unfamiliar with the codebase, toolset, domain, and good test design. Include what changes execution: files, contracts, interfaces, tests, commands, docs, risks, and acceptance criteria. A plan states contracts, interfaces, tests, and acceptance criteria, not the complete implementation: the implementer designs the code. DRY, YAGNI, TDD.
+
+[Spec launch](../development-process/references/spec-launch.md) decides whether a separate plan is needed; without one of its cases, go to `plan-implement` with the approved spec.
 
 Announce: "I'm using the writing-plans skill to create the implementation plan."
 
@@ -31,7 +33,7 @@ Before naming tasks, read actual files, schemas, actions, helpers, tests, docs, 
 
 When behavior depends on state or on the order of events, apply the [behavior model](../development-process/references/behavior-model.md) first: without the owner's recorded approval, do that step instead of planning. Its critical transitions become `REQ` entries.
 
-If an approved `to-spec` artifact exists, reference it as source of truth instead of restating or silently changing requirements. Keep planning/executor prompts outcome-focused: goal, relevant context, hard constraints, approval boundaries, validation, deliverable. State each rule once; omit boilerplate that changes no decision.
+If an approved `to-spec` artifact exists, reference it as source of truth instead of restating or silently changing requirements: keep its `REQ-NNN` identifiers and add only the obligations the plan introduces. Keep planning/executor prompts outcome-focused: goal, relevant context, hard constraints, approval boundaries, validation, deliverable. State each rule once; omit boilerplate that changes no decision.
 
 Resolve hard-to-reverse choices before task breakdown: data models, public identifiers, wire formats, ownership/auth boundaries, migrations, worker topology, rollout. For unresolved architecture, UX, data, rollout, or scope decisions, choose a recommended default with rationale or record a question. Material gaps in requirements, authority, or acceptance evidence belong in `## Open Questions` at the bottom.
 

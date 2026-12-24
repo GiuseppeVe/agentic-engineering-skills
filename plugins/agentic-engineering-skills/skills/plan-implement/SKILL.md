@@ -1,17 +1,19 @@
 ---
 name: plan-implement
-description: Coordinate an approved implementation plan using slice-implementer subagents, L1-L3 verification, high-risk review checkpoints, and a single plan PR.
+description: Coordinate an approved spec, or an implementation plan where one is needed, using slice-implementer subagents, L1-L3 verification, high-risk review checkpoints, and a single plan PR.
 ---
 
 # Plan Implement
 
-The main thread coordinates an approved implementation plan from its specification and plan, plus a contracts map when available. It manages slice-implementer and clean-room review subagents or subordinate threads; it does not implement task code itself. Use the lightest workspace and tracking model that keeps concurrent mutations isolated and the run verifiable.
+The main thread coordinates implementation from the approved specification, plus a separate plan and a contracts map when they exist. It manages slice-implementer and clean-room review subagents or subordinate threads; it does not implement task code itself. Use the lightest workspace and tracking model that keeps concurrent mutations isolated and the run verifiable.
 
-The input is an approved plan with its spec: the thread brings **every slice of the plan** to completion. There is no assigned subset of tasks.
+Start with [spec launch](../development-process/references/spec-launch.md): it decides whether a separate plan is needed, and otherwise has this thread verify the base, derive the slices, and get the design review closed. "Plan" below means the governing document as defined there.
+
+The thread brings **every slice of the plan** to completion. There is no assigned subset of tasks.
 
 ## Slice formation and dispatch
 
-1. Follow `## Slice N:` boundaries declared in the plan when present; otherwise group contiguous tasks touching the same module or area into one coherent slice. Keep slices disjoint in file ownership and shared-contract surfaces before running them in parallel in isolated worktrees.
+1. Follow the slices declared at launch (the `## Launch` table, or `## Slice N:` in a separate plan); when a plan declares none, group contiguous tasks touching the same module or area into one coherent slice. Keep slices disjoint in file ownership and shared-contract surfaces before running them in parallel in isolated worktrees.
    The slices, each one or more contiguous tasks of the same plan, together cover every task of the plan, and `plan-implement` orchestrates them. A slice is suspended only for an unavailable dependency, a stop point of the contracts map, or an owner decision; it stays in the ledger with its cause and unblock condition and resumes when the condition holds.
 2. Assign **one persistent slice-implementer subagent** per slice so context stays warm across contiguous tasks of that module. Do not add a nested sub-packet layer inside a slice.
 3. Open each slice brief with the slice's expected outcome, then pass the exact task instructions, plan and spec paths, mapped `REQ-NNN` requirements, allowed files, risk level (`standard` or `high`), and [slice contract](references/slice-contract.md). Resolve any source disagreement on behavior or acceptance before dispatch. When a [behavior model](../development-process/references/behavior-model.md) exists, pass its path too; a change or gap in modelled behavior goes to the owner under its `Behavior changes` section, never into a recorded assumption.

@@ -529,24 +529,6 @@ test("removed E2E payload no longer receives private-URL audit exceptions", asyn
   assert.match(result.stdout, /test_adapter_manifest\.py:url:non-public$/m);
 });
 
-test("allows exact deleted Archify example only while added private URLs still fail", async () => {
-  const patchPath = "manifests/patches/archify.patch";
-  const section = "diff --git a/archify/references/authoring-contract.md b/archify/references/authoring-contract.md";
-  const removedExample = ["http:/", "git.internal:3000", "Platform", "Services", 'service",'].join("/");
-  const addedPrivate = ["http:/", "service.internal", "new-endpoint"].join("/");
-  const patch = (sign, url) => `${section}\n${sign}  "url": "${url}\n`;
-  const removed = await runRepositoryFiles([[patchPath, patch("-", removedExample)]]);
-  assert.equal(removed.status, 0, `${removed.stdout}\n${removed.stderr}`);
-
-  const added = await runRepositoryFiles([[patchPath, patch("+", removedExample)]]);
-  assert.equal(added.status, 1, added.stderr);
-  assert.match(added.stdout, /archify\.patch:url:non-public$/m);
-
-  const changed = await runRepositoryFiles([[patchPath, patch("-", addedPrivate)]]);
-  assert.equal(changed.status, 1, changed.stderr);
-  assert.match(changed.stdout, /archify\.patch:url:non-public$/m);
-});
-
 test("chunk URL exceptions require complete parent policy and reject private host variants", async () => {
   const patchPath = "manifests/patches/impeccable.patch";
   const loopbackUrl = ["http:/", "localhost:8400"].join("/");

@@ -26,7 +26,7 @@ Use a fresh context for explorations and independent reviews. For an independent
 
 A contracts map groups plans into packages; each package has a `pkg/*` branch that ultimately holds all its plans.
 
-- **Just-in-time plans:** a wide design hands the master a spec, ADRs, and a contracts map. The detailed plan and its design review are written when the package launches, on the verified Git base (target branch SHA, integrated contracts and ADRs, closed plans), per `writing-plans`; the mandate links the map, the package's section, and that SHA.
+- **Just-in-time launch:** a wide design hands the master a spec, ADRs, and a contracts map. Each package follows [spec launch](spec-launch.md) when it starts, on the verified Git base, with a separate plan only in the cases listed there; the mandate links the map, the package's section, and that SHA.
 - **Active index:** when the repository keeps `docs/work/ACTIVE.md` and `docs/work/archive/`, the master keeps the index current as plans open, merge, or are superseded, and archives closed documents at package closeout (see [daily workflow](daily-workflow.md#mandate-and-git)).
 - **Plan → `pkg/*`:** open the plan PR against `pkg/*`; follow [PR phase](daily-workflow.md#pr-phase); once green, notify the owner (`Action needed: none. Plan <id> is green; merging into pkg/<x> (PR #N).`) and merge without waiting.
 - **Continuous integration branch:** each map has an `integration/<map>` branch created from `origin/main` at programme start. Right after merging a plan into `pkg/*`, the plan thread merges that `pkg/*` into `integration/<map>`, pushes, and runs the repository's integration suite via its gate command. Any red returns to the plan thread that introduced it; a merge conflict escalates to the master as `blocked`. No force-pushes.
@@ -49,8 +49,7 @@ Details live below the line or in the report file. Use `done` only when the assi
 
 ## Plans and Convergence Limits
 
-- Plans state contracts, interfaces, tests, risk tags, and acceptance criteria — not full implementation code.
-- Before implementation, a plan receives an adversarial design review covering states, concurrency, cancellation, authorization, and privacy.
+- Contracts, risk, acceptance criteria, and the adversarial design review are settled at [spec launch](spec-launch.md), before the first slice.
 - Acceptance criteria are provable with fixtures; native or live operational proofs are separate tasks.
 - Two negative review outcomes on the same module trigger a single redesign with a state/event matrix rather than another patch loop.
 - Three attempts on the same slice/task without acceptance escalate to the owner.

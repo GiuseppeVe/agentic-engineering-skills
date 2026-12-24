@@ -35,4 +35,4 @@ Find environmental facts yourself: use a sub-agent where the host supports one r
 
 Finish when the frontier is empty, every branch visited, and no assumptions remain silent. Do not act on the result until the user confirms shared understanding.
 
-When the design under discussion has behavior that depends on state or on the order of events, follow the [behavior model](../development-process/references/behavior-model.md) before any plan: the owner approves the diagrammed behavior.
+When the design under discussion has behavior that depends on state or on the order of events, follow the [behavior model](../development-process/references/behavior-model.md) before any implementation: the owner approves the diagrammed behavior.

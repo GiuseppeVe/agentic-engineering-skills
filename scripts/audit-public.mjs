@@ -34,7 +34,6 @@ const contentRules = [
 const controlledLoopbackArtifacts = new Map([
   ["manifests/patches/brainstorming.patch", 2],
   ["manifests/patches/impeccable.patch", 18],
-  ["plugins/agentic-engineering-skills/skills/archify/bin/open-artifact.mjs", 1],
   ["plugins/agentic-engineering-skills/skills/brainstorming/visual-companion.md", 1],
   ["plugins/agentic-engineering-skills/skills/impeccable/reference/generate.md", 1],
   ["plugins/agentic-engineering-skills/skills/impeccable/reference/live-setup.md", 5],
@@ -61,14 +60,6 @@ const controlledSyntheticPathArtifacts = new Map([
     count: 1,
     prefix: "/tmp/assets",
     match: ["", "home", "home--raw.png'"].join("/"),
-  }],
-]);
-
-const controlledRemovedPrivateUrlArtifacts = new Map([
-  ["manifests/patches/archify.patch", {
-    count: 1,
-    match: ["http:/", "git.internal:3000", "Platform", "Services", "service"].join("/"),
-    section: "diff --git a/archify/references/authoring-contract.md b/archify/references/authoring-contract.md",
   }],
 ]);
 
@@ -314,24 +305,6 @@ function hasOnlyControlledSyntheticPath(path, content, rule, pattern) {
     && content.slice(match.index - expected.prefix.length, match.index) === expected.prefix);
 }
 
-function hasOnlyControlledRemovedPrivateUrls(path, content, rule) {
-  if (rule !== "url:non-public") return false;
-  const expected = controlledRemovedPrivateUrlArtifacts.get(path);
-  if (!expected) return false;
-  const matches = nonPublicUrlMatches(content);
-  if (matches.length !== expected.count) return false;
-  return matches.every((match) => {
-    if (match[0] !== expected.match) return false;
-    const lineStart = content.lastIndexOf("\n", match.index) + 1;
-    if (content[lineStart] !== "-") return false;
-    const sectionStart = content.lastIndexOf("diff --git ", match.index);
-    if (sectionStart < 0) return false;
-    const sectionEnd = content.indexOf("\n", sectionStart);
-    const section = content.slice(sectionStart, sectionEnd < 0 ? content.length : sectionEnd);
-    return section === expected.section;
-  });
-}
-
 function hasOnlyControlledLoopbackChunk(parentPath, aggregate, chunk) {
   if (!hasOnlyControlledLoopbackUrls(parentPath, aggregate)) return false;
   const matches = nonPublicUrlMatches(chunk);
@@ -557,7 +530,6 @@ async function main() {
         if (hasOnlyControlledLoopbackUrls(normalizedPath, content)
           || hasOnlyControlledTestLoopbackUrls(normalizedPath, content)
           || hasOnlyControlledThirdPartyMatches(normalizedPath, content, rule)
-          || hasOnlyControlledRemovedPrivateUrls(normalizedPath, content, rule)
           || (bundle && hasOnlyControlledLoopbackChunk(bundle.parentPath, bundle.content, content))) continue;
         findings.push(`${file.displayPath}:${rule}`);
         continue;

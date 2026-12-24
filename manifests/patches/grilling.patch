@@ -1,5 +1,5 @@
 diff --git a/grilling/SKILL.md b/grilling/SKILL.md
-index 219930f..b51762f 100644
+index 219930f..fceaed5 100644
 --- a/grilling/SKILL.md
 +++ b/grilling/SKILL.md
 @@ -3 +3 @@
@@ -42,7 +42,7 @@ index 219930f..b51762f 100644
 +
 +Finish when the frontier is empty, every branch visited, and no assumptions remain silent. Do not act on the result until the user confirms shared understanding.
 +
-+When the design under discussion has behavior that depends on state or on the order of events, follow the [behavior model](../development-process/references/behavior-model.md) before any plan: the owner approves the diagrammed behavior.
++When the design under discussion has behavior that depends on state or on the order of events, follow the [behavior model](../development-process/references/behavior-model.md) before any implementation: the owner approves the diagrammed behavior.
 diff --git b/grilling/agents/openai.yaml b/grilling/agents/openai.yaml
 new file mode 100644
 index 0000000..ddbdb96

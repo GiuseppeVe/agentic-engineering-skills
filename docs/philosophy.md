@@ -5,7 +5,7 @@ This repository uses a documentation-first, host-neutral operating model. Work m
 ```mermaid
 flowchart LR
   D[Discover intent] --> S[Approve specification]
-  S --> P[Write traceable plan]
+  S --> P[Launch: base, slices, design review]
   P --> I[Implement in isolation]
   I --> R[Independent review and tests]
   R --> A{Owner approves publication?}
@@ -20,7 +20,7 @@ Start with evidence, not an implementation guess. Use wayfinding when scope or a
 
 ## Preserve intent in durable artifacts
 
-Convert an approved design into a standalone specification, then a requirement-traceable implementation plan. A specification records why, scope, and success criteria. A plan records how, ownership, tests, and review evidence. Neither artifact grants permission to publish.
+Convert an approved design into a standalone specification, with traceable requirements, and launch from it. A specification records why, scope, and success criteria; its launch section records the base, slices, and design review. A separate plan is for migrations, access changes, or work across repositories. Neither artifact grants permission to publish.
 
 ## Isolate implementation and separate evidence
 

@@ -32,5 +32,6 @@ Questo repository è pubblico: un ADR non contiene nomi di clienti, credenziali,
 | [0007](0007-confine-plugin-workspace-prodotto.md) | Confine a tre livelli: plugin pubblico, workspace della factory e repository di prodotto | Accettata |
 | [0008](0008-verifica-leggera-e-plan-implement-a-slice.md) | Verifica leggera orientata ai layer deterministici e orchestrazione `plan-implement` a slice | Accettata |
 | [0009](0009-verifica-formale-statechart-e-skill-locali-di-prodotto.md) | Verifica formale con `statechart` ed eccezione per skill locali di verifica formale nei repository di prodotto | Accettata, sostituita in parte dalla 0010 |
-| [0010](0010-modello-di-comportamento-approvato-prima-del-piano.md) | Il comportamento con stato è modellato e approvato prima del piano | Accettata |
+| [0010](0010-modello-di-comportamento-approvato-prima-del-piano.md) | Il comportamento con stato è modellato e approvato prima del piano | Accettata, «piano» letto come «lancio» dalla 0012 |
 | [0011](0011-verifica-formale-occasionale-in-review.md) | Verifica formale occasionale in review | Accettata |
+| [0012](0012-dalla-spec-all-implementazione.md) | La spec approvata va direttamente all'implementazione; il piano separato resta per tre casi | Accettata, in prova |

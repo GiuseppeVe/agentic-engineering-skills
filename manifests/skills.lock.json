@@ -1,37 +1,13 @@
 {
   "skills": [
     {
-      "name": "archify",
-      "sourceType": "adapted",
-      "repository": "https://github.com/tt-a1i/archify",
-      "revision": "208acba8d412335185b2056fedf54b3405df43fb",
-      "upstreamPath": "archify/",
-      "sha256": "21c0682aaad1b155c5f0660ac3e2eb66b5bfe66f976ee52d1037647b72c88c5e",
-      "localSha256": "91467a3aef4552a95c4848b26e17b9b5625e509c0015a4b5083c7d200b6e278e",
-      "dependencies": [],
-      "changeNotice": "Packaged Archify skill and its supporting assets for the cross-host Agent Skills distribution.",
-      "patchPath": "manifests/patches/archify.patch",
-      "licenseFiles": [
-        {
-          "upstreamPath": "LICENSE",
-          "path": "plugins/agentic-engineering-skills/licenses/tt-a1i-archify-LICENSE",
-          "sha256": "b799ab081703e7821ae5096d2c1abdf14bbdc75e8ea1c4045998c36ed6db9706"
-        },
-        {
-          "upstreamPath": "THIRD_PARTY_NOTICES.md",
-          "path": "plugins/agentic-engineering-skills/licenses/tt-a1i-archify-THIRD_PARTY_NOTICES",
-          "sha256": "ae6f236bd0aef72bad196099aa8687cccff6e01cc3a60e6c32bbad688266f678"
-        }
-      ]
-    },
-    {
       "name": "brainstorming",
       "sourceType": "adapted",
       "repository": "https://github.com/obra/superpowers",
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/brainstorming/",
       "sha256": "a3782402a2ea2a0c57f1a79b1b0608f2b91bd098e12e8cb1ee8702fb4a882b68",
-      "localSha256": "c84c8f3f1ea83fdce9e93d1c98db819449a67ec15db7f7d7f93418547e3ed046",
+      "localSha256": "65a410489e4c95a5f1b1ed3ac177e188d97f620d7a801b009354ce5304c127e3",
       "dependencies": [
         "to-spec"
       ],
@@ -198,7 +174,7 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/productivity/grilling/",
       "sha256": "1468bb9078a95a6672a687cd37b97cbc25be2584ec327400b94613e69a1f5956",
-      "localSha256": "89863a398cb2e3291849ec625853667266a1301653ed578af21cb7b8b4397d95",
+      "localSha256": "4118d3d56c35a3c49118483596ee09bcfd0220c25038e8388ebede9bafa79cb7",
       "dependencies": [],
       "changeNotice": "Added host metadata and host-aligned review guidance to the pinned upstream skill. Includes fresh-context dispatch guidance.",
       "patchPath": "manifests/patches/grilling.patch",
@@ -436,9 +412,9 @@
       "revision": "391a2701dd948f94f56a39f7533f8eea9a859c87",
       "upstreamPath": "skills/engineering/to-spec/",
       "sha256": "305911f9a65016bf31b209ade13da492042e3ebe1434db4161a777a4efc69dbb",
-      "localSha256": "08b1a6034aa6b87195b39385b7e08a3c779b793d33b6362ae4f4ce160380f810",
+      "localSha256": "0bc71647136c8f36007e5b149412055892d4e39962a9fd36da5c9f4d804b142e",
       "dependencies": [],
-      "changeNotice": "Enabled model invocation on both hosts, focused the spec template on key user scenarios, and retained explicit tracker-publication authorization.",
+      "changeNotice": "Enabled model invocation on both hosts, made the spec the launch document with a requirements table, and retained explicit tracker-publication authorization.",
       "patchPath": "manifests/patches/to-spec.patch",
       "licenseFiles": [
         {
@@ -483,9 +459,9 @@
       "revision": "d884ae04edebef577e82ff7c4e143debd0bbec99",
       "upstreamPath": "skills/writing-plans/SKILL.md",
       "sha256": "272e1af349f5062c28dc282b3e21b220d58d683a7314a10c455b7432ec91d845",
-      "localSha256": "9eb7d450bae8a7600691e0c741e48654a0e90a6dfa70a5afe7459ffd1e910543",
+      "localSha256": "d08a11b3aa78926e0d053a9c8ce5b3239f1f687690501ae86bf5efdf9e1bec56",
       "dependencies": [],
-      "changeNotice": "Adapted for cross-host Agent Skills distribution; adds slice grouping, risk tags, and oracle selection guidance, routing multi-task plans to plan-implement.",
+      "changeNotice": "Adapted for cross-host Agent Skills distribution; limited to migrations, access changes, multi-repository work, or explicit requests; adds slice grouping, risk tags, and oracle selection guidance, routing multi-task plans to plan-implement.",
       "patchPath": "manifests/patches/writing-plans.patch",
       "licenseFiles": [
         {

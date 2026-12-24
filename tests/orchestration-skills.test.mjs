@@ -181,6 +181,22 @@ test("writing-plans uses contract-based template with risk tags, optional slices
   assert.doesNotMatch(source, /```python|pytest|test_specific_behavior|Write the failing test|Step 1:|After the outcome, state the approach|dispatching-parallel-agents|task-implement|plan-orchestrator|GPT-6\.1|Sonnet 5\.5/);
 });
 
+test("an approved spec launches without a separate plan except in the listed cases", async () => {
+  const [launch, plan, toSpec, implement] = await Promise.all([
+    readSkillFile("development-process", "references/spec-launch.md"),
+    skill("writing-plans"),
+    skill("to-spec"),
+    skill("plan-implement"),
+  ]);
+  assert.match(launch, /migrates or irreversibly changes stored data/);
+  assert.match(launch, /changes who can access what/);
+  assert.match(launch, /spans several repositories/);
+  assert.match(launch, /separate fresh-context reviewer/);
+  assert.match(launch, /every requirement belongs to a slice, the review is closed, and the recorded SHA is still the verified base/);
+  assert.match(toSpec, /\| REQ-001 \| behavior \|/);
+  for (const source of [plan, toSpec, implement]) assert.match(source, /references\/spec-launch\.md/);
+});
+
 test("simplify and retro reflect lightweight verification and host-native code review", async () => {
   const [simplifySource, retroSource] = await Promise.all([
     skill("simplify"),

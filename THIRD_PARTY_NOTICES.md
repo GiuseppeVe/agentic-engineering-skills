@@ -2,8 +2,6 @@
 
 Repository-original material is licensed under the root MIT license. Third-party code and assets retain their applicable upstream terms; copied LICENSE and NOTICE files live under `plugins/agentic-engineering-skills/licenses/`.
 
-**Archify is not wholly MIT-licensed.** Its upstream MIT license covers Archify's own code and content only. Bundled brand artwork and fonts retain their separate terms, including CC-BY-NC-SA-4.0 for Vue artwork, CC-BY-SA terms for Jenkins and Rust artwork, and SIL Open Font License 1.1 for JetBrains Mono. These restrictions remain applicable to the bundled assets; see the [pinned Archify third-party notice](plugins/agentic-engineering-skills/licenses/tt-a1i-archify-THIRD_PARTY_NOTICES) for recorded sources, terms, and trademark limits.
-
 A supplementary modification notice at `plugins/agentic-engineering-skills/licenses/pbakaus-impeccable-ADAPTATIONS-NOTICE` records the adapted command metadata, the byte-identical upstream release VERSION and the compressed font-index representation.
 
 Impeccable's retained upstream NOTICE attributes `reference/ios.md` and `reference/android.md` to [ehmo/platform-design-skills](https://github.com/ehmo/platform-design-skills), under MIT. Retain `plugins/agentic-engineering-skills/licenses/ehmo-platform-design-skills-LICENSE` when redistributing those references. The license text was verified at commit `dc2be825d8b439caea78e9eaa8fb3ac23b0ff3e9`; the revision of the underlying reference content is not established. See `manifests/supplemental-licenses.json`.
@@ -23,7 +21,6 @@ material; its software and helper dependencies are not bundled by this addition.
 
 | Skill | Source | Revision | Status | Copyright holder | License | Legal files | Modification notice |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `archify` | [tt-a1i/archify](https://github.com/tt-a1i/archify) | `208acba8d412335185b2056fedf54b3405df43fb` | adapted | tt-a1i; Cocoon AI | MIT for Archify code; separately licensed assets per notice | `plugins/agentic-engineering-skills/licenses/tt-a1i-archify-LICENSE`<br>`plugins/agentic-engineering-skills/licenses/tt-a1i-archify-THIRD_PARTY_NOTICES` | Packaged skill and supporting assets; retained upstream third-party notices with asset-specific terms. |
 | `brainstorming` | [obra/superpowers](https://github.com/obra/superpowers) | `d884ae04edebef577e82ff7c4e143debd0bbec99` | adapted | Jesse Vincent | MIT | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Adapted for cross-host Agent Skills distribution. |
 | `caveman` | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | `0574b85a19ab7b2b7f42cc3b3838e20f24ab85eb` | adapted | Julius Brussee | MIT | `plugins/agentic-engineering-skills/licenses/JuliusBrussee-caveman-0574b85-LICENSE` | Merged local Caveman rules with upstream ASD-STE100 clarity guidance for cross-host distribution; removed Wenyan variants. Requires explicit invocation on both hosts. |
 | `codebase-design` | [mattpocock/skills](https://github.com/mattpocock/skills) | `391a2701dd948f94f56a39f7533f8eea9a859c87` | adapted | Matt Pocock | MIT | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Added host-aligned guidance and host metadata. |

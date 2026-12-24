@@ -60,7 +60,7 @@ flowchart TD
 
 1. Inspect only missing context needed to describe the current system. Use the project domain glossary and respect applicable ADRs. Reuse prior exploration.
 
-For a wide design (several plans, threads, or repositories), the spec is one of three deliverables: the spec, the ADRs for its architectural or contract decisions, and a contracts map naming each shared contract's producer, consumer, and first concrete proof. Do not write detailed implementation plans or their Design Review now; they are written when each package launches, against the then-current Git base (see `writing-plans`).
+For a wide design (several plans, threads, or repositories), the spec is one of three deliverables: the spec, the ADRs for its architectural or contract decisions, and a contracts map naming each shared contract's producer, consumer, and first concrete proof. Slices, any separate plan, and the Design Review come when each package launches, against the then-current Git base (see [spec launch](../development-process/references/spec-launch.md)).
 
 2. If the project maintains an implementation-findings or recurring-gaps log, check it for past issues in this area. Address recurring failures explicitly as requirements, constraints, or open questions. If a relevant log is unavailable, disclose that limit.
 
@@ -68,21 +68,21 @@ For a wide design (several plans, threads, or repositories), the spec is one of 
 
 4. Write the `.mdx` using the template, including its requirements, invariants, executor, status, and open-decision contracts. Continue the draft while decisions or publication remain blocked. When behavior depends on state or on the order of events, then follow the [behavior model](../development-process/references/behavior-model.md).
 
-5. Self-review before any publication. Verify `.mdx` extension, standalone context, complete template obligations and Related Work, no unresolved placeholders, and valid Markdown-compatible MDX, Mermaid, and tables. Trace known requirements, invariants, unknowns, and proposed defaults from context to the artifact; check acceptance drafts and testing decisions. Verify status, executor selection, and intended tracker labels against the template contracts.
-   Verify that the expected outcome is supported by the requirements and draft
+5. Self-review before any publication. Verify `.mdx` extension, standalone context, complete template obligations and Related Work, a requirement for every obligation in the prose, no unresolved placeholders, and valid Markdown-compatible MDX, Mermaid, and tables. Trace known requirements, invariants, unknowns, and proposed defaults from context to the artifact; check acceptance drafts and testing decisions. Verify status, executor selection, and intended tracker labels against the template contracts.
+   Verify that the expected outcome is supported by the requirements and their
    acceptance checks, and that it introduces no new obligation.
 
-6. Publish only when existing session authorization and applicable permissions allow tracker writes. Create or update the relevant spec issue and link the `.mdx`. Make `ready-for-agent` reflect the template status: apply it only for Ready for planning; remove it from a blocked draft when authorized. No additional triage is needed. If approval is required or tracker access/configuration is missing, deliver the reviewed local spec, prepared issue content, and concrete setup or publication proposal; report the pending action and request only the missing authorization or setup information. Already authorized actions need no repeated permission request. The skill does not grant tracker-write or setup-mutation permission.
+6. Publish only when existing session authorization and applicable permissions allow tracker writes. Create or update the relevant spec issue and link the `.mdx`. Make `ready-for-agent` reflect the template status: apply it only for Ready for launch; remove it from a blocked draft when authorized. No additional triage is needed. If approval is required or tracker access/configuration is missing, deliver the reviewed local spec, prepared issue content, and concrete setup or publication proposal; report the pending action and request only the missing authorization or setup information. Already authorized actions need no repeated permission request. The skill does not grant tracker-write or setup-mutation permission.
 
 <spec-template>
 
 # <Feature Name> Spec
 
-> **For agentic workers:** This `.mdx` spec is the source of truth. Preserve the `## Related Work` links when creating plans or tickets from it.
+> **For agentic workers:** This `.mdx` spec is the source of truth. `plan-implement` launches from it. Preserve the `## Related Work` links in any plan or ticket created from it.
 >
-> **Downstream execution:** State the executor selected explicitly by the user or applicable project instructions. If none is selected, write "Executor selection pending in planning."
+> **Downstream execution:** State the executor selected explicitly by the user or applicable project instructions. If none is selected, write "Executor selection pending at launch."
 
-**Status:** State "Ready for planning" only when remaining questions do not block safe, testable planning. Otherwise write "Draft - blocked" and identify the blocking Open Questions. A behavior model awaiting owner approval, unknown required invariants, unresolved requirements that prevent acceptance criteria, and unaccepted defaults needed to settle those decisions are blockers. Nonblocking executor selection or tracker setup remains explicitly pending without inventing a decision.
+**Status:** State "Ready for launch" only when remaining questions do not block safe, testable implementation. Otherwise write "Draft - blocked" and identify the blocking Open Questions. A behavior model awaiting owner approval, unknown required invariants, unresolved requirements that prevent acceptance criteria, and unaccepted defaults needed to settle those decisions are blockers. Nonblocking executor selection or tracker setup remains explicitly pending without inventing a decision.
 
 ---
 
@@ -113,19 +113,20 @@ For a non-wayfinder spec, include related specs/plans/tickets if they exist. If 
 
 The solution to the problem, from the user's perspective.
 
-## Requirements Draft
+## Requirements
 
-Atomic obligations this spec imposes. Each requirement should be independently verifiable. The downstream plan will refine these into a formal Requirements Inventory with `REQ-NNN` identifiers, acceptance oracles, and task mappings.
+The single source of obligations: implementation, review, and acceptance work from this table, so every MUST elsewhere in the spec has a row here. One atomic, independently verifiable obligation per row; identifiers stay stable once assigned.
 
-| # | Type | Obligation | Acceptance (draft) |
-| --- | --- | --- | --- |
-| R1 | behavior | <what the system must do> | <how to verify> |
-| R2 | constraint | <cross-cutting rule> | <objective check> |
-| R3 | contract | <wiring between components> | <integration test or trace> |
+| ID | Type | Obligation | Acceptance | Evidence |
+| --- | --- | --- | --- | --- |
+| REQ-001 | behavior | <what the system must do> | <observable check that would fail if it did not> | fixture |
+| REQ-002 | constraint | <cross-cutting rule> | <objective check> | artifact |
+| REQ-003 | contract | <producer and consumer, and what passes between them> | <test exercising both real ends> | integration |
 
-Types: `behavior` (runtime behavior), `constraint` (cross-cutting rule), `contract` (cross-component wiring), `test` (test the plan promises to add).
+Types: `behavior` (runtime behavior), `constraint` (cross-cutting rule), `contract` (cross-component wiring), `test` (test to add or keep).
+Evidence, the weakest proof that satisfies the obligation: `artifact` (static), `fixture` (simulated), `integration`, `real-runtime` (operational). Put a native or live proof in its own requirement and name the authority it needs.
 
-If no requirements can be stated yet, write "Deferred to planning phase" with rationale.
+A requirement that cannot be stated yet is a blocking Open Question.
 
 ## Invariants
 

@@ -2,7 +2,7 @@
 
 ## Inputs and startup
 
-Start from the governing specification, the implementation plan, and any approved contracts map or programme mandate. Verify the plan's `## Design Review` is recorded before dispatching the first slice.
+Start from the governing specification, any separate plan, and any approved contracts map or programme mandate. Complete [spec launch](../../development-process/references/spec-launch.md) and verify its closed Design Review is recorded before dispatching the first slice.
 
 If the plan is assigned by a master (`coordinating-implementation-plans`) or resumes as its subthread, read [reporting to the master](reporting-to-master.md) and [programme messages](programme-messages.md) after reconciling local Git state, worktrees, and open checkpoints, before dispatching any slice. When a [plan mandate](plan-mandate.md) exists, reread it at launch and after resume, and honor its `paths`, `shared`, and overlap rules.
 
@@ -19,7 +19,7 @@ Use the lightest workspace layout that isolates concurrent mutations:
 
 ## Slice grouping and dispatch
 
-1. Use `## Slice N:` boundaries declared in the plan when present; otherwise group contiguous ready tasks that touch the same module or area into one slice.
+1. Use the slices declared at launch (the `## Launch` table, or `## Slice N:` in a separate plan); when a plan declares none, group contiguous ready tasks that touch the same module or area into one slice.
 2. Dispatch **one persistent slice-implementer subagent** per slice so it keeps warm context across contiguous tasks of that module. Supply:
    - the slice's expected outcome (or derived outcome from mapped `REQ-NNN` for older plans),
    - exact task instructions, plan and spec paths, allowed files, constraints, and `risk` level (`standard` or `high`),

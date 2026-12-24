@@ -8,7 +8,7 @@ Portable process rules for everyday work in repositories that adopt this workflo
 - Implementation, commit, push, PR, and live operations are separate scopes: act only within the authorized scope. Available tools or credentials do not expand the mandate.
 - Exhaust legitimate paths within the mandate before asking the owner. Ask only for product or contract decisions, missing permissions, or credentials.
 - Deployments, cloud resources, credentials, and product decisions require explicit owner approval.
-- Default path for substantial changes: settled decisions → spec → owner review (with the [behavior model](behavior-model.md) when behavior depends on state or event order) → plan → scoped implementation → verification and review → authorized integration.
+- Default path for substantial changes: settled decisions → spec → owner review (with the [behavior model](behavior-model.md) when behavior depends on state or event order) → [launch](spec-launch.md) → scoped implementation → verification and review → authorized integration.
 - Edit code, configuration, and tests in a dedicated branch and worktree (`<repo-root>/.worktrees/<name>`); keep the `main` checkout for reading current state. Docs-only edits are exempt.
 - Stage only touched paths; never `git add .`. No direct pushes to `main`, force-pushes, or destructive resets.
 - Preserve others' work: check status, branch, SHA, and diff before editing or committing. Close worktrees and branches you open when done, or list them in the closing report with path, branch, and state. Inventory all worktrees of a repository with `scripts/worktrees.mjs`; removal covers only merged clean worktrees and requires owner authorization.

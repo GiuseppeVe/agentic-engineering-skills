@@ -4,7 +4,6 @@ Complete plugin is supported install path. Selective installation is advanced: c
 
 | Skill | Dependencies | License files | Lost workflow stage |
 | --- | --- | --- | --- |
-| `archify` | None | `plugins/agentic-engineering-skills/licenses/tt-a1i-archify-LICENSE`; `plugins/agentic-engineering-skills/licenses/tt-a1i-archify-THIRD_PARTY_NOTICES` | Design: checked standalone diagrams and explainers |
 | `brainstorming` | `to-spec` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Understand: intent discovery |
 | `caveman` | None | `plugins/agentic-engineering-skills/licenses/JuliusBrussee-caveman-0574b85-LICENSE` | Understand: compact collaboration |
 | `cleaning-repo-with-knip` | None | `LICENSE` | Clean: dead-code cleanup |
@@ -34,7 +33,7 @@ Complete plugin is supported install path. Selective installation is advanced: c
 | `to-spec` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: standalone specification |
 | `wayfinder` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: large-work map |
 | `writing-for-agents` | None | `LICENSE` | Design: agent-facing document writing |
-| `writing-plans` | None | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Plan: executable tasks |
+| `writing-plans` | None | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Plan: executable tasks for migrations, access changes, and multi-repository work |
 
 ## Conditional prerequisites
 
@@ -57,6 +56,6 @@ For Impeccable, also retain `plugins/agentic-engineering-skills/licenses/pbakaus
 
 `plan-implement` does not hardcode model names or effort presets. It selects models and reasoning effort from options available in the host, the approved plan, or the operator's workspace configuration, keeping high-risk or architecture-sensitive slices on a high-reasoning profile and recording effective routing.
 
-Both hosts discover the same 31 skills from the shared `skills/` directory; no host-specific skill root is needed.
+Both hosts discover the same 30 skills from the shared `skills/` directory; no host-specific skill root is needed.
 
 After copying, preserve flat layout `<skills-root>/<name>/SKILL.md`. Re-run host discovery. For provenance meaning see [provenance](provenance.md); for modification rules see [customization](customization.md).

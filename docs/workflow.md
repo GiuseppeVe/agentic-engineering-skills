@@ -31,7 +31,7 @@ A workflow skill describes a reusable process; project instructions and document
 - `LOCAL_SETUP.md`: Describe prerequisites and reproducible steps to start the project locally. Note environment limitations and which instructions were actually verified.
 - `DEVELOPMENT_OPERATIONS.md`: Record available tests, checks and development procedures, including prerequisites and how to interpret results. Keep commands current with the repository.
 - `specs/`: Capture the intended behavior, scope and acceptance criteria of significant changes.
-- `plans/`: Translate approved work into implementation steps, dependencies and verification; distinguish planned work from shipped behavior.
+- `plans/`: Separate plans for the work that needs one, with steps, dependencies and verification; distinguish planned work from shipped behavior.
 - `reports/`: Record what was actually checked, the relevant revision or environment, results and limitations. Historical evidence does not by itself establish current behavior.
 
 ### Keep the map useful
@@ -46,17 +46,17 @@ Before adopting Graphify, weigh its indexing and upkeep costs against the time a
 
 ## Design
 
-`domain-modeling` sharpens vocabulary and boundaries. `codebase-design` deepens module interfaces. `improve-codebase-architecture` finds structural opportunities. `archify` creates checked diagrams and explainers from requirements or repository evidence. Invoke `impeccable` for frontend visual, interaction, accessibility, and design-system decisions. Invoke `marketing-screenshots` to capture real product UI for inspectable marketing assets. `writing-for-agents` shapes skills, agent instructions, and referenced documents.
+`domain-modeling` sharpens vocabulary and boundaries. `codebase-design` deepens module interfaces. `improve-codebase-architecture` finds structural opportunities. Invoke `impeccable` for frontend visual, interaction, accessibility, and design-system decisions. Invoke `marketing-screenshots` to capture real product UI for inspectable marketing assets. `writing-for-agents` shapes skills, agent instructions, and referenced documents.
 
-Start a small or simple design with `brainstorming`, and a structured or complex feature or component with `grilling`. When behavior depends on state or on the order of events, design also produces a [behavior model](../plugins/agentic-engineering-skills/skills/development-process/references/behavior-model.md): a `statechart` diagram that the owner approves before planning.
+Start a small or simple design with `brainstorming`, and a structured or complex feature or component with `grilling`. When behavior depends on state or on the order of events, design also produces a [behavior model](../plugins/agentic-engineering-skills/skills/development-process/references/behavior-model.md): a `statechart` diagram that the owner approves before implementation.
 
 ## Plan
 
-`wayfinder` maps work larger than one session. `to-spec` captures agreed behavior. `handoff` saves a compact continuation document when work moves between agents. `writing-plans` turns requirements into testable implementation tasks with risk tags and optional slice boundaries, offering `plan-implement` for dependency-aware multi-task execution. `setup-goal` turns an agreed outcome into a runbook and activates the host-native Goal only after approval.
+`wayfinder` maps work larger than one session. `to-spec` captures agreed behavior. `handoff` saves a compact continuation document when work moves between agents. An approved spec goes straight to `plan-implement`, following [spec launch](../plugins/agentic-engineering-skills/skills/development-process/references/spec-launch.md). `writing-plans` adds a separate plan with testable tasks, risk tags, and slice boundaries when the work migrates data, changes access, or spans repositories. `setup-goal` turns an agreed outcome into a runbook and activates the host-native Goal only after approval.
 
 ## Implement
 
-Repository instructions determine worktree isolation and merge approval. `development-process` holds the general process rules split between `references/daily-workflow.md` (mandate and Git boundaries, L1–L3 verification, PR phase, closing report) and `references/program-orchestration.md` (multi-package delegation, plan and package lifecycle, convergence limits). `test-driven-development` drives red-green-refactor and bug red-reproduction. `plan-implement` coordinates an approved plan using one persistent slice-implementer subagent per module slice, verifies deterministic `final_state` checks, dispatches clean-room native review checkpoints on `risk: high` slices and shared contracts, and commits accepted slices when authorized. Independent slices overlap only in isolated worktrees with disjoint ownership. Model and reasoning effort are selected from host, plan, or operator workspace options rather than hardcoded defaults. Authorized multi-agent work uses the host's available delegation tools and repository routing.
+Repository instructions determine worktree isolation and merge approval. `development-process` holds the general process rules split between `references/daily-workflow.md` (mandate and Git boundaries, L1–L3 verification, PR phase, closing report) and `references/program-orchestration.md` (multi-package delegation, plan and package lifecycle, convergence limits). `test-driven-development` drives red-green-refactor and bug red-reproduction. `plan-implement` coordinates an approved spec, or a separate plan where one is needed, using one persistent slice-implementer subagent per module slice, verifies deterministic `final_state` checks, dispatches clean-room native review checkpoints on `risk: high` slices and shared contracts, and commits accepted slices when authorized. Independent slices overlap only in isolated worktrees with disjoint ownership. Model and reasoning effort are selected from host, plan, or operator workspace options rather than hardcoded defaults. Authorized multi-agent work uses the host's available delegation tools and repository routing.
 
 ## Verify
 
@@ -86,7 +86,7 @@ flowchart TD
   G --> D
   B --> D
   S -->|Yes| D
-  D --> P[Traceable plan]
+  D --> P[Launch: base, slices, design review]
   P --> I[Isolated test-first implementation]
   I --> E[Independent verification and review]
   E --> C[Public-surface, provenance, and cleanup checks]

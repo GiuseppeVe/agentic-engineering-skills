@@ -95,9 +95,9 @@ The master selects relevant specialist routes within the authorized scope. These
 | Bounded or creative design | `Brainstorming` | Clarify intent before changes. |
 | Consequential or disputed design | `Grilling` | Pressure-test assumptions. |
 | Agreed design | `To Spec` | Create standalone specification. |
-| Multi-step implementation | `Writing Plans` | Create traceable implementation plan. |
+| Migrations, access changes, or several repositories | `Writing Plans` | Create a separate traceable implementation plan. |
 | Implementation program with multiple approved plans | `Coordinating Implementation Plans` | Coordinate compatible plan threads in parallel and track dependencies. |
-| One implementation plan | `Plan Implement` | Coordinate dependency-ready slices with persistent slice-implementer subagents, L1–L3 verification, and high-risk native review checkpoints. |
+| One approved spec or plan | `Plan Implement` | Launch from the spec, then coordinate dependency-ready slices with persistent slice-implementer subagents, L1–L3 verification, and high-risk native review checkpoints. |
 | Small, well-understood implementation | Inline with `Test-Driven Development` | Implement directly with red-green-refactor, deterministic checks, and explicit checkpoints without plan-level orchestration. |
 | Repository cleanup across responsibilities | `Deslopping Cleanup` | Investigate candidates, review evidence, and commit verified cleanup batches. |
 | General process rules for any session | `Development Process` | Read the daily workflow (mandate, verification, PR phase, closing report) and program orchestration rules that the other skills point to. |
@@ -229,7 +229,7 @@ Enable and trust the plugin hooks separately from skill installation; see [Hooks
 
 Role attachments and native-agent registrations are separate. Implementation session profiles require explicit local setup; see the relevant implementation skill for its role and routing requirements.
 
-The plugin exposes 31 shared skills to both Codex and Claude Code. Role-appropriate models and reasoning effort are selected from host, plan, or operator workspace options rather than hardcoded defaults.
+The plugin exposes 30 shared skills to both Codex and Claude Code. Role-appropriate models and reasoning effort are selected from host, plan, or operator workspace options rather than hardcoded defaults.
 
 Selective copying is advanced and can remove workflow stages. See [selective installation](docs/selective-install.md).
 
@@ -242,6 +242,8 @@ For research and design, the master delegates focused investigations and brings 
 Version 1.2 makes this plugin the single source of my general development process. The `development-process` skill carries the process and orchestration rules, and the orchestration skills point to it instead of restating them or pointing at one project's documents. The PR lifecycle hooks, the PR preflight verifier and its marker are removed: enforcement inside agent sessions slowed the work down, so the rules are now short guidance and each repository keeps its own git hooks and CI.
 
 Version 1.5 refines that foundation: `development-process` splits daily workflow (with lightweight L1–L3 verification) from multi-package program orchestration in English, and `plan-implement` replaces `plan-orchestrator` and `task-implement` with a 2-level slice-subagent model and high-risk native review checkpoints.
+
+Version 1.12 lets an approved spec go straight to implementation: `plan-implement` checks the base, derives the slices, and gets the design review closed, and a separate plan is written only for migrations, access changes, or work across repositories.
 
 The idea behind this software factory and the decisions that shape it are recorded in the [factory decision records](docs/adr/README.md), written in Italian.
 
@@ -259,4 +261,4 @@ Every skill is classified as `vendor`, `adapted`, or `original`, with hashes and
 
 ## License
 
-Repository-original material: [MIT](LICENSE), copyright GiuseppeVe. Upstream MIT terms cover only the upstream works they license; bundled assets can carry separate restrictions. Archify's MIT license covers its code, while bundled artwork includes CC-BY-NC-SA-4.0 Vue artwork, CC-BY-SA artwork, and an SIL OFL 1.1 font. Review [Third-Party Notices](THIRD_PARTY_NOTICES.md) and the [pinned Archify asset notice](plugins/agentic-engineering-skills/licenses/tt-a1i-archify-THIRD_PARTY_NOTICES) before reuse. Forking, editing, removal, and redistribution remain subject to all applicable terms.
+Repository-original material: [MIT](LICENSE), copyright GiuseppeVe. Upstream MIT terms cover only the upstream works they license; bundled assets can carry separate restrictions. Review [Third-Party Notices](THIRD_PARTY_NOTICES.md) before reuse. Forking, editing, removal, and redistribution remain subject to all applicable terms.
