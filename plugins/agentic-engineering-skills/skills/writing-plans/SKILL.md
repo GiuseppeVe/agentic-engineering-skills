@@ -25,7 +25,7 @@ Announce: "I'm using the writing-plans skill to create the implementation plan."
 
 ## Just-in-time planning
 
-Write the detailed plan when its package is about to launch, not while the wide design is being settled; a design delivers the spec, ADRs, and a contracts map first. At launch, verify the current Git base: SHA of the target branch, contracts and ADRs already integrated, and plans already closed. Write the plan against that base, record the SHA in it, cite the spec, ADRs, and the package's section of the contracts map, and run the design review below on that base, recording it in the plan's `## Design Review` section. A closed review plus the owner's approval of the plan (or the approval the mandate delegates) is what lets implementation start. If the target branch moves materially afterwards, re-verify the base and reopen the review. If the base contradicts the contracts map, update the map before finishing the plan. The plan is ready when the review is closed and its recorded SHA is the verified base.
+Write the detailed plan when its package is about to launch, not while the wide design is being settled; a design delivers the spec, ADRs, and a contracts map first. At launch, verify the current Git base: SHA of the target branch, contracts and ADRs already integrated, and plans already closed. Write the plan against that base, record the SHA in it, cite the spec, ADRs, and the package's section of the contracts map, and run the design review below on that base, recording it in the plan's `## Design Review` section. A closed review plus the owner's approval of the plan (or the approval the mandate delegates), recorded in its `Status`, is what lets implementation start. If the target branch moves materially afterwards, re-verify the base and reopen the review. If the base contradicts the contracts map, update the map before finishing the plan. The plan is ready when the review is closed and its recorded SHA is the verified base.
 
 ## Research and decisions
 
@@ -49,6 +49,7 @@ Every plan starts with this header, followed by `## Expected Outcome`,
 
 > **For agentic workers:** Use `plan-implement` for dependency-aware multi-task execution with slice subagents, or inline execution with explicit checkpoints for small tightly-coupled work. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** [Awaiting approval, or approved by <who>, <date>]
 **Architecture:** [2-3 sentences]
 **Tech Stack:** [Key technologies/libraries]
 

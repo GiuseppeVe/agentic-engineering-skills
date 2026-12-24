@@ -14,7 +14,7 @@ Complete plugin is supported install path. Selective installation is advanced: c
 | `grilling` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Review: plan pressure-test |
 | `graphify` | None | `plugins/agentic-engineering-skills/licenses/Graphify-Labs-graphify-LICENSE`; `plugins/agentic-engineering-skills/licenses/Graphify-Labs-graphify-LICENSE-MIT`; `plugins/agentic-engineering-skills/licenses/Graphify-Labs-graphify-NOTICE` | Understand: persistent codebase knowledge graph |
 | `handoff` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-4ae2317-LICENSE` | Plan: save a concise resumable handoff |
-| `coordinating-implementation-plans` | `development-process`; `plan-implement` | `LICENSE` | Implement: coordinate approved plans and dependencies |
+| `coordinating-implementation-plans` | `development-process`; `plan-implement` | `LICENSE` | Implement: coordinate multiple plans and their dependencies |
 | `create-formal-verification-skill` | None | `plugins/agentic-engineering-skills/licenses/cursor-plugins-pstack-LICENSE` | Verify: create and prove project-local formal verification checks |
 | `impeccable` | None | `plugins/agentic-engineering-skills/licenses/pbakaus-impeccable-LICENSE`; `plugins/agentic-engineering-skills/licenses/pbakaus-impeccable-NOTICE` | Design: frontend craft and critique |
 | `improve-codebase-architecture` | `codebase-design` | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Design: architecture audit |
@@ -33,7 +33,7 @@ Complete plugin is supported install path. Selective installation is advanced: c
 | `to-spec` | `development-process` | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: standalone specification |
 | `wayfinder` | None | `plugins/agentic-engineering-skills/licenses/mattpocock-skills-LICENSE` | Plan: large-work map |
 | `writing-for-agents` | None | `LICENSE` | Design: agent-facing document writing |
-| `writing-plans` | `development-process` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Plan: executable tasks for migrations, access changes, and multi-repository work |
+| `writing-plans` | `development-process` | `plugins/agentic-engineering-skills/licenses/obra-superpowers-LICENSE` | Plan: executable tasks for migrations, access changes, multi-repository work, or an explicit request |
 
 ## Conditional prerequisites
 

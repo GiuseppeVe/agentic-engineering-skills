@@ -12,7 +12,7 @@ Define destination, scope, fog, decisions, and dependencies; do not invent prema
 
 Maintain a contracts map distinct from the decision map, linking decisions to their sources. If it cannot be saved in an authorized location, prepare a handoff and state that it is not persistent.
 
-Record per stream any ticket and session, status, spec, plan, branch, and available SHA; per contract, record producers, consumers, source, and status: **OK**, **AGG** (amendment), or **CF** (conflict). Include dependencies, shared files, owner decisions, limits, and changes. Distinguish verified revisions, uncommitted edits, and pushes; never attribute a SHA to content outside the commit.
+Record per stream any ticket and session, status, spec, plan, branch, and available SHA; per plan, its identifier, assigned `REQ-NNN`, and area; per spec, its holder; per contract, record producers, consumers, source, and status: **OK**, **AGG** (amendment), or **CF** (conflict). Include dependencies, shared files, owner decisions, limits, and changes. Distinguish verified revisions, uncommitted edits, and pushes; never attribute a SHA to content outside the commit.
 
 The master coordinates the map; only one author updates any given section at a time. With Wayfinder, follow tracker rules: claiming a ticket is not an exclusive file lock. Preserve concurrent edits.
 

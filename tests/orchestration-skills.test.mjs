@@ -71,7 +71,7 @@ test("acceptance rejects blockers, missing evidence, and invented deferrals", as
 
 test("plan completion requires all requirements, checkboxes, and slices closed", async () => {
   const protocol = await readSkillFile("plan-implement", "references/runtime-protocol.md");
-  assert.match(protocol, /every required spec\/plan `REQ-NNN` is closed with evidence or a supported `not applicable` basis/);
+  assert.match(protocol, /every required `REQ-NNN` in the plan's scope is closed with evidence or a supported `not applicable` basis/);
   assert.match(protocol, /every required checkbox is closed, every slice is accepted, and the plan's expected outcome is verified on the integrated result/);
   assert.match(protocol, /open deferred `REQ` or unchecked required item prevents plan completion/);
   assert.match(protocol, /open one plan-level PR/);
@@ -164,7 +164,7 @@ test("test-driven-development includes bug red-reproduction, modern oracles, and
 test("writing-plans uses contract-based template with risk tags, optional slices, and plan-implement handoff", async () => {
   const source = await skill("writing-plans");
   assert.match(source, /Every plan starts with this header, followed by `## Expected Outcome`,\s+`## Requirements Inventory`, and `## File Structure` before the tasks\./);
-  assert.match(source, /Steps use checkbox \(`- \[ \]`\) syntax for tracking\.\s+\*\*Architecture:\*\* \[2-3 sentences\]\s+\*\*Tech Stack:\*\* \[Key technologies\/libraries\]\s+---\s+```/);
+  assert.match(source, /Steps use checkbox \(`- \[ \]`\) syntax for tracking\.\s+\*\*Status:\*\* \[Awaiting approval, or approved by <who>, <date>\]\s+\*\*Architecture:\*\* \[2-3 sentences\]\s+\*\*Tech Stack:\*\* \[Key technologies\/libraries\]\s+---\s+```/);
   assert.match(source, /### Task N: \[Name\]/);
   assert.match(source, /\*\*Expected outcome:\*\* \[Observable result this task delivers within its scope\.\]/);
   assert.match(source, /\*\*Satisfies:\*\* REQ-003, REQ-007/);
@@ -197,8 +197,9 @@ test("an approved spec launches without a separate plan except in the listed cas
   assert.match(launch, /Without that record, ask for approval instead of launching/);
   assert.match(launch, /separate fresh-context reviewer/);
   assert.match(launch, /before the first slice/);
-  assert.match(launch, /a change to what an approved requirement means goes to the owner/);
-  assert.match(launch, /Each plan then keeps the identifier and the `REQ-NNN` that the map assigns to it/);
+  assert.match(launch, /the owner decides whether to add, drop, or change a requirement, and any behavior or scope the approved spec leaves open/);
+  assert.match(launch, /those requirements are its scope for launch, coverage, completion, and PR/);
+  assert.match(launch, /never edits the spec\. The map names the one holder of the spec/);
   assert.match(launch, /every requirement in scope belongs to a slice, the review is closed, and the recorded SHA is still the verified base/);
   assert.match(runtime, /verify its closed Design Review is recorded before dispatching the first slice/);
   assert.match(mandate, /fixes\s+`paths` before the first slice/);

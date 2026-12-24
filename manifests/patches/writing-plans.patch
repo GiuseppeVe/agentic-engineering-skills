@@ -1,5 +1,5 @@
 diff --git a/writing-plans/SKILL.md b/writing-plans/SKILL.md
-index b1613eb..84b4d78 100644
+index b1613eb..a2d3b08 100644
 --- a/writing-plans/SKILL.md
 +++ b/writing-plans/SKILL.md
 @@ -3 +3 @@
@@ -35,7 +35,7 @@ index b1613eb..84b4d78 100644
 +## Just-in-time planning
 @@ -23 +28 @@
 -If the spec covers multiple independent subsystems, it should have been broken into sub-project specs during brainstorming. If it wasn't, suggest breaking this into separate plans — one per subsystem. Each plan should produce working, testable software on its own.
-+Write the detailed plan when its package is about to launch, not while the wide design is being settled; a design delivers the spec, ADRs, and a contracts map first. At launch, verify the current Git base: SHA of the target branch, contracts and ADRs already integrated, and plans already closed. Write the plan against that base, record the SHA in it, cite the spec, ADRs, and the package's section of the contracts map, and run the design review below on that base, recording it in the plan's `## Design Review` section. A closed review plus the owner's approval of the plan (or the approval the mandate delegates) is what lets implementation start. If the target branch moves materially afterwards, re-verify the base and reopen the review. If the base contradicts the contracts map, update the map before finishing the plan. The plan is ready when the review is closed and its recorded SHA is the verified base.
++Write the detailed plan when its package is about to launch, not while the wide design is being settled; a design delivers the spec, ADRs, and a contracts map first. At launch, verify the current Git base: SHA of the target branch, contracts and ADRs already integrated, and plans already closed. Write the plan against that base, record the SHA in it, cite the spec, ADRs, and the package's section of the contracts map, and run the design review below on that base, recording it in the plan's `## Design Review` section. A closed review plus the owner's approval of the plan (or the approval the mandate delegates), recorded in its `Status`, is what lets implementation start. If the target branch moves materially afterwards, re-verify the base and reopen the review. If the base contradicts the contracts map, update the map before finishing the plan. The plan is ready when the review is closed and its recorded SHA is the verified base.
 @@ -25 +30 @@
 -## File Structure
 +## Research and decisions
@@ -85,9 +85,10 @@ index b1613eb..84b4d78 100644
 -
 -**Architecture:** [2-3 sentences about approach]
 +> **For agentic workers:** Use `plan-implement` for dependency-aware multi-task execution with slice subagents, or inline execution with explicit checkpoints for small tightly-coupled work. Steps use checkbox (`- [ ]`) syntax for tracking.
-@@ -66,0 +52 @@
+@@ -66,0 +52,2 @@
++**Status:** [Awaiting approval, or approved by <who>, <date>]
 +**Architecture:** [2-3 sentences]
-@@ -69,7 +54,0 @@
+@@ -69,7 +55,0 @@
 -## Global Constraints
 -
 -[The spec's project-wide requirements — version floors, dependency limits,
@@ -95,10 +96,10 @@ index b1613eb..84b4d78 100644
 -values copied verbatim from the spec. Every task's requirements implicitly
 -include this section.]
 -
-@@ -79 +58 @@
+@@ -79 +59 @@
 -## Task Structure
 +### Expected Outcome (mandatory)
-@@ -81,2 +60,8 @@
+@@ -81,2 +61,8 @@
 -````markdown
 -### Task N: [Component Name]
 +```md
@@ -109,30 +110,30 @@ index b1613eb..84b4d78 100644
 +the result. Derive the outcome from the approved spec or supplied requirements.
 +Use the Requirements Inventory for the binding obligations and evidence.>
 +```
-@@ -84,4 +69 @@
+@@ -84,4 +70 @@
 -**Files:**
 -- Create: `exact/path/to/file.py`
 -- Modify: `exact/path/to/existing.py:123-145`
 -- Test: `tests/exact/path/to/test.py`
 +### Requirements Inventory (mandatory)
-@@ -89,5 +71 @@
+@@ -89,5 +72 @@
 -**Interfaces:**
 -- Consumes: [what this task uses from earlier tasks — exact signatures]
 -- Produces: [what later tasks rely on — exact function names, parameter
 -  and return types. A task's implementer sees only their own task; this
 -  block is how they learn the names and types neighboring tasks use.]
 +Inventory is the single source of obligations and executor fidelity coverage (`plan-implement` or inline execution). Every obligation from the spec, prose, task bodies, or code comments must have a `REQ-NNN` entry. Prose may explain requirements, not introduce unlisted ones. An incomplete inventory is a plan failure.
-@@ -95 +73 @@
+@@ -95 +74 @@
 -- [ ] **Step 1: Write the failing test**
 +One line per atomic, checkable obligation:
-@@ -97,4 +75,2 @@
+@@ -97,4 +76,2 @@
 -```python
 -def test_specific_behavior():
 -    result = function(input)
 -    assert result == expected
 +```markdown
 +- **REQ-NNN** [type] — <obligation>. _Evidence:_ <level>. _Acceptance:_ <objective oracle>. _Satisfied by:_ Task N
-@@ -103 +79,8 @@
+@@ -103 +80,8 @@
 -- [ ] **Step 2: Run test to verify it fails**
 +- IDs stay stable: never reuse or renumber assigned IDs.
 +- Each task's acceptance criteria are provable with fixtures. Put every native or live proof in a separate task of its own, naming the authority it needs. The plan makes this split: no implementer or reviewer moves a criterion between tasks.
@@ -142,30 +143,30 @@ index b1613eb..84b4d78 100644
 +- `Acceptance:` is mandatory: test name, command + expected output, or grep-able artifact. Match the oracle to the obligation: choose unit behavioral tests for local logic, cross-package contract tests for shared wire formats, property-based tests for invariants (auth/revocation, idempotency, parsers), and real-runtime/real-decoder checks for operational artifacts. "Works" / "is handled" is a placeholder. Sharpen vague requirements or drop them.
 +- Every requirement names at least one task in `Satisfied by:`. Every task has a nonempty `**Satisfies:**` listing matching real IDs. Check both directions.
 +- For a required action outside current authority, retain an explicit task and gate naming the required authority and subsequent acceptance oracle. A deferred requirement names its responsible later task in `Satisfied by:` and remains globally open until its required evidence exists; neither a gate nor deferral makes it N/A or satisfied.
-@@ -105,2 +88 @@
+@@ -105,2 +89 @@
 -Run: `pytest tests/path/test.py::test_name -v`
 -Expected: FAIL with "function not defined"
 +#### Cross-Task Contracts (mandatory subsection)
-@@ -108 +90 @@
+@@ -108 +91 @@
 -- [ ] **Step 3: Write minimal implementation**
 +List every dependency spanning tasks as `[contract]`: imports/consumers, config producers/readers, migrations/dependents, stubs/later replacements. Name both endpoints and required wiring. If none, write `_None._` after checking.
-@@ -110,3 +92,2 @@
+@@ -110,3 +93,2 @@
 -```python
 -def function(input):
 -    return expected
 +```markdown
 +- **REQ-007** [contract] — `SubscriptionStore.getSecret` is passed into `DeliveryWorker.secretResolver`. _Evidence:_ integration. _Acceptance:_ integration test registers a subscription, ingests a matching event, and verifies delivered `X-Signature` against HMAC independently computed with the stored secret. _Satisfied by:_ Task 10 (wiring), Task 11 (test).
-@@ -115 +96 @@
+@@ -115 +97 @@
 -- [ ] **Step 4: Run test to verify it passes**
 +### File Structure
-@@ -117,2 +98 @@
+@@ -117,2 +99 @@
 -Run: `pytest tests/path/test.py::test_name -v`
 -Expected: PASS
 +Map every created/modified file and its responsibility before tasks. Use clear interfaces and focused files; co-locate files that change together, split by responsibility rather than technical layer. Follow existing conventions. Do not unilaterally restructure large-file codebases; a split of an unwieldy file being changed may be planned with rationale. Each task produces coherent, self-contained changes.
-@@ -120 +100 @@
+@@ -120 +101 @@
 -- [ ] **Step 5: Commit**
 +### Task and slice structure
-@@ -122,5 +102,3 @@
+@@ -122,5 +103,3 @@
 -```bash
 -git add tests/path/test.py src/path/file.py
 -git commit -m "feat: add specific feature"
@@ -174,10 +175,10 @@ index b1613eb..84b4d78 100644
 +Use steps where sequence, dependencies, or verification affect execution. Choose task boundaries that produce a coherent result that can be verified independently. When contiguous tasks share the same module or area, group them under `## Slice N: [Module or Area]` so `plan-implement` can keep one persistent slice-implementer subagent warm across them; otherwise `plan-implement` groups contiguous same-module tasks into slices at runtime.
 +
 +Mark each task `**Risk:** standard | high`. Flag `high` on authorization, privacy, persistence/migrations, concurrency, or shared cross-module/package contracts so `plan-implement` triggers an intermediate clean-room review checkpoint before dependent slices build on it.
-@@ -128 +106 @@
+@@ -128 +107 @@
 -## No Placeholders
 +Commit boundary and owner follow the selected execution mode and explicit authority; a plan does not grant commit or PR permission. For `plan-implement`, slice-implementer subagents hand off verified uncommitted diffs and `plan-implement` commits each accepted slice on the plan branch only when authorized. Inline execution commits only when explicitly assigned and authorized.
-@@ -130,7 +108,2 @@
+@@ -130,7 +109,2 @@
 -Every step must contain the actual content an engineer needs. These are **plan failures** — never write them:
 -- "TBD", "TODO", "implement later", "fill in details"
 -- "Add appropriate error handling" / "add validation" / "handle edge cases"
@@ -187,20 +188,20 @@ index b1613eb..84b4d78 100644
 -- References to types, functions, or methods not defined in any task
 +```md
 +### Task N: [Name]
-@@ -138,5 +111 @@
+@@ -138,5 +112 @@
 -## Remember
 -- Exact file paths always
 -- Complete code in every step — if a step changes code, show the code
 -- Exact commands with expected output
 -- DRY, YAGNI, TDD, frequent commits
 +**Expected outcome:** [Observable result this task delivers within its scope.]
-@@ -144 +113 @@
+@@ -144 +114 @@
 -## Self-Review
 +**Satisfies:** REQ-003, REQ-007
-@@ -146 +115 @@
+@@ -146 +116 @@
 -After writing the complete plan, look at the spec with fresh eyes and check the plan against it. This is a checklist you run yourself — not a subagent dispatch.
 +**Risk:** standard | high
-@@ -148 +117,8 @@
+@@ -148 +118,8 @@
 -**1. Spec coverage:** Skim each section/requirement in the spec. Can you point to a task that implements it? List any gaps.
 +**Files:** [Exact paths and ownership.]
 +
@@ -210,20 +211,20 @@ index b1613eb..84b4d78 100644
 +- [ ] [Implement the behavior using the identified entry point and existing contracts.]
 +- [ ] [Run the relevant check and record the result against the cited REQs.]
 +```
-@@ -150 +126 @@
+@@ -150 +127 @@
 -**2. Placeholder scan:** Search your plan for red flags — any of the patterns from the "No Placeholders" section above. Fix them.
 +## Completeness and self-review
-@@ -152 +128,5 @@
+@@ -152 +129,5 @@
 -**3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
 +Provide exact paths, relevant existing symbols or planned interfaces, and
 +runnable verification commands with expected results. Include exact code
 +or data shapes when they encode an agreed contract, a decision, or a test
 +case whose details affect correctness. Resolve placeholders and give each
 +task enough context to execute and verify its outcome.
-@@ -154 +134 @@
+@@ -154 +135 @@
 -If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 +Review yourself first, with the spec and fresh eyes:
-@@ -156 +136,8 @@
+@@ -156 +137,8 @@
 -## Execution Handoff
 +1. Map every spec requirement to a `REQ`; add gaps.
 +2. Scan architecture, context, tasks, comments for MUST/SHALL/REQUIRED/"has to"/"ensure that"/"always"/"never". Capture each obligation, especially cross-cutting constraints, in the inventory.
@@ -233,28 +234,28 @@ index b1613eb..84b4d78 100644
 +6. Verify that each task's expected outcome follows from its mapped REQs and that high-risk tasks are marked `high`.
 +   Resolve placeholders and fill gaps in paths, contracts, or checks.
 +7. Check later types, signatures, and property names match earlier definitions.
-@@ -158 +145 @@
+@@ -158 +146 @@
 -After saving the plan, offer execution choice:
 +Fix issues inline. Preserve required content even under deadline pressure.
-@@ -160 +147 @@
+@@ -160 +148 @@
 -**"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Two execution options:**
 +### Design review before implementation
-@@ -162 +149 @@
+@@ -162 +150 @@
 -**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
 +Before the first task, close the design review of [spec launch](../development-process/references/spec-launch.md) on the plan and its tasks, with the same reviewer, scope, and owner decisions. Record the review (reviewer, date, findings, and how each was closed) in the plan under `## Design Review`; no task starts without it.
-@@ -164 +151 @@
+@@ -164 +152 @@
 -**2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
 +## Execution handoff
-@@ -166 +153 @@
+@@ -166 +154 @@
 -**Which approach?"**
 +After saving, report the `.mdx` path. If the user already authorized execution, choose an available mode consistent with their instructions and continue. Otherwise, present appropriate choices and wait for authorization:
-@@ -168,3 +155,2 @@
+@@ -168,3 +156,2 @@
 -**If Subagent-Driven chosen:**
 -- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
 -- Fresh subagent per task + two-stage review
 +1. **Plan implementation** — use `plan-implement` for multi-task plans requiring dependency-aware slice subagents, L1–L3 verification, high-risk review checkpoints, and a plan-level PR.
 +2. **Inline execution** — small or tightly coupled work with explicit checkpoints; fallback when subagent execution is unavailable.
-@@ -172,3 +158 @@
+@@ -172,3 +159 @@
 -**If Inline Execution chosen:**
 -- **REQUIRED SUB-SKILL:** Use superpowers:executing-plans
 -- Batch execution with checkpoints for review

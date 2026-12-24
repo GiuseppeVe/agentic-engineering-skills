@@ -60,7 +60,7 @@ flowchart TD
 
 1. Inspect only missing context needed to describe the current system. Use the project domain glossary and respect applicable ADRs. Reuse prior exploration.
 
-For a wide design (several plans, threads, or repositories), the spec is one of three deliverables: the spec, the ADRs for its architectural or contract decisions, and a contracts map naming each shared contract's producer, consumer, and first concrete proof. Slices, any separate plan, and the Design Review come when each package launches, against the then-current Git base (see [spec launch](../development-process/references/spec-launch.md)).
+For a wide design (several plans, threads, or repositories), the spec is one of three deliverables: the spec, the ADRs for its architectural or contract decisions, and a contracts map naming each shared contract's producer, consumer, and first concrete proof, the spec's holder, and each plan's identifier, `REQ-NNN`, and area. Slices, any separate plan, and the Design Review come when each package launches, against the then-current Git base (see [spec launch](../development-process/references/spec-launch.md)).
 
 2. If the project maintains an implementation-findings or recurring-gaps log, check it for past issues in this area. Address recurring failures explicitly as requirements, constraints, or open questions. If a relevant log is unavailable, disclose that limit.
 
@@ -82,7 +82,7 @@ For a wide design (several plans, threads, or repositories), the spec is one of 
 >
 > **Downstream execution:** State the executor selected explicitly by the user or applicable project instructions. If none is selected, write "Executor selection pending at launch."
 
-**Status:** State "Ready for launch - approved by <who>, <date>" only when remaining questions do not block safe, testable implementation and the user, or whoever the mandate delegates, has approved this content. Write "Awaiting approval" when only that approval is missing. Otherwise write "Draft - blocked" and identify the blocking Open Questions. A later change to what a requirement means returns the status to "Awaiting approval". A behavior model awaiting owner approval, unknown required invariants, unresolved requirements that prevent acceptance criteria, and unaccepted defaults needed to settle those decisions are blockers. Nonblocking executor selection or tracker setup remains explicitly pending without inventing a decision.
+**Status:** State "Ready for launch - approved by <who>, <date>" only when remaining questions do not block safe, testable implementation and the user, or whoever the mandate delegates, has approved this content. Write "Awaiting approval" when only that approval is missing. Otherwise write "Draft - blocked" and identify the blocking Open Questions. A later added, dropped, or changed requirement returns the status to "Awaiting approval". A behavior model awaiting owner approval, unknown required invariants, unresolved requirements that prevent acceptance criteria, and unaccepted defaults needed to settle those decisions are blockers. Nonblocking executor selection or tracker setup remains explicitly pending without inventing a decision.
 
 ---
 

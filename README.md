@@ -95,8 +95,8 @@ The master selects relevant specialist routes within the authorized scope. These
 | Bounded or creative design | `Brainstorming` | Clarify intent before changes. |
 | Consequential or disputed design | `Grilling` | Pressure-test assumptions. |
 | Agreed design | `To Spec` | Create standalone specification. |
-| Migrations, access changes, or several repositories | `Writing Plans` | Create a separate traceable implementation plan. |
-| Implementation program with multiple approved plans | `Coordinating Implementation Plans` | Coordinate compatible plan threads in parallel and track dependencies. |
+| Migrations, access changes, several repositories, or an explicit request | `Writing Plans` | Create a separate traceable implementation plan. |
+| Implementation program with multiple plans | `Coordinating Implementation Plans` | Coordinate compatible plan threads in parallel and track dependencies. |
 | One approved spec or plan | `Plan Implement` | Launch from the spec, then coordinate dependency-ready slices with persistent slice-implementer subagents, L1–L3 verification, and high-risk native review checkpoints. |
 | Small, well-understood implementation | Inline with `Test-Driven Development` | Implement directly with red-green-refactor, deterministic checks, and explicit checkpoints without plan-level orchestration. |
 | Repository cleanup across responsibilities | `Deslopping Cleanup` | Investigate candidates, review evidence, and commit verified cleanup batches. |
@@ -237,7 +237,7 @@ Selective copying is advanced and can remove workflow stages. See [selective ins
 
 Version 1.1 introduced graph workflows: instead of managing one chat at a time, I start with a master orchestrator that coordinates the work.
 
-For research and design, the master delegates focused investigations and brings the results together. For implementation, a second master coordinates approved plans, running compatible plan threads in parallel while each plan handles its tasks and reviews in sequence.
+For research and design, the master delegates focused investigations and brings the results together. For implementation, a second master coordinates the plans launched from approved specs, running compatible plan threads in parallel while each plan handles its tasks and reviews in sequence.
 
 Version 1.2 makes this plugin the single source of my general development process. The `development-process` skill carries the process and orchestration rules, and the orchestration skills point to it instead of restating them or pointing at one project's documents. The PR lifecycle hooks, the PR preflight verifier and its marker are removed: enforcement inside agent sessions slowed the work down, so the rules are now short guidance and each repository keeps its own git hooks and CI.
 

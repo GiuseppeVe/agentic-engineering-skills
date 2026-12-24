@@ -147,8 +147,8 @@ test('README documents conditional workflow routing and example', () => {
     ['Bounded or creative design', 'Brainstorming'],
     ['Consequential or disputed design', 'Grilling'],
     ['Agreed design', 'To Spec'],
-    ['Migrations, access changes, or several repositories', 'Writing Plans'],
-    ['Implementation program with multiple approved plans', 'Coordinating Implementation Plans'],
+    ['Migrations, access changes, several repositories, or an explicit request', 'Writing Plans'],
+    ['Implementation program with multiple plans', 'Coordinating Implementation Plans'],
     ['One approved spec or plan', 'Plan Implement'],
     ['Small, well-understood implementation', 'Inline with `Test-Driven Development`'],
   ]) {
