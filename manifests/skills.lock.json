@@ -44,7 +44,7 @@
       "name": "cleaning-repo-with-knip",
       "sourceType": "original",
       "localSha256": "28a98f64346608796e0d110e71a97865a2f8a4109015ae83c60e3655afc6ba99",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -72,7 +72,7 @@
       "name": "coordinating-implementation-specs",
       "sourceType": "original",
       "localSha256": "aac5e20653155c88eb70a4c15fa298f8d123f96b83f0221176a07e11d99290ae",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": [
@@ -103,7 +103,7 @@
       "name": "deslopping-cleanup",
       "sourceType": "original",
       "localSha256": "f99e4884337f29e6bbc80ffff91a4b99970952f860807dc4253f82df25576ace",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": [
@@ -114,7 +114,7 @@
       "name": "development-process",
       "sourceType": "original",
       "localSha256": "a30d6f4edb5430790fa33619052abb75251c1055d5dd9bc705c1d709a529b7dc",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -273,7 +273,7 @@
       "name": "marketing-screenshots",
       "sourceType": "original",
       "localSha256": "21a921540ab23333cf8833fc9be87e2c38f9eb653f7ea57185f7dc5a3852229d",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -282,7 +282,7 @@
       "name": "master-orchestrator",
       "sourceType": "original",
       "localSha256": "1588f4f6f293f359cad8b0192cbb4bd75b8588136f311590f08d97f49ec5ee5a",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -291,7 +291,7 @@
       "name": "mdx-to-html",
       "sourceType": "original",
       "localSha256": "122c491403b0af0e9d0bd75929748fa3e522fefd599869c7fa6a5a1abce61dd9",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -321,7 +321,7 @@
       "name": "setup-goal",
       "sourceType": "original",
       "localSha256": "3c5a58ebbf6bae50513103b03635d13f39bc7c519c977e6a8e38239643024db5",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -330,7 +330,7 @@
       "name": "setup-harness-evaluation",
       "sourceType": "original",
       "localSha256": "92790d23645ecd4516bd91644d41b294933999c948e77ff296917ec3b4f2c5b1",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -339,7 +339,7 @@
       "name": "setup-workflow-comparison",
       "sourceType": "original",
       "localSha256": "1905cce8610938a481a9c4fec92feae519d3eb126ffd9a81bddaa5f413f9be6d",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -348,7 +348,7 @@
       "name": "simplify",
       "sourceType": "original",
       "localSha256": "01580967cf54a9a546601d57b147cf1849c3815286157efe1ab2ef4c93ea609a",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
@@ -357,7 +357,7 @@
       "name": "spec-implement",
       "sourceType": "original",
       "localSha256": "ccc0f42acade4677f30cba679e69694fb1edc23a4a92820a5cc739831cffa70d",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": [
@@ -449,7 +449,7 @@
       "name": "writing-for-agents",
       "sourceType": "original",
       "localSha256": "0071124a923559493bc8924a90fb87bceb048d31ad2ce785fa4281d7c506bfa7",
-      "releaseCommit": "90c5477efdba30800a6738dc0a8123c1b9d48f6d",
+      "releaseCommit": "686df5a0ac35ca2da32b3a0e7673a620307eaa09",
       "license": "MIT",
       "payloadType": "directory",
       "dependencies": []
