@@ -147,9 +147,9 @@ test('README documents conditional workflow routing and example', () => {
     ['Bounded or creative design', 'Brainstorming'],
     ['Consequential or disputed design', 'Grilling'],
     ['Agreed design', 'To Spec'],
-    ['Multi-step implementation', 'Writing Plans'],
+    ['Migrations, access changes, or several repositories', 'Writing Plans'],
     ['Implementation program with multiple approved plans', 'Coordinating Implementation Plans'],
-    ['One implementation plan', 'Plan Implement'],
+    ['One approved spec or plan', 'Plan Implement'],
     ['Small, well-understood implementation', 'Inline with `Test-Driven Development`'],
   ]) {
     const cell = path.includes('`') ? path : `\`${path}\``;
