@@ -118,6 +118,8 @@ A `PostToolUse` hook starts the repository’s `npm run gates:pr` in the backgro
 
 After an edit tool modifies JS/TS files (`Edit`, `Write`, `MultiEdit`, `apply_patch`), a second `PostToolUse` hook (`edit-lint.mjs`) runs the repository's local Oxlint in fast syntactic read-only mode on only the edited files when `.oxlintrc.json` and local `oxlint` are present, returning only blocking errors and staying silent otherwise. Shared presets live in [`standards/static-analysis/`](standards/static-analysis/README.md).
 
+Two notices keep spec work easy to follow. The edit hook reports a spec mandate that lists five or more files of one folder instead of the folder. The pull request notice hook (`simplify-review.mjs`) reports a ready spec pull request whose description has no `## Attriti` section. Neither blocks anything.
+
 The plugin ships no reminder or verifier hook. Earlier versions added `PostToolUse` reminders after PR creation and after merge, together with a PR preflight verifier and a comment marker. Version 1.2 removed them: the steps they repeated now live as short rules in [`development-process`](plugins/agentic-engineering-skills/skills/development-process/SKILL.md), and a repository keeps its own git hooks and CI as its gates.
 
 The hook needs Node.js 22 or newer. Codex requires the plugin hooks to be reviewed and trusted before a fresh session; Claude Code also needs the plugin and hook configuration enabled. The [plugin hooks guide](docs/plugin-hooks.md) documents setup and coverage limits.

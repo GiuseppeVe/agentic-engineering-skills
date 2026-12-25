@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractEditedPaths, isIgnoredWithinRepo, resolveLintContext, run } from '../plugins/agentic-engineering-skills/hooks/edit-lint.mjs';
+import { crowdedFolders, extractEditedPaths, isIgnoredWithinRepo, resolveLintContext, run } from '../plugins/agentic-engineering-skills/hooks/edit-lint.mjs';
 
 const hookScript = fileURLToPath(new URL('../plugins/agentic-engineering-skills/hooks/edit-lint.mjs', import.meta.url));
 
@@ -162,4 +162,35 @@ test('hook ignores failed or malformed tool events', () => {
   assert.equal(run('not json'), null);
   assert.equal(run(JSON.stringify({ is_error: true, tool_input: { file_path: 'a.ts' } })), null);
   assert.equal(run(JSON.stringify({ tool_response: { exitCode: 1 }, tool_input: { file_path: 'a.ts' } })), null);
+});
+
+const mandateText = (paths, eol = '\n') => ['# Mandate', '', '```json', JSON.stringify({ plan: '428-b', branch: 'feat/x', revision: 2, paths, shared: [] }, null, 2), '```', ''].join('\n').replaceAll('\n', eol);
+const filesOf = (folder, count) => Array.from({ length: count }, (_, index) => `${folder}/file-${index}.ts`);
+
+test('crowdedFolders reports folders listed file by file, largest first', () => {
+  const paths = [...filesOf('src/a', 5), ...filesOf('src/b', 7), ...filesOf('src/c', 4), 'src/d/**', 'README.md'];
+  assert.deepEqual(crowdedFolders(mandateText(paths)), [['src/b', 7], ['src/a', 5]]);
+  assert.deepEqual(crowdedFolders(mandateText(paths, '\r\n')), [['src/b', 7], ['src/a', 5]]);
+  assert.deepEqual(crowdedFolders(mandateText(['src/a/**'])), []);
+  assert.deepEqual(crowdedFolders('# Notes\n\n```json\n{ "paths": ["a/1", "a/2", "a/3", "a/4", "a/5"] }\n```\n'), []);
+  assert.deepEqual(crowdedFolders('```json\n{ broken\n```\n'), []);
+  assert.deepEqual(crowdedFolders('no block'), []);
+});
+
+test('hook reports a mandate that lists files instead of their folder', () => {
+  const { base, repo } = makeTempRepo({ withConfig: false, withOxlint: false });
+  try {
+    const target = path.join(repo, 'mandate.md');
+    const input = JSON.stringify({ tool_name: 'Write', cwd: repo, tool_input: { file_path: target } });
+    writeFileSync(target, mandateText(filesOf('src/a', 5)));
+    const result = spawnSync(process.execPath, [hookScript], { input, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /^\[mandate\] mandate\.md .*src\/a \(5\)/);
+    writeFileSync(target, mandateText(['src/a/**']));
+    assert.equal(run(input), null);
+    rmSync(target);
+    assert.equal(run(input), null);
+  } finally {
+    cleanup(base);
+  }
 });

@@ -1,5 +1,15 @@
 # Release verification report
 
+## v1.13.0 release: 2026-12-26
+
+Bumps the plugin, both marketplaces, and the package to `1.13.0`. A review of recent spec work found mandates that listed hundreds of single files, each new file costing a revision, and deliveries without the friction section that the process asks for.
+
+- `edit-lint.mjs` also reads edited spec mandates and sends a `[mandate]` notice when `paths` names five or more single files of one folder. `spec-mandate.md` says to grant folders and to keep files of other specs under `shared`.
+- `simplify-review.mjs` also acts when a PR becomes ready: if the description names a spec and has no `## Attriti` section, it sends a `[friction]` notice. It sends nothing to hosts with `toolCall` payloads.
+- `programme-messages.md` no longer asks for a report file named after a hash. A delivery that precedes the PR returns its block in the final message and copies it to the PR later.
+
+@@PAYLOAD@@
+
 ## v1.12.0 release: 2026-12-24
 
 Bumps the plugin, both marketplaces, and the package to `1.12.0`. The spec replaces the implementation plan, two skills take names that say so, and `writing-plans` and `archify` leave the package.
