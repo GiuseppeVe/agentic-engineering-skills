@@ -18,4 +18,4 @@ Read only the reference needed for the task:
 
 Repository-specific instructions override where more specific: exact gate commands, status names, static-analysis configs, and document paths live in the receiving repository. Operator-local defaults (workspace index, machines, model routing, report language) live in the operator workspace, not here.
 
-For a repository's linked worktree inventory and safe removal of merged clean worktrees: `node scripts/worktrees.mjs` (read-only; `--remove-merged --yes` removes only merged clean worktrees and never deletes branches).
+For a repository's linked worktree inventory: `node scripts/worktrees.mjs` (read-only). `--remove <worktree>` removes one you own, by name, and refuses it when unmerged, dirty, or holding links or ignored files. A worktree just created by another session also reads `merged-clean`: never remove from that class in bulk.

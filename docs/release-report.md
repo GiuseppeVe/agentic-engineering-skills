@@ -1,5 +1,16 @@
 # Release verification report
 
+## v1.13.1 release: 2026-12-26
+
+Bumps the plugin, both marketplaces, and the package to `1.13.1`. The bulk worktree removal could delete the worktree another session had just created: from the base, it looks the same as a merged one.
+
+- `worktrees.mjs --remove-merged --yes` is gone. `--remove <worktree>` removes the named worktrees only, and keeps their branches.
+- It refuses a worktree that is unmerged or dirty, that contains another worktree or files hidden from `git status`, whose `node_modules` is a junction, or that holds ignored files other than a `node_modules` folder without `--discard-ignored`.
+- A PR counts as merged only when it landed on the base, not on a package branch, with the current HEAD, and the inventory shows the target branch of each PR.
+- `development-process` and its daily workflow say to remove only your own worktrees, by name.
+
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:2f96a6206f129516e60ed66ce73af5397fbfa1708480e29010649c744f6118b7`, Claude Code `sha256:80dd9ac2cf4bf4b23615285dcfd203562f20dd35b9cbae45387257420686a576`, and full tree `sha256:97307d745120361e0e7bb01350a59974eee3af1fd789796e3e7099a54560a269`. These installs check packaging only: they run no hook and no model. No hook changed, so Codex keeps its approval.
+
 ## v1.13.0 release: 2026-12-26
 
 Bumps the plugin, both marketplaces, and the package to `1.13.0`. A review of recent spec work found mandates that listed hundreds of single files, each new file costing a revision, and deliveries without the friction section that the process asks for.
