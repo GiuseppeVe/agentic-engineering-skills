@@ -34,7 +34,7 @@ Map changed behavior and acceptance criteria to existing behavioral tests, using
 
 - **Look for the neighbour.** Search the tests that already reach the behavior. When one suffices, add nothing. When one is weaker, strengthen or replace it in the same change, so one test per behavior remains.
 - **Title equals assertions.** The title claims only what the assertions check.
-- **Rejections need a passing twin.** The same input without the defect is accepted, and the rejection asserts the exact code or message. Otherwise an earlier, unrelated failure satisfies the test.
+- **Rejections need a passing twin.** The same input without the defect is accepted, and the rejection asserts the specific error code or type; when only the message identifies the rule, match the part that names it. Otherwise an earlier, unrelated failure satisfies the test.
 - **Test a shared rule once, where it lives.** For each caller, test only that the rule is wired in.
 
 ## RED → GREEN → REFACTOR

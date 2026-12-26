@@ -26,7 +26,7 @@ index 0000000..abf0390
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/test-driven-development/SKILL.md b/test-driven-development/SKILL.md
-index 60d2609..326a03a 100644
+index 60d2609..adf76cd 100644
 --- a/test-driven-development/SKILL.md
 +++ b/test-driven-development/SKILL.md
 @@ -3 +3 @@
@@ -90,7 +90,7 @@ index 60d2609..326a03a 100644
 -## Red-Green-Refactor
 +- **Look for the neighbour.** Search the tests that already reach the behavior. When one suffices, add nothing. When one is weaker, strengthen or replace it in the same change, so one test per behavior remains.
 +- **Title equals assertions.** The title claims only what the assertions check.
-+- **Rejections need a passing twin.** The same input without the defect is accepted, and the rejection asserts the exact code or message. Otherwise an earlier, unrelated failure satisfies the test.
++- **Rejections need a passing twin.** The same input without the defect is accepted, and the rejection asserts the specific error code or type; when only the message identifies the rule, match the part that names it. Otherwise an earlier, unrelated failure satisfies the test.
 +- **Test a shared rule once, where it lives.** For each caller, test only that the rule is wired in.
 @@ -49,9 +40 @@
 -```dot
