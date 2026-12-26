@@ -40,9 +40,7 @@ function readDiff(root, ref) {
   return execFileSync('git', ['diff', '--no-ext-diff', '--no-textconv', '--find-renames', '--numstat', '-z', `${baseRefOid}...${headRefOid}`, '--'], options);
 }
 
-// The PR may live in the repository named by `-R`, not in the one of the working directory.
-export function bodyArgs(ref, toolInput) {
-  const repo = /\s(?:-R|--repo)[\s="'\\]*([\w./:-]+)/.exec(JSON.stringify(toolInput))?.[1];
+export function bodyArgs({ ref, repo }) {
   return ['pr', 'view', ...(ref ? [ref] : []), ...(repo ? ['--repo', repo] : []), '--json', 'body'];
 }
 
@@ -53,7 +51,7 @@ function readBody(root, args) {
 // A PR names its spec in a `Spec:` line; `Plan:` is the line of specs launched before plans were retired.
 // An ID or a path holds a digit, a dash or a slash: `none` and prose after the colon do not count.
 export function missesFriction(body) {
-  return typeof body === 'string' && /^[ \t>*_-]*(?:Spec|Plan)(?: ID)?\**:[ \t*_`"']*(?!n\/a\b)(?=\S*[-/\d])[^\s*_`"'-]/im.test(body) && !/^## Attriti\b/m.test(body);
+  return typeof body === 'string' && /^[ \t>*_-]*(?:Spec|Plan)(?: ID)?\**:[ \t*_`"']*(?!n\/a(?![a-z\d/-]))(?=\S*[-/\d])[^\s*_`"'-]/im.test(body) && !/^## Attriti\b/m.test(body);
 }
 
 const notice = (additionalContext) => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } });
@@ -67,7 +65,7 @@ export function run(text, diff = readDiff, body = readBody) {
     const root = findGitRoot(event.cwd);
     if (!root) return null;
     if (event.action !== 'draft') {
-      return missesFriction(body(root, bodyArgs(event.ref, input.tool_input)))
+      return missesFriction(body(root, bodyArgs(event)))
         ? notice('[friction] This spec PR is ready but its description has no `## Attriti` section. Add the delivery block from the spec-implement programme messages: one to three incidents, or `nessun attrito`. Edit the description only; do not push for this.')
         : null;
     }

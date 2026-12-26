@@ -61,6 +61,7 @@ test('extractEditedPaths handles Claude Edit/Write/MultiEdit and Codex apply_pat
     '@@',
     '-const a = 1;',
     '+const a = 2;',
+    '*** Move to: src/moved.mjs',
     '*** Add File: src/helper.js',
     '+export const ok = true;',
     '*** Delete File: src/old.ts',
@@ -72,7 +73,7 @@ test('extractEditedPaths handles Claude Edit/Write/MultiEdit and Codex apply_pat
   );
   assert.deepEqual(
     extractEditedPaths({ cwd, tool_input: { input: patch } }),
-    [path.resolve(cwd, 'src/worker.mjs'), path.resolve(cwd, 'src/helper.js')],
+    [path.resolve(cwd, 'src/worker.mjs'), path.resolve(cwd, 'src/moved.mjs'), path.resolve(cwd, 'src/helper.js')],
   );
 });
 

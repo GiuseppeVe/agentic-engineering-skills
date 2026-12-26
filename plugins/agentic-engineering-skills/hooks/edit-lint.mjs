@@ -79,7 +79,7 @@ export function extractEditedPaths(input, extension = LINTABLE_EXT) {
 
 function extractPatchPaths(text, out) {
   for (const line of text.split(/\r?\n/)) {
-    const match = /^\*\*\*\s+(?:Update|Add)\s+File:\s+(.+?)\s*$/.exec(line);
+    const match = /^\*\*\*\s+(?:(?:Update|Add)\s+File|Move\s+to):\s+(.+?)\s*$/.exec(line);
     if (match?.[1]) out.push(match[1]);
   }
 }

@@ -5,8 +5,8 @@
 Bumps the plugin, both marketplaces, and the package to `1.13.0`. A review of recent spec work found mandates that listed hundreds of single files, each new file costing a revision, and deliveries without the friction section that the process asks for.
 
 - `edit-lint.mjs` also reads edited spec mandates and sends a `[mandate]` notice when `paths` names five or more single files of one folder. `spec-mandate.md` says to grant folders and to keep files of other specs under `shared`.
-- `simplify-review.mjs` also acts when a PR becomes ready: if the description names a spec and has no `## Attriti` section, it sends a `[friction]` notice. It sends nothing to hosts with `toolCall` payloads.
-- `edit-lint.mjs` reads the patch that Codex sends in `tool_input.command`. Before, no `apply_patch` edit in that shape reached the lint.
+- `simplify-review.mjs` also acts when a PR becomes ready: if the description names a spec and has no `## Attriti` section, it sends a `[friction]` notice. The description is read from the repository the `gh` command names. It sends nothing to hosts with `toolCall` payloads.
+- `edit-lint.mjs` reads the patch that Codex sends in `tool_input.command`. Before, no `apply_patch` edit in that shape reached the lint. A renamed file is read under its new name.
 - The PR phase asks for the `Spec:` line in every PR, not only in those towards a package branch.
 - `programme-messages.md` no longer asks for a report file named after a hash. A delivery that precedes the PR returns its block in the final message and copies it to the PR later.
 

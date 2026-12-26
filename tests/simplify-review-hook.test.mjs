@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { pullRequestEvent } from '../plugins/agentic-engineering-skills/hooks/pr-gates.mjs';
 import { bodyArgs, missesFriction, run } from '../plugins/agentic-engineering-skills/hooks/simplify-review.mjs';
 
 test('draft hook emits context only when both thresholds are reached', (t) => {
@@ -34,23 +35,27 @@ test('draft hook emits context only when both thresholds are reached', (t) => {
 });
 
 test('missesFriction reads the spec line and the Attriti section of a PR description', () => {
-  for (const line of ['Spec: 428-b', 'Plan: 428-b\r', '- Spec: `docs/work/specs/a.mdx`', '**Spec:** ir-app', 'Summary\n\nSpec ID: 580\n']) {
+  for (const line of ['Spec: 428-b', 'Plan: 428-b\r', '- Spec: `docs/work/specs/a.mdx`', '**Spec:** ir-app', 'Spec: none-x', 'Summary\n\nSpec ID: 580\n']) {
     assert.equal(missesFriction(line), true, line);
     assert.equal(missesFriction(`${line}\n\n## Attriti\r\n\nnessun attrito\n`), false, line);
   }
   const without = [
-    'Spec: none', 'Spec: none\r\n', 'Plan: `none`', 'Plan: none (note 12)', 'Spec: _none_', 'Spec: "none"', 'Spec: n/a', 'Spec: -',
+    'Spec: none', 'Spec: none\r\n', 'Plan: `none`', 'Plan: none (note 12)', 'Spec: _none_', 'Spec: "none"', 'Spec: n/a', 'Spec: _n/a_', 'Spec: -',
     '- **Spec**: amendment on top', 'Spec:\nnext-line', 'No marker', '', null,
   ];
   for (const body of without) assert.equal(missesFriction(body), false, String(body));
 });
 
-test('bodyArgs reads the PR in the repository the command names', () => {
-  assert.deepEqual(bodyArgs('12', { command: 'gh pr ready 12' }), ['pr', 'view', '12', '--json', 'body']);
-  assert.deepEqual(bodyArgs(null, { command: 'gh pr ready' }), ['pr', 'view', '--json', 'body']);
-  for (const flag of ['-R acme/other', '--repo acme/other', '--repo=acme/other', '--repo "acme/other"']) {
-    assert.deepEqual(bodyArgs('12', { command: `gh pr ready 12 ${flag}` }), ['pr', 'view', '12', '--repo', 'acme/other', '--json', 'body'], flag);
-  }
+test('the description is read from the repository the gh command names', () => {
+  const args = (command) => bodyArgs(pullRequestEvent({ tool_name: 'Bash', tool_input: { command }, cwd: process.cwd(), tool_response: '' }));
+  const here = ['pr', 'view', '12', '--json', 'body'];
+  const other = ['pr', 'view', '12', '--repo', 'acme/other', '--json', 'body'];
+  for (const command of ['gh pr ready 12', 'gh pr view 9 --repo acme/a && gh pr ready 12', 'grep -R foo src && gh pr ready 12']) assert.deepEqual(args(command), here, command);
+  for (const command of [
+    'gh pr ready 12 -R acme/other', 'gh pr ready 12 -Racme/other', 'gh pr ready 12 --repo=acme/other', 'gh pr ready 12 --repo "acme/other"',
+    'gh -R acme/other pr ready 12', 'gh pr ready 12 \\\n-R acme/other', 'GH_REPO=acme/other gh pr ready 12', 'gh pr view 9 -R acme/a; gh pr ready 12 -R acme/other',
+  ]) assert.deepEqual(args(command), other, command);
+  assert.deepEqual(args('gh pr ready'), ['pr', 'view', '--json', 'body']);
 });
 
 test('ready hook emits one friction notice for a spec PR without the section', (t) => {
