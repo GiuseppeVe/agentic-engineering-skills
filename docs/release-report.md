@@ -9,7 +9,7 @@ Bumps the plugin, both marketplaces, and the package to `1.13.1`. The bulk workt
 - A PR counts as merged only when it landed on the base, not on a package branch, with the current HEAD, and the inventory shows the target branch of each PR.
 - `development-process` and its daily workflow say to remove only your own worktrees, by name.
 
-The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:4cada7a909857d984fe038bd9247e41f3bf50d936b3f51ce9a8a081321cf84ee`, Claude Code `sha256:ae8549483d363c3103e2c5106c203ceab1d4db2388498d24e72c61de0f0dedf2`, and full tree `sha256:71633bba017de6e3cd24ecf87a5508b2dba6b6056f01dbf81547654e6f7bf5c4`. These installs check packaging only: they run no hook and no model. No hook changed, so Codex keeps its approval.
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:2f96a6206f129516e60ed66ce73af5397fbfa1708480e29010649c744f6118b7`, Claude Code `sha256:80dd9ac2cf4bf4b23615285dcfd203562f20dd35b9cbae45387257420686a576`, and full tree `sha256:97307d745120361e0e7bb01350a59974eee3af1fd789796e3e7099a54560a269`. These installs check packaging only: they run no hook and no model. No hook changed, so Codex keeps its approval.
 
 ## v1.13.0 release: 2026-12-26
 
