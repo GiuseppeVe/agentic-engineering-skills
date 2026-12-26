@@ -111,8 +111,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:2f96a6206f129516e60ed66ce73af5397fbfa1708480e29010649c744f6118b7",
-        "fullTreeHash": "sha256:97307d745120361e0e7bb01350a59974eee3af1fd789796e3e7099a54560a269"
+        "treeHash": "sha256:1a8cd43c4eeffa41381d1756cb2adf3a1637d4f59ae7e8f8fd038db56226244a",
+        "fullTreeHash": "sha256:3e804d5dcecd28b4b26246deba051ee1d08d4018b553c7d2f93cdebe4944fbb9"
       },
       "commands": [
         {
@@ -202,8 +202,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:80dd9ac2cf4bf4b23615285dcfd203562f20dd35b9cbae45387257420686a576",
-        "fullTreeHash": "sha256:97307d745120361e0e7bb01350a59974eee3af1fd789796e3e7099a54560a269"
+        "treeHash": "sha256:5db5e606e824421de1a3941f6687c5e579c779df2ed10d16ec4ff3c6d90e154c",
+        "fullTreeHash": "sha256:3e804d5dcecd28b4b26246deba051ee1d08d4018b553c7d2f93cdebe4944fbb9"
       },
       "commands": [
         {

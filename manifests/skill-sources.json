@@ -288,7 +288,7 @@
       "upstreamPath": "skills/test-driven-development/",
       "localPath": "test-driven-development/",
       "localRoot": "projectSkills",
-      "changeNotice": "Condensed cross-host TDD guidance with bug-fix red-reproduction, modern verification oracles, explicit behavioral coverage-gap assessment, and host metadata.",
+      "changeNotice": "Condensed cross-host TDD guidance with bug-fix red-reproduction, modern verification oracles, explicit behavioral coverage-gap assessment, checks before adding a test, and host metadata.",
       "patchPath": "manifests/patches/test-driven-development.patch"
     },
     {
