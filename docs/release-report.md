@@ -5,8 +5,8 @@
 Bumps the plugin, both marketplaces, and the package to `1.13.1`. The bulk worktree removal could delete the worktree another session had just created: from the base, it looks the same as a merged one.
 
 - `worktrees.mjs --remove-merged --yes` is gone. `--remove <worktree>` removes the named worktrees only, and keeps their branches.
-- It refuses a worktree that is unmerged or dirty, that holds a link such as a `node_modules` junction, or that holds ignored files other than `node_modules` without `--discard-ignored`.
-- A PR merged into a package branch no longer counts as merged into the base, and the inventory shows the target branch of each PR.
+- It refuses a worktree that is unmerged or dirty, that contains another worktree or files hidden from `git status`, whose `node_modules` is a junction, or that holds ignored files other than a `node_modules` folder without `--discard-ignored`.
+- A PR counts as merged only when it landed on the base, not on a package branch, with the current HEAD, and the inventory shows the target branch of each PR.
 - `development-process` and its daily workflow say to remove only your own worktrees, by name.
 
 The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:4cada7a909857d984fe038bd9247e41f3bf50d936b3f51ce9a8a081321cf84ee`, Claude Code `sha256:ae8549483d363c3103e2c5106c203ceab1d4db2388498d24e72c61de0f0dedf2`, and full tree `sha256:71633bba017de6e3cd24ecf87a5508b2dba6b6056f01dbf81547654e6f7bf5c4`. These installs check packaging only: they run no hook and no model. No hook changed, so Codex keeps its approval.

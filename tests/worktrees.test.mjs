@@ -10,14 +10,14 @@ import { classify, inventory, parseWorktreeList } from "../plugins/agentic-engin
 const script = fileURLToPath(new URL("../plugins/agentic-engineering-skills/skills/development-process/scripts/worktrees.mjs", import.meta.url));
 
 test("classify never calls removable a worktree with local or unpublished work", () => {
-  const base = { exists: true, dirty: 0, merged: false, prState: null, prOnBase: true, unpushed: 0 };
+  const base = { exists: true, dirty: 0, merged: false, prState: null, prLanded: false, unpushed: 0 };
   assert.equal(classify({ ...base, exists: false }), "missing");
   assert.equal(classify({ ...base, merged: true }), "merged-clean");
   assert.equal(classify({ ...base, merged: true, dirty: 1 }), "dirty");
-  assert.equal(classify({ ...base, prState: "MERGED" }), "merged-clean");
-  assert.equal(classify({ ...base, prState: "MERGED", prOnBase: false }), "open-clean", "merged into a package branch only");
+  assert.equal(classify({ ...base, prState: "MERGED", prLanded: true, unpushed: null }), "merged-clean");
+  assert.equal(classify({ ...base, prState: "MERGED", prLanded: true, dirty: 1 }), "dirty");
+  assert.equal(classify({ ...base, prState: "MERGED" }), "open-clean", "merged into a package branch, or HEAD moved after the merge");
   assert.equal(classify({ ...base, prState: "MERGED", unpushed: 2 }), "unpublished");
-  assert.equal(classify({ ...base, prState: "MERGED", unpushed: null }), "unpublished");
   assert.equal(classify({ ...base, prState: "CLOSED" }), "closed-clean");
   assert.equal(classify({ ...base, prState: "OPEN" }), "open-clean");
   assert.equal(classify({ ...base, unpushed: null }), "unpublished");
@@ -96,4 +96,21 @@ test("--remove keeps ignored files unless told, and never follows a link", () =>
   assert.ok(existsSync(join(shared, "keep.js")));
   assert.equal(run(repo, "--remove", secret, "--discard-ignored").status, 0);
   assert.equal(existsSync(secret), false);
+}));
+
+test("--remove refuses inner worktrees and files that git status does not show", () => fixture(({ repo, git, add }) => {
+  const outer = add("outer"), hidden = add("hidden"), quiet = add("quiet"), named = add("named");
+  const inner = join(outer, "node_modules", "inner");
+  git(repo, "worktree", "add", "-q", "-b", "inner", inner);
+  git(hidden, "update-index", "--assume-unchanged", ".gitignore");
+  writeFileSync(join(hidden, ".gitignore"), "changed\n");
+  writeFileSync(join(named, "node_modules"), "a plain file\n");
+  git(repo, "config", "status.showUntrackedFiles", "no");
+  writeFileSync(join(quiet, ".env"), "A=1\n");
+  const { stderr } = run(repo, "--remove", outer, "--remove", hidden, "--remove", quiet, "--remove", named);
+  assert.match(stderr, /it contains other worktrees/);
+  assert.match(stderr, /does not check these files: \.gitignore/);
+  assert.match(stderr, /ignored files.*\.env/);
+  assert.match(stderr, /ignored files.*node_modules/);
+  for (const path of [inner, hidden, quiet, named]) assert.ok(existsSync(path));
 }));

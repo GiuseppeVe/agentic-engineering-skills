@@ -8,13 +8,15 @@
 //
 // The default is read-only. `--remove` removes the named worktrees, and only those,
 // with `git worktree remove` (never --force). It refuses one that is not `merged-clean`,
-// that holds a link (removal could empty the folder behind a junction), or that holds
-// ignored files other than node_modules without `--discard-ignored`. There is no bulk
+// that contains another worktree or files hidden from `git status`, whose node_modules or
+// other ignored entry is itself a link (removal could empty the folder behind a junction),
+// or that holds ignored files other than a node_modules folder without
+// `--discard-ignored`. Links inside node_modules are normal and go with it. There is no bulk
 // removal: a worktree just created from the base looks the same as a merged one, so only
 // its owner can tell them apart. It never deletes a branch or removes the main checkout.
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
@@ -25,13 +27,12 @@ export const CLASSES = ["missing", "merged-clean", "closed-clean", "open-clean",
 //   dirty      number of entries of `git status --porcelain`
 //   merged     HEAD is an ancestor of the base (also true of a worktree just created from it)
 //   prState    "MERGED" | "CLOSED" | "OPEN" | null (PR of the branch, if any)
-//   prOnBase   the PR targets the base, not a package branch
+//   prLanded   that PR was merged into the base, not a package branch, with this very HEAD
 //   unpushed   commits of HEAD missing from the branch's remote; null without a remote branch
-export function classify({ exists, dirty, merged, prState, prOnBase, unpushed }) {
+export function classify({ exists, dirty, merged, prState, prLanded, unpushed }) {
   if (!exists) return "missing";
   if (dirty > 0) return "dirty";
-  if (merged) return "merged-clean";
-  if (prState === "MERGED" && prOnBase && unpushed === 0) return "merged-clean";
+  if (merged || prLanded) return "merged-clean";
   if (unpushed === null || unpushed > 0) return "unpublished";
   if (prState === "CLOSED") return "closed-clean";
   return "open-clean";
@@ -60,7 +61,7 @@ function git(cwd, ...args) {
 
 function pullRequests(root) {
   try {
-    const out = execFileSync("gh", ["pr", "list", "--state", "all", "--limit", "1000", "--json", "number,state,headRefName,baseRefName"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const out = execFileSync("gh", ["pr", "list", "--state", "all", "--limit", "1000", "--json", "number,state,headRefName,headRefOid,baseRefName"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     const byBranch = new Map();
     for (const pr of JSON.parse(out)) if (!byBranch.has(pr.headRefName)) byBranch.set(pr.headRefName, pr);
     return byBranch;
@@ -72,20 +73,32 @@ function pullRequests(root) {
 // Number of changes and ignored entries of a worktree, a wholly ignored folder counting as one.
 // An unreadable status counts as a change, so that the worktree stays.
 function statusOf(path) {
-  const status = git(path, "-c", "core.quotePath=false", "status", "--porcelain", "--ignored");
+  const status = git(path, "-c", "core.quotePath=false", "status", "--porcelain", "--untracked-files=normal", "--ignored");
   if (status === null) return { dirty: 1, ignored: [] };
   const lines = status.split("\n").filter(Boolean);
   const ignored = lines.filter(line => line.startsWith("!! "));
-  return { dirty: lines.length - ignored.length, ignored: ignored.map(line => line.slice(3).replace(/^"|"$/g, "").replace(/\/$/, "")) };
+  return { dirty: lines.length - ignored.length, ignored: ignored.map(line => line.slice(3).replace(/^"|"$/g, "")) };
+}
+
+// Files that `git status` was told to skip (assume-unchanged, skip-worktree) and that are on disk.
+function hiddenFiles(path) {
+  const listing = git(path, "-c", "core.quotePath=false", "ls-files", "-v");
+  if (listing === null) return ["(unreadable index)"];
+  return listing.split("\n").filter(line => /^[a-zS] /.test(line)).map(line => line.slice(2).replace(/^"|"$/g, "")).filter(file => existsSync(join(path, file)));
 }
 
 const isLink = path => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
-const isDependencies = entry => /(^|\/)node_modules$/.test(entry);
+// Git ends a folder with a slash; a file or a link of the same name has none.
+const isDependencies = entry => /(^|\/)node_modules\/$/.test(entry);
 
 // Why a worktree must stay, or null when it can go.
-export function refusal(row, { discardIgnored = false } = {}) {
+export function refusal(row, { rows = [], discardIgnored = false } = {}) {
   if (!row) return "not a linked worktree of this repository";
   if (row.class !== "merged-clean") return `it is ${row.class}`;
+  const inner = rows.filter(other => other !== row && samePath(other.path).startsWith(samePath(row.path) + sep));
+  if (inner.length) return `it contains other worktrees: ${inner.map(other => other.path).join(", ")}`;
+  const hidden = hiddenFiles(row.path);
+  if (hidden.length) return `git status does not check these files: ${hidden.join(", ")}`;
   const links = row.ignored.filter(entry => isLink(join(row.path, entry)));
   if (links.length) return `unlink these first: ${links.join(", ")}`;
   const kept = row.ignored.filter(entry => !isDependencies(entry));
@@ -111,7 +124,7 @@ export function inventory(repo, base) {
     const unpushed = remote ? Number(git(main.path, "rev-list", "--count", `${remote}..${entry.head}`)) : null;
     const pr = entry.branch && prs ? prs.get(entry.branch) ?? null : null;
     return {
-      class: classify({ exists, dirty, merged, prState: pr?.state ?? null, prOnBase: pr?.baseRefName === base.replace(/^origin\//, ""), unpushed }),
+      class: classify({ exists, dirty, merged, prState: pr?.state ?? null, prLanded: pr?.state === "MERGED" && pr.headRefOid === entry.head && pr.baseRefName === base.replace(/^origin\//, ""), unpushed }),
       path: entry.path,
       branch: entry.branch ?? "(detached)",
       head: entry.head?.slice(0, 9) ?? null,
@@ -151,7 +164,7 @@ function main() {
   }
   for (const target of values.remove) {
     const row = result.rows.find(candidate => samePath(candidate.path) === samePath(target));
-    const why = refusal(row, { discardIgnored: values["discard-ignored"] })
+    const why = refusal(row, { rows: result.rows, discardIgnored: values["discard-ignored"] })
       ?? (git(result.main, "worktree", "remove", row.path) === null ? "git refused" : null);
     if (why) process.exitCode = 1;
     console.error(why ? `not removed: ${target}: ${why}` : `removed: ${target} (branch kept)`);
