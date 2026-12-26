@@ -1,5 +1,16 @@
 # Release verification report
 
+## v1.13.1 release: 2026-12-26
+
+Bumps the plugin, both marketplaces, and the package to `1.13.1`. The bulk worktree removal could delete the worktree another session had just created: from the base, it looks the same as a merged one.
+
+- `worktrees.mjs --remove-merged --yes` is gone. `--remove <worktree>` removes the named worktrees only, and keeps their branches.
+- It refuses a worktree that is unmerged or dirty, that holds a link such as a `node_modules` junction, or that holds ignored files other than `node_modules` without `--discard-ignored`.
+- A PR merged into a package branch no longer counts as merged into the base, and the inventory shows the target branch of each PR.
+- `development-process` and its daily workflow say to remove only your own worktrees, by name.
+
+@@PAYLOAD@@
+
 ## v1.13.0 release: 2026-12-26
 
 Bumps the plugin, both marketplaces, and the package to `1.13.0`. A review of recent spec work found mandates that listed hundreds of single files, each new file costing a revision, and deliveries without the friction section that the process asks for.
