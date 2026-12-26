@@ -1,5 +1,5 @@
 {
-  "description": "Launch the repository PR gates in the background when a pull request is ready, send a simplify notice for a large draft pull request, and run fast read-only static checks on edited JS/TS files.",
+  "description": "Launch the repository PR gates in the background when a pull request is ready, send a simplify notice for a large draft pull request and a friction notice for a ready spec pull request without its section, run fast read-only static checks on edited JS/TS files, and report spec mandates that list files instead of folders.",
   "hooks": {
     "PostToolUse": [
       {

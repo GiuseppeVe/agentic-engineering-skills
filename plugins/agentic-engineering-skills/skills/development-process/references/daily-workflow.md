@@ -39,7 +39,7 @@ Anti-green-washing rules:
 
 Order on every PR (single PR, spec into `pkg/*`, or package into `main`):
 
-1. **Open draft PR** with `gh pr create --draft` in a shell tool, from the working branch toward the authorized target branch. Include in the PR body: `ADR impact: none | NNNN | new`, `Spec: none | <id>` (for PRs targeting `pkg/*`), and `Docs: none | <spec and ADR paths>`. Reviewers and fixers read document paths from the PR body instead of repeating them in briefs.
+1. **Open draft PR** with `gh pr create --draft` in a shell tool, from the working branch toward the authorized target branch. Include in the PR body: `ADR impact: none | NNNN | new`, `Spec: none | <id>`, and `Docs: none | <spec and ADR paths>`. Reviewers and fixers read document paths from the PR body instead of repeating them in briefs.
 2. **Fast checks on the integrated diff, and their fixes:** the repository's lint checks, the repository's L1/L2 quick checks, and the L3 tests relevant to the touched files. Fix what fails and push.
 3. **Conditional `simplify` pass.** After the fast-check fixes, run `simplify` once if the draft-opening hook emitted a `[simplify-review]` notice. The hook checks for at least 2 product files and at least 150 lines (additions plus deletions) via `git diff --numstat` on the draft diff. Run `cleaning-repo-with-knip` when warranted. Push any changes before independent review.
    - If the repository has a boundary inventory, follow [occasional formal verification](formal-verification.md) before independent review and pass its outcome to the reviewer.

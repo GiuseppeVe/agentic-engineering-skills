@@ -15,6 +15,11 @@ thread pushes the spec and sends the master its path and SHA; the master commits
 the revision that fixes `paths`, and the first slice waits for it. Keep the spec
 file in `paths` in every revision.
 
+Grant folders (`backend/src/sources/**`), not lists of their files: a file the
+work turns out to need in a granted folder then takes no new revision. Files of
+another spec inside that folder go under `shared` with their holder. List single
+files only where active specs split one folder between them.
+
 ## Who reads it
 
 - The spec thread reads it at launch and after every resume, and passes its

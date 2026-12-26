@@ -205,7 +205,7 @@ function skipHeredocBody(source, start, { delimiter, stripTabs }) {
   return null;
 }
 
-// Classify one simple command. Returns { action: 'create' | 'draft' | 'ready', ref }
+// Classify one simple command. Returns { action: 'create' | 'draft' | 'ready', ref, repo? }
 // for a command that opens a pull request (as draft or not) or takes one out
 // of draft, otherwise null.
 export function classifyGhCommand(words) {
@@ -264,7 +264,18 @@ export function classifyGhCommand(words) {
   }
   if (action === 'create') return positionals.length ? null : { action: draft ? 'draft' : 'create', ref: null };
   if (positionals.length > 1) return null;
-  return { action, ref: pullReference(positionals[0]) };
+  const repo = namedRepository(words);
+  return { action, ref: pullReference(positionals[0]), ...(repo && { repo }) };
+}
+
+// The repository a gh command names itself, instead of the one of its directory. gh takes the last flag.
+function namedRepository(words) {
+  let repo = null;
+  words.forEach((word, index) => {
+    if (word === '-R' || word === '--repo') repo = words[index + 1] ?? null;
+    else repo = /^(?:GH_REPO=|--repo=|-R=?)(.+)$/s.exec(word)?.[1] ?? repo;
+  });
+  return repo;
 }
 
 function skipRepoFlags(words, start) {
@@ -375,7 +386,7 @@ export function pullRequestEvent(input, { platform = process.platform } = {}) {
   // gh prints the pull request URL when it creates one: printed text without it means nothing was opened.
   if (found.action !== 'ready' && !url && printedText(input.tool_response).trim()) return null;
   const ref = found.ref ?? url ?? (found.action === 'ready' ? /[\w.-]+\/[\w.-]+#(\d{1,9})\b/.exec(output)?.[1] ?? null : null);
-  return { action: found.action, ref, cwd: effectiveCwd(input, found.directory) };
+  return { action: found.action, ref, ...(found.repo && { repo: found.repo }), cwd: effectiveCwd(input, found.directory) };
 }
 
 function effectiveCwd(input, directory) {

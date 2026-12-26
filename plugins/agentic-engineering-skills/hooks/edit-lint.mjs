@@ -4,6 +4,8 @@
 // run Oxlint in fast syntactic read-only mode on the edited file(s) and return
 // only blocking errors as concise additionalContext. Silent on clean files or
 // unconfigured repositories; never modifies files; always exits 0.
+// It also reads edited spec mandates (Markdown with the mandate `json` block) and
+// says when `paths` lists many files of one folder instead of the folder.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -14,6 +16,8 @@ const IGNORED_SEGMENTS = new Set(['node_modules', 'dist', 'dev-dist', 'build', '
 const MAX_FILES = 10;
 const MAX_DIAGNOSTICS = 8;
 const LINT_TIMEOUT_MS = 8_000;
+const MARKDOWN_EXT = /\.md$/i;
+const MAX_FILES_PER_FOLDER = 4;
 
 export function isSuccessfulToolEvent(input) {
   if (!input || typeof input !== 'object') return false;
@@ -36,7 +40,7 @@ export function nativePath(value) {
   return drive ? `${drive[1].toUpperCase()}:${drive[2] ?? '/'}` : value;
 }
 
-export function extractEditedPaths(input) {
+export function extractEditedPaths(input, extension = LINTABLE_EXT) {
   if (!input || typeof input !== 'object') return [];
   const toolInput = input.tool_input;
   const raw = [];
@@ -52,7 +56,8 @@ export function extractEditedPaths(input) {
         if (typeof edit?.file_path === 'string' && edit.file_path.trim()) raw.push(edit.file_path.trim());
       }
     }
-    for (const key of ['input', 'patch']) {
+    // Codex sends the raw apply_patch text in `command`.
+    for (const key of ['command', 'input', 'patch']) {
       if (typeof toolInput[key] === 'string') extractPatchPaths(toolInput[key], raw);
     }
   }
@@ -63,7 +68,7 @@ export function extractEditedPaths(input) {
   for (const candidate of raw) {
     const normalized = nativePath(candidate);
     const absolute = path.isAbsolute(normalized) ? path.normalize(normalized) : path.resolve(base, normalized);
-    if (!LINTABLE_EXT.test(absolute)) continue;
+    if (!extension.test(absolute)) continue;
     if (seen.has(absolute)) continue;
     seen.add(absolute);
     resolved.push(absolute);
@@ -74,7 +79,7 @@ export function extractEditedPaths(input) {
 
 function extractPatchPaths(text, out) {
   for (const line of text.split(/\r?\n/)) {
-    const match = /^\*\*\*\s+(?:Update|Add)\s+File:\s+(.+?)\s*$/.exec(line);
+    const match = /^\*\*\*\s+(?:(?:Update|Add)\s+File|Move\s+to):\s+(.+?)\s*$/.exec(line);
     if (match?.[1]) out.push(match[1]);
   }
 }
@@ -158,6 +163,41 @@ export function runOxlintOnGroup(context, files, { execPath = process.execPath, 
     });
 }
 
+// Folders of which a mandate lists more than MAX_FILES_PER_FOLDER files one by one, as [folder, count].
+export function crowdedFolders(markdown) {
+  let mandate;
+  try {
+    mandate = JSON.parse(/^```json[ \t]*\r?\n([\s\S]*?)^```/m.exec(markdown)?.[1] ?? '');
+  } catch {
+    return [];
+  }
+  if (typeof mandate?.plan !== 'string' || typeof mandate.branch !== 'string' || !Array.isArray(mandate.paths)) return [];
+  const counts = new Map();
+  for (const entry of mandate.paths) {
+    if (typeof entry !== 'string' || /[*?]|\/$/.test(entry)) continue;
+    const folder = path.posix.dirname(path.posix.normalize(entry));
+    if (folder === '.') continue;
+    counts.set(folder, (counts.get(folder) ?? 0) + 1);
+  }
+  return [...counts].filter(([, count]) => count > MAX_FILES_PER_FOLDER).sort((a, b) => b[1] - a[1]);
+}
+
+function mandateNotice(input) {
+  const lines = [];
+  for (const file of extractEditedPaths(input, MARKDOWN_EXT)) {
+    let folders;
+    try {
+      folders = crowdedFolders(readFileSync(file, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!folders.length) continue;
+    const shown = folders.slice(0, MAX_DIAGNOSTICS).map(([folder, count]) => `${folder} (${count})`).join(', ');
+    lines.push(`[mandate] ${path.basename(file)} lists many single files of the same folder: ${shown}. Grant \`<folder>/**\` instead, and keep the files of other specs under \`shared\`. Keep single files only in a folder that active specs split between them.`);
+  }
+  return lines.join('\n');
+}
+
 export function run(text, options = {}) {
   let input;
   try {
@@ -167,6 +207,11 @@ export function run(text, options = {}) {
   }
   if (!isSuccessfulToolEvent(input)) return null;
 
+  const additionalContext = [lintNotice(input, options), mandateNotice(input)].filter(Boolean).join('\n');
+  return additionalContext ? { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } } : null;
+}
+
+function lintNotice(input, options) {
   const files = extractEditedPaths(input).filter((filePath) => {
     try {
       return statSync(filePath).isFile();
@@ -197,12 +242,7 @@ export function run(text, options = {}) {
   const header = `[edit-lint] ${findings.length} static error${findings.length === 1 ? '' : 's'} in edited file${files.length === 1 ? '' : 's'} (fix before committing):`;
   const lines = [header, ...shown.map((line) => `- ${line}`)];
   if (remainder > 0) lines.push(`- ...and ${remainder} more`);
-  return {
-    hookSpecificOutput: {
-      hookEventName: 'PostToolUse',
-      additionalContext: lines.join('\n'),
-    },
-  };
+  return lines.join('\n');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

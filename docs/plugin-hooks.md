@@ -1,6 +1,6 @@
 # Plugin hooks
 
-The plugin bundles one PR-gate launcher (the full gates, once a pull request is ready), one conditional simplify notice for draft pull requests, and one fast read-only static-analysis hook for edited JS/TS files. Both hosts use the standard [hook configuration](../plugins/agentic-engineering-skills/hooks/hooks.json) and run the [PR-gate launcher](../plugins/agentic-engineering-skills/hooks/pr-gates.mjs) and the [edit linter](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs).
+The plugin bundles one PR-gate launcher (the full gates, once a pull request is ready), one hook with two pull request notices (simplify on a large draft, friction on a ready spec pull request), and one read-only hook on edited files (static analysis of JS/TS, size of spec mandates). Both hosts use the standard [hook configuration](../plugins/agentic-engineering-skills/hooks/hooks.json) and run the [PR-gate launcher](../plugins/agentic-engineering-skills/hooks/pr-gates.mjs) and the [edit linter](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs).
 
 Invoke `Caveman` explicitly on either host. The plugin retired its startup hooks in v1.6.0.
 
@@ -25,6 +25,10 @@ The shell `PostToolUse` group also runs [`simplify-review.mjs`](../plugins/agent
 
 Product files are recognized source extensions outside hidden, documentation, test, example, tooling-script, vendor and build paths. Test, spec and config filenames are excluded. Renames count once, and binary entries contribute zero lines. The 150-line threshold uses the whole PR diff.
 
+## Friction notice on a ready spec pull request
+
+When a `gh pr ready`, or a `gh pr create` without `--draft`, succeeds, the same `simplify-review.mjs` reads the PR description from GitHub. If a `Spec:` or `Plan:` line names a spec (an ID or path with a digit, a dash or a slash) and there is no `## Attriti` section, it sends one context message that asks for the delivery block defined in [`programme-messages.md`](../plugins/agentic-engineering-skills/skills/spec-implement/references/programme-messages.md). A PR without that line, or with `Spec: none`, gets nothing, and so does any case where `gh` cannot read the description. The notice checks that the section exists, not what it says, and does not stop the gates. Hosts that send `toolCall` payloads get neither notice, because their schema does not accept `hookSpecificOutput`.
+
 ## Fast static check on edited JS/TS files
 
 The plugin registers a second `PostToolUse` hook matched on edit tools (`Edit|Write|MultiEdit|apply_patch`). When a tool call modifies one or more JS/TS files, [`edit-lint.mjs`](../plugins/agentic-engineering-skills/hooks/edit-lint.mjs) checks whether an ancestor up to the Git root contains `.oxlintrc.json` and a local `node_modules/oxlint/bin/oxlint`.
@@ -37,9 +41,13 @@ What it does:
 
 The hook never blocks, never edits files, keeps no state, and does not replace repository git hooks or CI gates (which run full `--type-aware` analysis). Shared presets live in [`standards/static-analysis/`](../standards/static-analysis/README.md) and the decision is recorded in [decision record 0006](adr/0006-analisi-statica-condivisa-e-hook-su-modifica.md).
 
+## Notice on mandates that list files
+
+The same edit hook reads each edited Markdown file. When its first `json` block is a [spec mandate](../plugins/agentic-engineering-skills/skills/spec-implement/references/spec-mandate.md) (`plan`, `branch` and a `paths` list) and `paths` names five or more single files of one folder, it sends one context message with the folders and their counts and asks for `<folder>/**` instead. It needs no Oxlint. It does not block the edit and does not judge whether the grant is right. A mandate changed through a shell command is not seen.
+
 ## No reminder or verifier hooks
 
-Versions before 1.2.0 shipped reminders after PR creation and after merge, a PR preflight verifier with a billing fallback, and a `pr-skills` comment marker. They are removed and the current hooks do not bring them back. The PR phase, the verification rules and the closing report are plain rules in the [`development-process`](../plugins/agentic-engineering-skills/skills/development-process/SKILL.md) skill: guidance, not enforcement. A repository's own git hooks, CI and branch protection remain its gates.
+Versions before 1.2.0 shipped reminders after PR creation and after merge, a PR preflight verifier with a billing fallback, and a `pr-skills` comment marker. They are removed and the current hooks do not bring them back: the friction notice speaks only when the section is missing. The PR phase, the verification rules and the closing report are plain rules in the [`development-process`](../plugins/agentic-engineering-skills/skills/development-process/SKILL.md) skill: guidance, not enforcement. A repository's own git hooks, CI and branch protection remain its gates.
 
 If an earlier local setup still registers a post-PR or post-merge hook, or expects the `pr-skills` marker, that setup belongs to the project or user configuration; this plugin does not change or disable it.
 
@@ -56,7 +64,7 @@ Codex requires the user to review and trust plugin-bundled hooks before running 
 From repository root, run the hook contract tests:
 
 ```text
-node --test tests/plugin-hooks.test.mjs tests/pr-gates-hook.test.mjs tests/edit-lint-hook.test.mjs
+node --test tests/plugin-hooks.test.mjs tests/pr-gates-hook.test.mjs tests/edit-lint-hook.test.mjs tests/simplify-review-hook.test.mjs
 ```
 
 They validate the hook manifest, check command detection, run the PR-gate launcher against temporary repositories whose scripts write marker files to verify which gates run, and run the edit-lint hook against temporary repositories with clean and failing JS/TS files. Host trust, fresh-session discovery and the delivery of hook context lines still need to be checked in the installed Codex or Claude Code environment.

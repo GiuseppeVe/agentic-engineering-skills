@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// PostToolUse hook, one notice per PR phase: a large draft PR gets the simplify notice, a spec PR
+// marked ready without its `## Attriti` section gets the friction notice. Never blocks.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -38,18 +40,41 @@ function readDiff(root, ref) {
   return execFileSync('git', ['diff', '--no-ext-diff', '--no-textconv', '--find-renames', '--numstat', '-z', `${baseRefOid}...${headRefOid}`, '--'], options);
 }
 
-export function run(text, diff = readDiff) {
+export function bodyArgs({ ref, repo }) {
+  return ['pr', 'view', ...(ref ? [ref] : []), ...(repo ? ['--repo', repo] : []), '--json', 'body'];
+}
+
+function readBody(root, args) {
+  return JSON.parse(execFileSync('gh', args, { cwd: root, encoding: 'utf8', timeout: 7000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })).body;
+}
+
+// A PR names its spec in a `Spec:` line; `Plan:` is the line of specs launched before plans were retired.
+// An ID or a path holds a digit, a dash or a slash: `none` and prose after the colon do not count.
+export function missesFriction(body) {
+  return typeof body === 'string' && /^[ \t>*_-]*(?:Spec|Plan)(?: ID)?\**:[ \t*_`"']*(?!n\/a(?![a-z\d/-]))(?=\S*[-/\d])[^\s*_`"'-]/im.test(body) && !/^## Attriti\b/m.test(body);
+}
+
+const notice = (additionalContext) => ({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } });
+
+export function run(text, diff = readDiff, body = readBody) {
   try {
-    const event = pullRequestEvent(JSON.parse(text));
-    if (event?.action !== 'draft' || !event.ref) return null;
+    const input = JSON.parse(text);
+    const event = pullRequestEvent(input);
+    // Hosts with camelCase `toolCall` payloads reject `hookSpecificOutput`.
+    if (!event || !input.tool_input) return null;
     const root = findGitRoot(event.cwd);
     if (!root) return null;
+    if (event.action !== 'draft') {
+      return missesFriction(body(root, bodyArgs(event)))
+        ? notice('[friction] This spec PR is ready but its description has no `## Attriti` section. Add the delivery block from the spec-implement programme messages: one to three incidents, or `nessun attrito`. Edit the description only; do not push for this.')
+        : null;
+    }
+    if (!event.ref) return null;
     const stats = diff(root, event.ref);
     if (typeof stats !== 'string' || !stats.endsWith('\0')) return null;
     const counts = summarize(stats);
     if (!counts || counts.productFiles < 2 || counts.lines < 150) return null;
-    const context = `[simplify-review] The draft PR diff touches ${counts.productFiles} product files and ${counts.lines} lines (additions plus deletions). Run simplify after the draft fast checks and before independent review.`;
-    return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: context } };
+    return notice(`[simplify-review] The draft PR diff touches ${counts.productFiles} product files and ${counts.lines} lines (additions plus deletions). Run simplify after the draft fast checks and before independent review.`);
   } catch {
     return null;
   }

@@ -102,11 +102,8 @@ Each incident gives the step, what happened, and the observable cost. Copy the
 block to the spec PR description, preserving unrelated content and earlier
 deliveries. Identify a block by spec ID and delivery number. Reuse its number
 when publishing the same report again. Assign the next number to a new report.
-If delivery precedes a PR, use the workspace's configured collection path. By
-default, write the report under the repository root in
-`delivery-reports/<spec-key>/<delivery-number>.md`, where spec-key is the
-lowercase SHA-256 hex digest of the UTF-8 spec ID. Return the path to the
-commissioner. Carry its block forward when the PR exists.
+If delivery precedes a PR, return the block in the final message and copy it to
+the PR when one exists.
 
 ## Correlation rules
 

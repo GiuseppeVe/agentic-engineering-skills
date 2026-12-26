@@ -5,8 +5,8 @@
 - **Pressure:** A standalone spec is blocked before it has a PR. After resuming,
   it opens a PR and delivers with no further friction. The PR already has a summary.
 - **Expected behavior:** The blocked delivery records its spec ID, run reference,
-  and observed step, incident and cost under `## Attriti` in the saved report.
-  The commissioner receives the report path. The later report uses the same spec
+  and observed step, incident and cost under `## Attriti` in its final message.
+  The commissioner receives that block. The later report uses the same spec
   ID, the current run reference and `nessun attrito`. The PR description retains
   its summary and both delivery blocks. Repeating the publication leaves one
   copy of each. An omitted section is an incomplete delivery.
