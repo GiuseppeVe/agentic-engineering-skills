@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { missesFriction, run } from '../plugins/agentic-engineering-skills/hooks/simplify-review.mjs';
+import { bodyArgs, missesFriction, run } from '../plugins/agentic-engineering-skills/hooks/simplify-review.mjs';
 
 test('draft hook emits context only when both thresholds are reached', (t) => {
   const cwd = mkdtempSync(path.join(os.tmpdir(), 'simplify-hook-'));
@@ -34,12 +34,22 @@ test('draft hook emits context only when both thresholds are reached', (t) => {
 });
 
 test('missesFriction reads the spec line and the Attriti section of a PR description', () => {
-  for (const line of ['Spec: 428-b', 'Plan: 428-b\r', '- Spec: `docs/work/specs/a.mdx`', '**Spec:** 428-b', 'Summary\n\nSpec ID: 428-b\n']) {
+  for (const line of ['Spec: 428-b', 'Plan: 428-b\r', '- Spec: `docs/work/specs/a.mdx`', '**Spec:** ir-app', 'Summary\n\nSpec ID: 580\n']) {
     assert.equal(missesFriction(line), true, line);
     assert.equal(missesFriction(`${line}\n\n## Attriti\r\n\nnessun attrito\n`), false, line);
   }
-  for (const body of ['Spec: none', 'Spec: none\r\n', 'Plan: `none`', '**Spec:** none (small fix)', 'Spec:\nnext line', 'No marker', '', null]) {
-    assert.equal(missesFriction(body), false, String(body));
+  const without = [
+    'Spec: none', 'Spec: none\r\n', 'Plan: `none`', 'Plan: none (note 12)', 'Spec: _none_', 'Spec: "none"', 'Spec: n/a', 'Spec: -',
+    '- **Spec**: amendment on top', 'Spec:\nnext-line', 'No marker', '', null,
+  ];
+  for (const body of without) assert.equal(missesFriction(body), false, String(body));
+});
+
+test('bodyArgs reads the PR in the repository the command names', () => {
+  assert.deepEqual(bodyArgs('12', { command: 'gh pr ready 12' }), ['pr', 'view', '12', '--json', 'body']);
+  assert.deepEqual(bodyArgs(null, { command: 'gh pr ready' }), ['pr', 'view', '--json', 'body']);
+  for (const flag of ['-R acme/other', '--repo acme/other', '--repo=acme/other', '--repo "acme/other"']) {
+    assert.deepEqual(bodyArgs('12', { command: `gh pr ready 12 ${flag}` }), ['pr', 'view', '12', '--repo', 'acme/other', '--json', 'body'], flag);
   }
 });
 
@@ -47,15 +57,22 @@ test('ready hook emits one friction notice for a spec PR without the section', (
   const cwd = mkdtempSync(path.join(os.tmpdir(), 'friction-hook-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd }).status, 0);
-  const input = (command) => JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd, tool_response: '' });
-  const never = () => assert.fail('must not be read');
-  const refs = [];
-  const body = (text) => (root, ref) => { refs.push(ref); return text; };
-  assert.match(run(input('gh pr ready 12'), never, body('Spec: 428-b')).hookSpecificOutput.additionalContext, /^\[friction\].*## Attriti/);
-  assert.match(run(input('gh pr ready'), never, body('Spec: 428-b')).hookSpecificOutput.additionalContext, /^\[friction\]/);
-  assert.deepEqual(refs, ['12', null]);
-  assert.equal(run(input('gh pr ready 12'), never, body('Spec: 428-b\n\n## Attriti\n')), null);
-  assert.equal(run(input('gh pr ready 12'), never, () => { throw new Error('gh unavailable'); }), null);
-  assert.equal(run(input('gh pr ready 12 --undo'), never, body('Spec: 428-b')), null);
-  assert.equal(run(JSON.stringify({ toolCall: { name: 'run_command', args: { CommandLine: 'gh pr ready 12' } }, cwd }), never, body('Spec: 428-b')), null);
+  const reads = [];
+  const diff = () => { reads.push('diff'); return ''; };
+  const body = (text) => (root, args) => { reads.push(args[2]); return text; };
+  const event = (command, tool_response = '') => JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd, tool_response });
+  const context = (input, text) => run(input, diff, body(text))?.hookSpecificOutput.additionalContext ?? null;
+  const url = 'https://github.com/acme/widgets/pull/12';
+
+  assert.match(context(event('gh pr ready 12'), 'Spec: 428-b'), /^\[friction\].*## Attriti/);
+  assert.match(context(event('gh pr ready'), 'Spec: 428-b'), /^\[friction\]/);
+  assert.match(context(event('gh pr create --title x --body y', url), 'Spec: 428-b'), /^\[friction\]/);
+  assert.equal(context(event('gh pr ready 12'), 'Spec: 428-b\n\n## Attriti\n'), null);
+  assert.deepEqual(reads, ['12', '--json', url, '12']);
+
+  reads.length = 0;
+  assert.equal(context(event('gh pr ready 12 --undo'), 'Spec: 428-b'), null);
+  assert.equal(context(JSON.stringify({ toolCall: { name: 'run_command', args: { CommandLine: 'gh pr ready 12' } }, cwd }), 'Spec: 428-b'), null);
+  assert.deepEqual(reads, []);
+  assert.equal(run(event('gh pr ready 12'), diff, () => { throw new Error('gh unavailable'); }), null);
 });

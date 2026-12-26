@@ -67,6 +67,10 @@ test('extractEditedPaths handles Claude Edit/Write/MultiEdit and Codex apply_pat
     '*** End Patch',
   ].join('\n');
   assert.deepEqual(
+    extractEditedPaths({ cwd, tool_name: 'apply_patch', tool_input: { command: patch } }),
+    extractEditedPaths({ cwd, tool_input: { input: patch } }),
+  );
+  assert.deepEqual(
     extractEditedPaths({ cwd, tool_input: { input: patch } }),
     [path.resolve(cwd, 'src/worker.mjs'), path.resolve(cwd, 'src/helper.js')],
   );
@@ -172,6 +176,8 @@ test('crowdedFolders reports folders listed file by file, largest first', () => 
   assert.deepEqual(crowdedFolders(mandateText(paths)), [['src/b', 7], ['src/a', 5]]);
   assert.deepEqual(crowdedFolders(mandateText(paths, '\r\n')), [['src/b', 7], ['src/a', 5]]);
   assert.deepEqual(crowdedFolders(mandateText(['src/a/**'])), []);
+  assert.deepEqual(crowdedFolders(mandateText(['src/a/', 'src/b/', 'src/c/', 'src/d/', 'src/e/'])), []);
+  assert.deepEqual(crowdedFolders(mandateText(['./src/a/x.ts', ...filesOf('src/a', 4)])), [['src/a', 5]]);
   assert.deepEqual(crowdedFolders('# Notes\n\n```json\n{ "paths": ["a/1", "a/2", "a/3", "a/4", "a/5"] }\n```\n'), []);
   assert.deepEqual(crowdedFolders('```json\n{ broken\n```\n'), []);
   assert.deepEqual(crowdedFolders('no block'), []);
@@ -186,6 +192,9 @@ test('hook reports a mandate that lists files instead of their folder', () => {
     const result = spawnSync(process.execPath, [hookScript], { input, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.match(JSON.parse(result.stdout).hookSpecificOutput.additionalContext, /^\[mandate\] mandate\.md .*src\/a \(5\)/);
+    const patch = `*** Begin Patch\n*** Update File: mandate.md\n@@\n-a\n+b\n*** End Patch`;
+    const codex = JSON.stringify({ tool_name: 'apply_patch', cwd: repo, tool_input: { command: patch } });
+    assert.match(run(codex).hookSpecificOutput.additionalContext, /^\[mandate\]/);
     writeFileSync(target, mandateText(['src/a/**']));
     assert.equal(run(input), null);
     rmSync(target);

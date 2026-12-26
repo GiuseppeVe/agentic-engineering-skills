@@ -27,7 +27,7 @@ Product files are recognized source extensions outside hidden, documentation, te
 
 ## Friction notice on a ready spec pull request
 
-When a `gh pr ready`, or a `gh pr create` without `--draft`, succeeds, the same `simplify-review.mjs` reads the PR description from GitHub. If a `Spec:` or `Plan:` line names a spec (any value except `none`) and there is no `## Attriti` section, it sends one context message that asks for the delivery block defined in [`programme-messages.md`](../plugins/agentic-engineering-skills/skills/spec-implement/references/programme-messages.md). A PR without that line, or with `Spec: none`, gets nothing, and so does any case where `gh` cannot read the description. The notice checks that the section exists, not what it says, and does not stop the gates. Hosts that send `toolCall` payloads get neither notice, because their schema does not accept `hookSpecificOutput`.
+When a `gh pr ready`, or a `gh pr create` without `--draft`, succeeds, the same `simplify-review.mjs` reads the PR description from GitHub. If a `Spec:` or `Plan:` line names a spec (an ID or path with a digit, a dash or a slash) and there is no `## Attriti` section, it sends one context message that asks for the delivery block defined in [`programme-messages.md`](../plugins/agentic-engineering-skills/skills/spec-implement/references/programme-messages.md). A PR without that line, or with `Spec: none`, gets nothing, and so does any case where `gh` cannot read the description. The notice checks that the section exists, not what it says, and does not stop the gates. Hosts that send `toolCall` payloads get neither notice, because their schema does not accept `hookSpecificOutput`.
 
 ## Fast static check on edited JS/TS files
 

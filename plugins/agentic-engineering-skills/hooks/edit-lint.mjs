@@ -56,7 +56,8 @@ export function extractEditedPaths(input, extension = LINTABLE_EXT) {
         if (typeof edit?.file_path === 'string' && edit.file_path.trim()) raw.push(edit.file_path.trim());
       }
     }
-    for (const key of ['input', 'patch']) {
+    // Codex sends the raw apply_patch text in `command`.
+    for (const key of ['command', 'input', 'patch']) {
       if (typeof toolInput[key] === 'string') extractPatchPaths(toolInput[key], raw);
     }
   }
@@ -173,8 +174,9 @@ export function crowdedFolders(markdown) {
   if (typeof mandate?.plan !== 'string' || typeof mandate.branch !== 'string' || !Array.isArray(mandate.paths)) return [];
   const counts = new Map();
   for (const entry of mandate.paths) {
-    if (typeof entry !== 'string' || /[*?]/.test(entry) || !entry.includes('/')) continue;
-    const folder = path.posix.dirname(entry);
+    if (typeof entry !== 'string' || /[*?]|\/$/.test(entry)) continue;
+    const folder = path.posix.dirname(path.posix.normalize(entry));
+    if (folder === '.') continue;
     counts.set(folder, (counts.get(folder) ?? 0) + 1);
   }
   return [...counts].filter(([, count]) => count > MAX_FILES_PER_FOLDER).sort((a, b) => b[1] - a[1]);
