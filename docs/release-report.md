@@ -8,6 +8,8 @@ Bumps the plugin, both marketplaces, and the package to `1.14.0`. A review of th
 - The slice handoff of `spec-implement` lists, for each test added or changed, the production break that turns it red, the failure observed, and the test it replaces or why the existing ones do not catch that break.
 - The independent review of the PR phase breaks the production code in a disposable copy and confirms that the tests turn red: all those on security, privacy, or permissions, plus three others. A test that stays green, or that repeats another, is a P2 finding.
 
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:d9e5bea426d3598b8ad1b5526fed73006f88644001fa03eff066b67946f709fd`, Claude Code `sha256:4427d187ca920d3480bb47d018a369db9985876c9a784acef20643ae6f05beb7`, and full tree `sha256:fb793d1b7af82a01da61114fd41a621c20aef2bbd218319e99bb0b8f6c5a737b`. These installs check packaging only: they run no hook and no model. No hook changed, so Codex keeps its approval.
+
 ## v1.13.1 release: 2026-12-26
 
 Bumps the plugin, both marketplaces, and the package to `1.13.1`. The bulk worktree removal could delete the worktree another session had just created: from the base, it looks the same as a merged one.
