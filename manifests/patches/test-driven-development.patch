@@ -26,7 +26,7 @@ index 0000000..abf0390
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/test-driven-development/SKILL.md b/test-driven-development/SKILL.md
-index 60d2609..5190df2 100644
+index 60d2609..326a03a 100644
 --- a/test-driven-development/SKILL.md
 +++ b/test-driven-development/SKILL.md
 @@ -3 +3 @@
@@ -85,10 +85,14 @@ index 60d2609..5190df2 100644
 +Map changed behavior and acceptance criteria to existing behavioral tests, using the request and available specifications. Check relevant success, boundary, and failure paths; assess whether tests exercise production behavior and detect realistic defects. Prioritize material gaps by impact, reuse existing coverage, and add focused tests when warranted. For existing correct behavior, use safe regression sensitivity evidence when needed; report missing evidence and unresolved gaps.
 @@ -45 +33 @@
 -Implement fresh from tests. Period.
-+## RED → GREEN → REFACTOR
-@@ -47,23 +35,5 @@
++## Before adding a test
+@@ -47 +35,4 @@
 -## Red-Green-Refactor
--
++- **Look for the neighbour.** Search the tests that already reach the behavior. When one suffices, add nothing. When one is weaker, strengthen or replace it in the same change, so one test per behavior remains.
++- **Title equals assertions.** The title claims only what the assertions check.
++- **Rejections need a passing twin.** The same input without the defect is accepted, and the rejection asserts the exact code or message. Otherwise an earlier, unrelated failure satisfies the test.
++- **Test a shared rule once, where it lives.** For each caller, test only that the rule is wired in.
+@@ -49,9 +40 @@
 -```dot
 -digraph tdd_cycle {
 -    rankdir=LR;
@@ -98,7 +102,8 @@ index 60d2609..5190df2 100644
 -    verify_green [label="Verify passes\nAll green", shape=diamond];
 -    refactor [label="REFACTOR\nClean up", shape=box, style=filled, fillcolor="#ccccff"];
 -    next [label="Next", shape=ellipse];
--
++## RED → GREEN → REFACTOR
+@@ -59,11 +42,5 @@
 -    red -> verify_red;
 -    verify_red -> green [label="yes"];
 -    verify_red -> red [label="wrong\nfailure"];
@@ -115,21 +120,21 @@ index 60d2609..5190df2 100644
 +3. **Verify RED.** Run the smallest relevant test command from the project. Observe the assertion fail because behavior is missing or wrong. A syntax, import, fixture, dependency, or infrastructure error is not behavioral RED: repair the harness and rerun. A test passing immediately needs a relevant missing case or verified regression sensitivity; do not count it as observed RED.
 +4. **GREEN.** Implement only what the failing test requires. Run it again; fix production code rather than weakening a valid expectation. Run affected existing checks and resolve failures introduced by the change. Disclose unrelated failures and blockers.
 +5. **REFACTOR.** Improve structure without changing behavior. Rerun affected checks; add the next behavior through another verified RED.
-@@ -71 +41 @@
+@@ -71 +48 @@
 -### RED - Write Failing Test
 +## Meaningful test example
-@@ -73 +43 @@
+@@ -73 +50 @@
 -Write one minimal test showing what should happen.
 +Contract: at most three total attempts; stop after success.
-@@ -75 +44,0 @@
+@@ -75 +51,0 @@
 -<Good>
-@@ -77 +46 @@
+@@ -77 +53 @@
 -test('retries failed operations 3 times', async () => {
 +test('succeeds on third attempt without another call', async () => {
-@@ -79 +48 @@
+@@ -79 +55 @@
 -  const operation = () => {
 +  const result = await retryOperation(async () => {
-@@ -81,7 +50,4 @@
+@@ -81,7 +57,4 @@
 -    if (attempts < 3) throw new Error('fail');
 -    return 'success';
 -  };
@@ -141,7 +146,7 @@ index 60d2609..5190df2 100644
 +    return 'saved';
 +  });
 +  expect(result).toBe('saved');
-@@ -91,116 +56,0 @@
+@@ -91,210 +63,0 @@
 -Clear name, tests real behavior, one thing
 -</Good>
 -
@@ -258,41 +263,29 @@ index 60d2609..5190df2 100644
 -| **Shows intent** | Demonstrates desired API | Obscures what code should do |
 -
 -## Why Order Matters
-@@ -208 +58 @@
+-
 -**"I'll write tests after to verify it works"**
-+Also cover exhaustion separately. Assert outcomes and contract-relevant side effects, not mock existence or private structure. Keep test-only utilities outside production APIs.
-@@ -210,5 +60 @@
+-
 -Tests written after code pass immediately. Passing immediately proves nothing:
 -- Might test wrong thing
 -- Might test implementation, not behavior
 -- Might miss edge cases you forgot
 -- You never saw it catch the bug
-+## Recovery when implementation already exists
-@@ -216 +62 @@
+-
 -Test-first forces you to see the test fail, proving it actually tests something.
-+Preserve existing and user work. Establish requirements independently; add the missing behavioral tests. In an isolated copy or narrowly reversible change, reproduce pre-fix behavior or disable only the relevant change; observe expected failures, restore, and rerun green. Never delete unrelated work or apply a blanket reset to recover process order.
-@@ -218 +64 @@
+-
 -**"I already manually tested all the edge cases"**
-+Report this as regression verification, not a claim that the original implementation followed test-first order. Resume verified RED before further behavior changes. If safe reproduction is unavailable, report the missing evidence.
-@@ -220,5 +66 @@
+-
 -Manual testing is ad-hoc. You think you tested everything but:
 -- No record of what you tested
 -- Can't re-run when code changes
 -- Easy to forget cases under pressure
 -- "It worked when I tried it" ≠ comprehensive
-+## Common mistakes
-@@ -226 +68,6 @@
+-
 -Automated tests are systematic. They run the same way every time.
-+| Temptation | Required response |
-+|---|---|
-+| Tests afterward or manual checks prove TDD | Establish regression sensitivity; report actual sequence. |
-+| Any failing command counts as RED | Reach the intended behavioral assertion. |
-+| Assert the imported constant or mock output | Use independently specified observable behavior. |
-+| Test every method for coverage | Cover meaningful contracts and boundary cases; reuse existing coverage. |
-@@ -228 +75 @@
+-
 -**"Deleting X hours of work is wasteful"**
-+## Completion evidence
-@@ -230,140 +77 @@
+-
 -Sunk cost fallacy. The time is already gone. Your choice now:
 -- Delete and rewrite with TDD (X more hours, high confidence)
 -- Keep it and add tests after (30 min, low confidence, likely bugs)
@@ -364,7 +357,7 @@ index 60d2609..5190df2 100644
 -  expect(result.error).toBe('Email required');
 -});
 -```
--
+@@ -302,21 +65 @@
 -**Verify RED**
 -```bash
 -$ npm test
@@ -386,14 +379,18 @@ index 60d2609..5190df2 100644
 -$ npm test
 -PASS
 -```
--
++Also cover exhaustion separately. Assert outcomes and contract-relevant side effects, not mock existence or private structure. Keep test-only utilities outside production APIs.
+@@ -324,2 +67 @@
 -**REFACTOR**
 -Extract validation for multiple fields if needed.
--
++## Recovery when implementation already exists
+@@ -327 +69 @@
 -## Verification Checklist
--
++Preserve existing and user work. Establish requirements independently; add the missing behavioral tests. In an isolated copy or narrowly reversible change, reproduce pre-fix behavior or disable only the relevant change; observe expected failures, restore, and rerun green. Never delete unrelated work or apply a blanket reset to recover process order.
+@@ -329 +71 @@
 -Before marking work complete:
--
++Report this as regression verification, not a claim that the original implementation followed test-first order. Resume verified RED before further behavior changes. If safe reproduction is unavailable, report the missing evidence.
+@@ -331,8 +73 @@
 -- [ ] Every new function/method has a test
 -- [ ] Watched each test fail before implementing
 -- [ ] Each test failed for expected reason (feature missing, not typo)
@@ -402,9 +399,16 @@ index 60d2609..5190df2 100644
 -- [ ] Output pristine (no errors, warnings)
 -- [ ] Tests use real code (mocks only if unavoidable)
 -- [ ] Edge cases and errors covered
--
++## Common mistakes
+@@ -340 +75,6 @@
 -Can't check all boxes? You skipped TDD. Start over.
--
++| Temptation | Required response |
++|---|---|
++| Tests afterward or manual checks prove TDD | Establish regression sensitivity; report actual sequence. |
++| Any failing command counts as RED | Reach the intended behavioral assertion. |
++| Assert the imported constant or mock output | Use independently specified observable behavior. |
++| Test every method for coverage | Cover meaningful contracts and boundary cases; reuse existing coverage. |
+@@ -342,28 +82 @@
 -## When Stuck
 -
 -| Problem | Solution |
@@ -433,10 +437,10 @@ index 60d2609..5190df2 100644
 -Production code → test exists and failed first
 -Otherwise → not TDD
 -```
-+Report relevant contracts, observed RED failures, GREEN commands/results, affected L1–L3 checks, and remaining gaps following [Verification](../development-process/references/daily-workflow.md#verification). Classify observed RED as `process` evidence and identify its pre-fix revision or reproducible state, command, expected behavioral failure, and observation time. Classify GREEN and affected acceptance checks as `final_state` evidence, rerun them after the last relevant fix, and bind them to the final commit SHA or exact uncommitted diff. Do not rerun RED on the fixed commit merely to make its revision current. Distinguish passed, failed, and not run; never label missing verification complete.
-@@ -370,2 +77,0 @@
--
++## Completion evidence
+@@ -371 +84 @@
 -No exceptions without your human partner's permission.
++Report relevant contracts, observed RED failures, GREEN commands/results, affected L1–L3 checks, and remaining gaps following [Verification](../development-process/references/daily-workflow.md#verification). Classify observed RED as `process` evidence and identify its pre-fix revision or reproducible state, command, expected behavioral failure, and observation time. Classify GREEN and affected acceptance checks as `final_state` evidence, rerun them after the last relevant fix, and bind them to the final commit SHA or exact uncommitted diff. Do not rerun RED on the fixed commit merely to make its revision current. Distinguish passed, failed, and not run; never label missing verification complete.
 diff --git b/test-driven-development/agents/openai.yaml b/test-driven-development/agents/openai.yaml
 new file mode 100644
 index 0000000..ee661a9

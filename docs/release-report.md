@@ -1,5 +1,13 @@
 # Release verification report
 
+## v1.14.0 release: 2026-12-26
+
+Bumps the plugin, both marketplaces, and the package to `1.14.0`. A review of the tests in three repositories found the same defects again and again: tests that repeat an existing one, titles that claim more than the assertions check, and rejection tests that stay green when the rule they name is removed.
+
+- `test-driven-development` has a "Before adding a test" section: look for a test that already covers the behavior, make the title match the assertions, pair each rejection with an accepted twin and assert the exact error, and test a shared rule once, where it lives.
+- The slice handoff of `spec-implement` lists, for each test added or changed, the production break that turns it red, the failure observed, and the test it replaces or why the existing ones do not catch that break.
+- The independent review of the PR phase breaks the production code in a disposable copy and confirms that the tests turn red: all those on security, privacy, or permissions, plus three others. A test that stays green, or that repeats another, is a P2 finding.
+
 ## v1.13.1 release: 2026-12-26
 
 Bumps the plugin, both marketplaces, and the package to `1.13.1`. The bulk worktree removal could delete the worktree another session had just created: from the base, it looks the same as a merged one.

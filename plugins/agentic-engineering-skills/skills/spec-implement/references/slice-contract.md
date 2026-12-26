@@ -18,11 +18,12 @@ Contract for a slice-implementer subagent dispatched by `spec-implement`. It rep
 
 ## Lightweight slice handoff
 
-Keep the return concise so agentic judgment is not buried under rigid ceremony. Report four factual items:
+Keep the return concise so agentic judgment is not buried under rigid ceremony. Report five factual items:
 
 1. **Status:** `done`, `partial`, or `blocked` (`done` only when every `REQ` this slice closes, and its part of any `REQ` a later slice closes, has passing `final_state` evidence or an explicit spec `not applicable` basis; missing required checks or unbacked deferrals make the status `partial` or `blocked`).
 2. **Requirements and checks:** each mapped `REQ-NNN` (satisfied or open, with spec-backed deferral if any) and the exact commands run with outcome, evidence class (`process` vs `final_state`), and environmental limitations.
-3. **Diff state:** changed files, base SHA, branch, and worktree path (uncommitted diff ready for `spec-implement` verification and commit).
-4. **Risks or blockers:** assumptions made, scope/contract conflicts, or L2 static-check candidates noticed during work.
+3. **Tests added or changed:** for each, the production break that turns it red, the failure message observed, and the existing test it replaces or why the existing ones do not catch that break. A parametrized table counts once. A test without this evidence is not handed off: complete it or remove it.
+4. **Diff state:** changed files, base SHA, branch, and worktree path (uncommitted diff ready for `spec-implement` verification and commit).
+5. **Risks or blockers:** assumptions made, scope/contract conflicts, or L2 static-check candidates noticed during work.
 
 *(This lightweight handoff is intentionally minimal; tighten structure only when real runs show concrete ambiguity.)*
