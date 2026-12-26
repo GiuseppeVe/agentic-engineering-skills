@@ -10,7 +10,7 @@ Bumps the plugin, both marketplaces, and the package to `1.13.0`. A review of re
 - The PR phase asks for the `Spec:` line in every PR, not only in those towards a package branch.
 - `programme-messages.md` no longer asks for a report file named after a hash. A delivery that precedes the PR returns its block in the final message and copies it to the PR later.
 
-@@PAYLOAD@@
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:4cb6e0bb6977d8a037bacb21a0297476ea42a3495c9106390697763123cbdc6d`, Claude Code `sha256:84f69a08681261c1e9710a34be733f29c44af4a9057942973656b3588acd7f59`, and full tree `sha256:8fc73b3a44e1984428fddd0fd4c203f96d36f3f1f4b44327a819104832f1451d`. These installs check packaging only: they run no hook and no model. The hooks changed, so Codex must review and trust them again. The friction notice was run against real pull requests through `gh`; neither notice has been seen yet in a live host session.
 
 ## v1.12.0 release: 2026-12-24
 
