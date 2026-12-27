@@ -1,5 +1,15 @@
 # Release verification report
 
+## v1.14.0 release: 2026-12-26
+
+Bumps the plugin, both marketplaces, and the package to `1.14.0`. A review of the tests in three repositories found the same defects again and again: tests that repeat an existing one, titles that claim more than the assertions check, and rejection tests that stay green when the rule they name is removed.
+
+- `test-driven-development` has a "Before adding a test" section: look for a test that already covers the behavior, make the title match the assertions, pair each rejection with an accepted twin and assert the specific error, and test a shared rule once, where it lives.
+- The slice handoff of `spec-implement` lists, for each new or changed test, the production break that turns it red and the failure observed; for each new test, also the test it replaces or why the existing ones do not catch that break; for each removed test, what now covers its behavior. A break that could not be run is marked unverified. A slice is accepted only with this item complete.
+- The independent review of the PR phase breaks the production code in a disposable copy and confirms that the tests turn red: every added or changed test on security, privacy, or permissions, plus three others. A test that stays green, or that repeats another, is a P2 finding.
+
+The payload holds 29 skills for both hosts and 310 files. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:1a8cd43c4eeffa41381d1756cb2adf3a1637d4f59ae7e8f8fd038db56226244a`, Claude Code `sha256:5db5e606e824421de1a3941f6687c5e579c779df2ed10d16ec4ff3c6d90e154c`, and full tree `sha256:3e804d5dcecd28b4b26246deba051ee1d08d4018b553c7d2f93cdebe4944fbb9`. These installs check packaging only: they run no hook and no model. No hook changed, so Codex keeps its approval.
+
 ## v1.13.1 release: 2026-12-26
 
 Bumps the plugin, both marketplaces, and the package to `1.13.1`. The bulk worktree removal could delete the worktree another session had just created: from the base, it looks the same as a merged one.

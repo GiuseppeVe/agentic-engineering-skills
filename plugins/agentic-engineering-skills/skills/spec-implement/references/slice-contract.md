@@ -18,11 +18,16 @@ Contract for a slice-implementer subagent dispatched by `spec-implement`. It rep
 
 ## Lightweight slice handoff
 
-Keep the return concise so agentic judgment is not buried under rigid ceremony. Report four factual items:
+Keep the return concise so agentic judgment is not buried under rigid ceremony. Report five factual items:
 
 1. **Status:** `done`, `partial`, or `blocked` (`done` only when every `REQ` this slice closes, and its part of any `REQ` a later slice closes, has passing `final_state` evidence or an explicit spec `not applicable` basis; missing required checks or unbacked deferrals make the status `partial` or `blocked`).
 2. **Requirements and checks:** each mapped `REQ-NNN` (satisfied or open, with spec-backed deferral if any) and the exact commands run with outcome, evidence class (`process` vs `final_state`), and environmental limitations.
-3. **Diff state:** changed files, base SHA, branch, and worktree path (uncommitted diff ready for `spec-implement` verification and commit).
-4. **Risks or blockers:** assumptions made, scope/contract conflicts, or L2 static-check candidates noticed during work.
+3. **Tests:** `none`, with the existing tests or checks that cover the change, or:
+   - **Each new test, or test whose inputs or assertions changed:** the production break that turns it red and the failure message observed. For a test that was green when written, follow [Recovery](../../test-driven-development/SKILL.md#recovery-when-implementation-already-exists) to make the break and restore the code. A parametrized table counts once; mechanical edits such as renames share one line.
+   - **Each new test:** also the existing test it replaces, or why the existing ones do not catch that break.
+   - **Each removed test:** what now covers its behavior, or why the behavior is gone.
+   - **A break that could not be run:** mark the test `unverified` with the reason. Drop a new test that no realistic break turns red; keep an existing test that only lacks evidence.
+4. **Diff state:** changed files, base SHA, branch, and worktree path (uncommitted diff ready for `spec-implement` verification and commit).
+5. **Risks or blockers:** assumptions made, scope/contract conflicts, or L2 static-check candidates noticed during work.
 
 *(This lightweight handoff is intentionally minimal; tighten structure only when real runs show concrete ambiguity.)*
