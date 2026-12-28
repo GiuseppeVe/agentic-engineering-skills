@@ -6,7 +6,7 @@ Bumps the plugin, both marketplaces, and the package to `1.14.1`. The PR phase d
 
 - `development-process`, `coordinating-implementation-specs` and `spec-implement` say that the gate statuses the repository declares are the ones that count. A hosted check that the repository declares out of use is ignored: not investigated, not waited for, not reported.
 
-No hook changed, so Codex keeps its approval. The isolated installs of this version have not run yet: `manifests/native-discovery.json` still describes `1.14.0`, and `verify:pack` and the test of the tracked receipt stay red until it is refreshed.
+No hook changed, so Codex keeps its approval. Both hosts installed `1.14.1` from the release working tree in separate temporary Windows profiles, and the installed bytes match the source: see `manifests/native-discovery.json`.
 
 ## v1.14.0 release: 2026-12-26
 
