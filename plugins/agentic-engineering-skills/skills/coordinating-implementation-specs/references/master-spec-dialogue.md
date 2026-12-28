@@ -64,7 +64,8 @@ new push voids it. Chat approval, even from the owner, is not that label: an
 agent requests it through the master and never grants it itself. Declare
 readiness only when required gate statuses on the frozen head are green
 (`gh pr checks <PR>`) and independent review of that head is concluded; a
-hosted CI check red solely due to billing is not a blocker.
+hosted check that the repository declares out of use is ignored, not
+investigated, and not reported.
 
 ## From brief to verified delivery
 
