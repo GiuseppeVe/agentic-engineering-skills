@@ -1,5 +1,13 @@
 # Release verification report
 
+## v1.14.1 release: 2026-12-28
+
+Bumps the plugin, both marketplaces, and the package to `1.14.1`. The PR phase described hosted CI as the main path and explained one reason for its red checks, so agents kept checking and reporting a hosted service that a repository had already put out of use.
+
+- `development-process`, `coordinating-implementation-specs` and `spec-implement` say that the gate statuses the repository declares are the ones that count. A hosted check that the repository declares out of use is ignored: not investigated, not waited for, not reported.
+
+No hook changed, so Codex keeps its approval. Both hosts installed `1.14.1` from the release working tree in separate temporary Windows profiles, and the installed bytes match the source: see `manifests/native-discovery.json`.
+
 ## v1.14.0 release: 2026-12-26
 
 Bumps the plugin, both marketplaces, and the package to `1.14.0`. A review of the tests in three repositories found the same defects again and again: tests that repeat an existing one, titles that claim more than the assertions check, and rejection tests that stay green when the rule they name is removed.
