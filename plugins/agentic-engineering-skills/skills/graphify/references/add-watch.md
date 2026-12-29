@@ -2,12 +2,13 @@
 
 Load this when the user ran `/graphify add <url>` or passed `--watch`. Neither is part of the default build.
 
+Use the [recorded interpreter and script instructions](query.md#run-graphify-from-the-repository-root). If the marker is missing or the interpreter fails, report that the graph was not used and the graph operation is blocked. Use direct source lookup (`git grep` and file reads) for any repository question.
+
 ## For /graphify add
 
 Fetch a URL and add it to the corpus, then update the graph.
 
-```bash
-$(cat graphify-out/.graphify_python) -c "
+```python
 import sys
 from graphify.ingest import ingest
 from pathlib import Path
@@ -21,7 +22,6 @@ except ValueError as e:
 except RuntimeError as e:
     print(f'error: {e}', file=sys.stderr)
     sys.exit(1)
-"
 ```
 
 Replace `URL` with the actual URL, `AUTHOR` with the user's name if provided, `CONTRIBUTOR` likewise. If the command exits with an error, tell the user what went wrong - do not silently continue. After a successful save, automatically run the `--update` pipeline on `./raw` to merge the new file into the existing graph.
@@ -40,8 +40,12 @@ Supported URL types (auto-detected):
 
 Start a background watcher that monitors a folder and auto-updates the graph when files change.
 
+```powershell
+& $python -m graphify.watch INPUT_PATH --debounce 3
+```
+
 ```bash
-$(cat graphify-out/.graphify_python) -m graphify.watch INPUT_PATH --debounce 3
+"$python" -m graphify.watch INPUT_PATH --debounce 3
 ```
 
 Replace INPUT_PATH with the folder to watch. Behavior depends on what changed:

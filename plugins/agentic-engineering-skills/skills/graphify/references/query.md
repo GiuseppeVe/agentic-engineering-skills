@@ -9,16 +9,33 @@ Two traversal modes - choose based on the question:
 | BFS (default) | _(none)_ | "What is X connected to?" - broad context, nearest neighbors first |
 | DFS | `--dfs` | "How does X reach Y?" - trace a specific chain or dependency path |
 
-First check the graph exists:
-```bash
-$(cat graphify-out/.graphify_python) -c "
-from pathlib import Path
-if not Path('graphify-out/graph.json').exists():
-    print('ERROR: No graph found. Run /graphify <path> first to build the graph.')
-    raise SystemExit(1)
-"
+### Run Graphify from the repository root
+
+Use the interpreter recorded in the existing graph. On Windows PowerShell 5.1, read the marker as UTF-8 and trim the line ending or a leading BOM:
+
+```powershell
+$python = (Get-Content -Raw -Encoding UTF8 graphify-out/.graphify_python -ErrorAction Stop).Trim().TrimStart([char]0xFEFF).Trim()
+& $python -c 'import graphify'
 ```
-If it fails, stop and tell the user to run `/graphify <path>` first.
+
+On POSIX shells:
+
+```bash
+python=$(cat graphify-out/.graphify_python) && "$python" -c 'import graphify'
+```
+
+Save each Python block as a temporary UTF-8 script without a BOM. For example, with `$scriptPath` set to an absolute temporary file path and `$source` holding the Python code, run this from the repository root:
+
+```powershell
+[System.IO.File]::WriteAllText($scriptPath, $source, (New-Object System.Text.UTF8Encoding($false)))
+& $python $scriptPath
+```
+
+On POSIX, run the saved script from the repository root with `"$python" "$script_path"`.
+
+If the marker is missing or empty, or the interpreter or Graphify step fails, report the error and say "The Graphify graph was not used." To answer a repository question, use `git grep -n -F -e "TERM"` and read the matching files. Report the graph operation as blocked if the user requested one (update, watch, ingest or export).
+
+Check for `graphify-out/graph.json` before traversing. If it is missing, tell the user to run `/graphify <path>` to build it and use the direct-search fallback for repository questions.
 
 ### Step 0 — Constrained query expansion (REQUIRED before traversal)
 
@@ -27,8 +44,7 @@ graphify's `query` CLI matches nodes via case-folded substring + IDF — there i
 Fix this **without inventing tokens** by expanding the query against the actual graph vocabulary first:
 
 1. Extract the token vocabulary from node labels:
-```bash
-$(cat graphify-out/.graphify_python) -c "
+```python
 import json, re
 from pathlib import Path
 data = json.loads(Path('graphify-out/graph.json').read_text(encoding='utf-8'))
@@ -42,7 +58,6 @@ for n in data['nodes']:
                 vocab.add(t)
 Path('graphify-out/.vocab.txt').write_text('\n'.join(sorted(vocab)), encoding='utf-8')
 print(f'vocab: {len(vocab)} tokens')
-"
 ```
 
 2. Read `graphify-out/.vocab.txt`. Then for the user's question, select **up to 12 tokens from this exact list** that semantically match the query intent. Hard constraints:
@@ -76,8 +91,7 @@ If the CLI is unavailable, load `graphify-out/graph.json` and run the traversal 
 4. Use `source_location` to find the relevant files and verify material claims against current source.
 5. If the graph lacks enough information, say so - do not hallucinate edges.
 
-```bash
-$(cat graphify-out/.graphify_python) -c "
+```python
 import sys, json
 from networkx.readwrite import json_graph
 import networkx as nx
@@ -147,28 +161,31 @@ def relevance(nid):
 
 ranked_nodes = sorted(subgraph_nodes, key=relevance, reverse=True)
 
-lines = [f'Traversal: {mode.upper()} | Start: {[G.nodes[n].get(\"label\",n) for n in start_nodes]} | {len(subgraph_nodes)} nodes']
+lines = [f'Traversal: {mode.upper()} | Start: {[G.nodes[n].get("label",n) for n in start_nodes]} | {len(subgraph_nodes)} nodes']
 for nid in ranked_nodes:
     d = G.nodes[nid]
-    lines.append(f'  NODE {d.get(\"label\", nid)} [src={d.get(\"source_file\",\"\")} loc={d.get(\"source_location\",\"\")}]')
+    lines.append(f'  NODE {d.get("label", nid)} [src={d.get("source_file","")} loc={d.get("source_location","")}]')
 for u, v in subgraph_edges:
     if u in subgraph_nodes and v in subgraph_nodes:
         _raw = G[u][v]; d = next(iter(_raw.values()), {}) if isinstance(G, nx.MultiGraph) else _raw
-        lines.append(f'  EDGE {G.nodes[u].get(\"label\",u)} --{d.get(\"relation\",\"\")} [{d.get(\"confidence\",\"\")}]--> {G.nodes[v].get(\"label\",v)}')
+        lines.append(f'  EDGE {G.nodes[u].get("label",u)} --{d.get("relation","")} [{d.get("confidence","")}]--> {G.nodes[v].get("label",v)}')
 
 output = '\n'.join(lines)
 if len(output) > char_budget:
     output = output[:char_budget] + f'\n... (truncated at ~{token_budget} token budget - use --budget N for more)'
 print(output)
-"
 ```
 
 Replace `QUESTION` with the **expanded** query string, `MODE` with `bfs` or `dfs`, and `BUDGET` with the token budget (default `2000`, or whatever `--budget N` specifies). Use subgraph output to find relevant source files and verify material claims before answering.
 
 After writing the answer, save it back into the graph so it improves future queries. Include the expanded tokens inside the `--answer` text (e.g. `"Expanded from original query via vocab: [tokens]. Then traversed..."`) so the next `--update` extracts the expansion history as a graph node:
 
+```powershell
+& $python -m graphify save-result --question "ORIGINAL_QUESTION" --answer "ANSWER" --type query --nodes NODE1 NODE2
+```
+
 ```bash
-$(cat graphify-out/.graphify_python) -m graphify save-result --question "ORIGINAL_QUESTION" --answer "ANSWER" --type query --nodes NODE1 NODE2
+"$python" -m graphify save-result --question "ORIGINAL_QUESTION" --answer "ANSWER" --type query --nodes NODE1 NODE2
 ```
 
 Replace `ORIGINAL_QUESTION` with the user's verbatim question, `ANSWER` with your full answer text (containing the expanded-token trace), `NODE1 NODE2` with the list of node labels you cited. This closes the feedback loop: the next `--update` will extract this Q&A as a node in the graph.
@@ -193,8 +210,7 @@ graphify path "NODE_A" "NODE_B"
 
 If the CLI is unavailable, run it inline:
 
-```bash
-$(cat graphify-out/.graphify_python) -c "
+```python
 import json, sys
 import networkx as nx
 from networkx.readwrite import json_graph
@@ -238,15 +254,18 @@ except nx.NetworkXNoPath:
     print(f'No path found between {a_term!r} and {b_term!r}')
 except nx.NodeNotFound as e:
     print(f'Node not found: {e}')
-"
 ```
 
 Replace `NODE_A` and `NODE_B` with the actual concept names from the user. Then explain the path in plain language - what each hop means, why it's significant.
 
 After writing the explanation, save it back:
 
+```powershell
+& $python -m graphify save-result --question "Path from NODE_A to NODE_B" --answer "ANSWER" --type path_query --nodes NODE_A NODE_B
+```
+
 ```bash
-$(cat graphify-out/.graphify_python) -m graphify save-result --question "Path from NODE_A to NODE_B" --answer "ANSWER" --type path_query --nodes NODE_A NODE_B
+"$python" -m graphify save-result --question "Path from NODE_A to NODE_B" --answer "ANSWER" --type path_query --nodes NODE_A NODE_B
 ```
 
 ---
@@ -261,8 +280,7 @@ graphify explain "NODE_NAME"
 
 If the CLI is unavailable, run it inline:
 
-```bash
-$(cat graphify-out/.graphify_python) -c "
+```python
 import json, sys
 import networkx as nx
 from networkx.readwrite import json_graph
@@ -286,9 +304,9 @@ if not scored or scored[0][0] == 0:
 
 nid = scored[0][1]
 data_n = G.nodes[nid]
-print(f'NODE: {data_n.get(\"label\", nid)}')
-print(f'  source: {data_n.get(\"source_file\",\"unknown\")}')
-print(f'  type: {data_n.get(\"file_type\",\"unknown\")}')
+print(f'NODE: {data_n.get("label", nid)}')
+print(f'  source: {data_n.get("source_file","unknown")}')
+print(f'  type: {data_n.get("file_type","unknown")}')
 print(f'  degree: {G.degree(nid)}')
 print()
 print('CONNECTIONS:')
@@ -299,13 +317,16 @@ for neighbor in G.neighbors(nid):
     conf = edge.get('confidence', '')
     src_file = G.nodes[neighbor].get('source_file', '')
     print(f'  --{rel}--> {nlabel} [{conf}] ({src_file})')
-"
 ```
 
 Replace `NODE_NAME` with the concept the user asked about. Then write a 3-5 sentence explanation of what this node is, what it connects to, and why those connections are significant. Use the source locations as citations.
 
 After writing the explanation, save it back:
 
+```powershell
+& $python -m graphify save-result --question "Explain NODE_NAME" --answer "ANSWER" --type explain --nodes NODE_NAME
+```
+
 ```bash
-$(cat graphify-out/.graphify_python) -m graphify save-result --question "Explain NODE_NAME" --answer "ANSWER" --type explain --nodes NODE_NAME
+"$python" -m graphify save-result --question "Explain NODE_NAME" --answer "ANSWER" --type explain --nodes NODE_NAME
 ```

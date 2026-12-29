@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyGhCommand, findPullRequestCommand, pullRequestEvent, splitCommands } from '../plugins/agentic-engineering-skills/hooks/pr-gates.mjs';
+import { classifyGhCommand, findPullRequestCommand, launchGates, pullRequestEvent, splitCommands, startDetached } from '../plugins/agentic-engineering-skills/hooks/pr-gates.mjs';
 
 const hook = fileURLToPath(new URL('../plugins/agentic-engineering-skills/hooks/pr-gates.mjs', import.meta.url));
 const pullUrl = 'https://github.com/acme/widgets/pull/12';
@@ -287,9 +287,9 @@ test('the hook launches gates:pr detached with the pull request and reports the 
     assert.match(context, /^\[pr-gates\] Launched `npm run gates:pr` in the background for PR https:/);
     assert.equal(context.split('\n').length, 1);
 
-    const logs = readdirSync(path.join(home, '.agentic', 'pr-gates'));
+    const logs = readdirSync(path.join(home, '.agentic', 'pr-gates')).filter(name => name.endsWith('.log'));
     assert.equal(logs.length, 1);
-    assert.match(logs[0], /^sample_repo-\d{8}T\d{6}Z-\d+\.log$/);
+    assert.match(logs[0], /^sample_repo-\d{8}T\d{6}Z-\d+-[a-f0-9]{8}\.log$/);
     const log = path.join(home, '.agentic', 'pr-gates', logs[0]);
     assert.ok(context.includes(log), 'the context names the log file');
 
@@ -297,6 +297,10 @@ test('the hook launches gates:pr detached with the pull request and reports the 
     const written = JSON.parse(readFileSync(marker, 'utf8'));
     assert.deepEqual(written.args, ['--pr', pullUrl]);
     assert.equal(path.basename(written.cwd), 'sample repo');
+    const state = readLatest(home, 'acme_widgets', 12);
+    assert.equal(state.status, 'launched');
+    assert.equal(state.logPath, log);
+    assert.match(readFileSync(log, 'utf8'), new RegExp('^\\[pr-gates\\] started pid=' + state.pid + '\\r?\\n'));
     assert.match(readFileSync(log, 'utf8'), /gate output line/);
   } finally { remove(base); }
 });
@@ -433,7 +437,7 @@ test('AGENTIC_PR_GATES_ON_COMPLETE runs once on success and once on failure with
       { AGENTIC_PR_GATES_ON_COMPLETE: onCompleteCmd, TEST_EVENTS_FILE: eventsFile, PR_GATES_PARENT_PROBE: 'keep-me' },
     );
     assert.equal(hookResult.status, 0, hookResult.stderr);
-    const logs = readdirSync(path.join(home, '.agentic', 'pr-gates'));
+    const logs = readdirSync(path.join(home, '.agentic', 'pr-gates')).filter(name => name.endsWith('.log'));
     assert.equal(logs.length, 1);
     const greenLog = path.join(home, '.agentic', 'pr-gates', logs[0]);
     assert.ok(await waitFor(eventsFile), 'on-complete callback never wrote its event');
@@ -516,7 +520,7 @@ test('AGENTIC_PR_GATES_ON_COMPLETE does not run when no gate scripts are selecte
     });
     assert.equal(result.status, 0, result.stderr);
     assert.ok(!existsSync(marker), 'on-complete must not run when no scripts ran');
-    assert.equal(readFileSync(log, 'utf8'), '');
+    assert.match(readFileSync(log, 'utf8'), /^\[pr-gates\] started pid=\d+\n$/);
   } finally { remove(base); }
 });
 
@@ -603,9 +607,93 @@ test('camelCase toolCall payloads launch gates and return {} on launch and on no
     }, home);
     assert.equal(ready.status, 0, ready.stderr);
     assert.deepEqual(JSON.parse(ready.stdout), {});
+    const directory = path.join(home, '.agentic', 'pr-gates');
+    const [latest] = readdirSync(directory).filter(name => /^latest-sample_repo-[a-f0-9]{12}-pr123\.json$/.test(name));
+    assert.ok(latest, 'camelCase toolCall must leave a status file');
+    const state = JSON.parse(readFileSync(path.join(directory, latest), 'utf8'));
+    assert.equal(state.status, 'launched');
+    assert.equal(state.pr, '123');
+    assert.equal(state.headSha, null);
+    assert.ok(state.pid > 0);
+    assert.ok(Number.isFinite(Date.parse(state.launchedAt)));
+    assert.ok(existsSync(state.logPath));
     assert.ok(await waitFor(marker), 'camelCase toolCall gh pr ready never launched gates:pr');
     const written = JSON.parse(readFileSync(marker, 'utf8'));
     assert.deepEqual(written.args, ['--pr', '123']);
     assert.equal(path.basename(written.cwd), 'sample repo');
+  } finally { remove(base); }
+});
+
+function readLatest(home, repoSlug, pr) {
+  return JSON.parse(readFileSync(path.join(home, '.agentic', 'pr-gates', 'latest-' + repoSlug + '-pr' + pr + '.json'), 'utf8'));
+}
+
+const lookupTestPull = () => ({ repoKey: 'github.com/acme/widgets', remote: true, pr: '12', headSha: 'b'.repeat(40), ref: pullUrl });
+
+test('launcher failure is persisted with the PowerShell status and stderr', async () => {
+  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  try {
+    const launch = (args, cwd) => startDetached(args, cwd, {
+      platform: 'win32',
+      spawnLauncher: () => ({ status: 1, stderr: 'Access denied\n', stdout: '' }),
+    });
+    const result = await launchGates(repository, pullUrl, { home, launch, lookup: lookupTestPull });
+    assert.equal(result.status, 'failed');
+    const latest = readLatest(home, 'acme_widgets', 12);
+    assert.equal(latest.pid, null);
+    assert.equal(latest.status, 'failed');
+    assert.match(latest.error, /Start-Process failed \(1\): Access denied/);
+    assert.deepEqual(readdirSync(path.join(home, '.agentic', 'pr-gates', 'active')), []);
+    await assert.rejects(startDetached([], repository, {
+      platform: 'linux', executable: path.join(base, 'missing-node'),
+    }), { code: 'ENOENT' });
+    await assert.rejects(startDetached([], repository, {
+      platform: 'win32', spawnLauncher: () => ({ status: 0, stdout: '456', stderr: 'Start-Process error' }),
+    }), /Start-Process error/);
+  } finally { remove(base); }
+});
+
+test('spawn without the runner bootstrap marker fails instead of reporting a launch', async () => {
+  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  try {
+    const launch = (_args, cwd) => startDetached(['-e', ''], cwd);
+    const result = await launchGates(repository, pullUrl, { home, launch, lookup: lookupTestPull });
+    assert.equal(result.status, 'failed');
+    assert.match(readLatest(home, 'acme_widgets', 12).error, /did not confirm bootstrap/);
+  } finally { remove(base); }
+});
+
+test('overlapping launches share an active gate for the same PR and head and recover a stale lock', async () => {
+  const { base, repository, home } = temporaryRepository({ 'gates:pr': 'node gate.mjs' });
+  const marker = path.join(repository, 'completed');
+  writeFileSync(path.join(repository, 'gate.mjs'), [
+    "import { appendFileSync } from 'node:fs';",
+    "await new Promise(resolve => setTimeout(resolve, 600));",
+    "appendFileSync('completed', 'run\\n');",
+  ].join('\n'));
+  try {
+    const options = { home, lookup: lookupTestPull };
+    const [first, second] = await Promise.all([
+      launchGates(repository, pullUrl, options),
+      launchGates(repository, '12', options),
+    ]);
+    assert.equal(first.status, 'launched');
+    assert.equal(second.duplicate, true);
+    assert.equal(second.logPath, first.logPath);
+    assert.equal(readLatest(home, 'acme_widgets', 12).headSha, 'b'.repeat(40));
+    assert.ok(await waitForText(first.logPath, /npm run gates:pr exited with 0/));
+    assert.equal(readFileSync(marker, 'utf8'), 'run\n');
+
+    // Age both PIDs out deterministically, even if the test process is still alive.
+    const active = path.join(home, '.agentic', 'pr-gates', 'active');
+    const lock = path.join(active, readdirSync(active)[0]);
+    const owner = path.join(lock, readdirSync(lock)[0]);
+    const recorded = JSON.parse(readFileSync(owner, 'utf8'));
+    writeFileSync(owner, JSON.stringify({ ...recorded, launchedAt: '2000-01-01T00:00:00.000Z' }));
+    const retry = await launchGates(repository, pullUrl, options);
+    assert.equal(retry.status, 'launched');
+    assert.notEqual(retry.logPath, first.logPath);
+    assert.ok(await waitForText(retry.logPath, /npm run gates:pr exited with 0/));
+    assert.equal(readFileSync(marker, 'utf8'), 'run\nrun\n');
   } finally { remove(base); }
 });

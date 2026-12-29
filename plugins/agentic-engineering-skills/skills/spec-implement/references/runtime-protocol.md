@@ -27,6 +27,8 @@ Use the lightest workspace layout that isolates concurrent mutations:
 3. Match models and reasoning effort to slice risk using only options available in the host, spec, or operator workspace configuration; keep `risk: high` or architecture-sensitive slices on a high-reasoning profile and record effective routing. Never silently substitute an unavailable provider or model.
 4. Keep `spec-implement` as controller: do not write task implementation code directly in the controller thread unless the host cannot run subagents and the owner authorized inline fallback.
 
+For a delegate launched asynchronously through a tool call, record its task ID and follow the tool's returned next action. Use the delegate's completion notification to resume, then check its status by task ID if the wake does not include the result. A blocking thread wait that is not attached to the delegate does not reliably wait for the task. Use a delegate-aware wait only when the launch tool explicitly returns one.
+
 ## Verification, high-risk checkpoints, and acceptance
 
 - **Standard slices (`risk: standard`):** verify the slice implementer's uncommitted diff against allowed files, contracts, mapped `REQ-NNN`, and objective `final_state` L1–L3 check evidence (following [Verification](../../development-process/references/daily-workflow.md#verification)). No separate intermediate review subagent is required.
