@@ -113,7 +113,7 @@
     {
       "name": "development-process",
       "sourceType": "original",
-      "localSha256": "118ae5f07fa65f51290fdcc988a7d94f371be3a4f2b90ef1bfa53c05d432ee20",
+      "localSha256": "30c185c7957b47a14ac0c0a1e223a74d86d3c7d4f69d42aafb8e601b35cddedf",
       "releaseCommit": "6c417fbc6baf4357dbbf801166a216c0ed771d12",
       "license": "MIT",
       "payloadType": "directory",
@@ -145,7 +145,7 @@
       "revision": "a5957aa6ef51c9be8d054de9783d25046c187f3f",
       "upstreamPath": "graphify/skills/codex/",
       "sha256": "11b9ef42d1dfa3d2923101740e3ce69ba9db5589a22cb030e3945475f8b54f4a",
-      "localSha256": "10316985856077ced1945b1e10531daf5fb7ce3b6cf33d7161309d7441e53b24",
+      "localSha256": "a5c769dfe8d0ac8db5677086b07ce5ccdf1f11033f0c1dc75669ac1d6d1bfccd",
       "dependencies": [],
       "changeNotice": "Composed from the eight pinned Codex references and sibling skill-codex.md. Added project protocol routing and moved the build pipeline behind a reference.",
       "patchPath": "manifests/patches/graphify.patch",
@@ -356,7 +356,7 @@
     {
       "name": "spec-implement",
       "sourceType": "original",
-      "localSha256": "8b37720a518c6f5af20da28e597d7599d0048007e2b90de4ef93b427ec366d6c",
+      "localSha256": "cf1daf1e2683a9a1e08b38e58b44774206424fb4989a871142871f82f91da884",
       "releaseCommit": "6c417fbc6baf4357dbbf801166a216c0ed771d12",
       "license": "MIT",
       "payloadType": "directory",

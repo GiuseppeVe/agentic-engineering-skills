@@ -2,6 +2,8 @@
 
 Load this when the user passed one of the export flags (`--wiki`, `--neo4j`, `--neo4j-push`, `--falkordb`, `--falkordb-push`, `--svg`, `--graphml`, `--mcp`), or when the corpus is large enough for the token-reduction benchmark. Each step runs only for its own flag.
 
+Use the [recorded interpreter and script instructions](query.md#run-graphify-from-the-repository-root). If the marker is missing or the interpreter fails, report that the graph was not used and the graph operation is blocked. Use direct source lookup (`git grep` and file reads) for any repository question.
+
 ### Step 6b - Wiki (only if --wiki flag)
 
 **Only run this step if `--wiki` was explicitly given in the original command.**
@@ -58,18 +60,22 @@ graphify export graphml
 
 ### Step 7d - MCP server (only if --mcp flag)
 
+```powershell
+& $python -m graphify.serve graphify-out/graph.json
+```
+
 ```bash
-$(cat graphify-out/.graphify_python) -m graphify.serve graphify-out/graph.json
+"$python" -m graphify.serve graphify-out/graph.json
 ```
 
 This starts a stdio MCP server that exposes tools: `query_graph`, `get_node`, `get_neighbors`, `get_community`, `god_nodes`, `graph_stats`, `shortest_path`. Add to Claude Desktop or any MCP-compatible agent orchestrator so other agents can query the graph live.
 
-To configure in Claude Desktop, add to `claude_desktop_config.json`. Claude Desktop can't run `$(...)`, and under `uv tool install` the system `python3` can't import graphify — so set `command` to the **absolute interpreter path** printed by `cat graphify-out/.graphify_python`:
+To configure in Claude Desktop, add to `claude_desktop_config.json`. Claude Desktop can't run `$(...)`, and under `uv tool install` the system `python3` can't import graphify — so set `command` to the **absolute interpreter path** from the marker. In PowerShell, print it with `$python`. In a POSIX shell, run `printf '%s\n' "$python"`:
 ```json
 {
   "mcpServers": {
     "graphify": {
-      "command": "<absolute path from: cat graphify-out/.graphify_python>",
+      "command": "<absolute path stored in graphify-out/.graphify_python>",
       "args": ["-m", "graphify.serve", "/absolute/path/to/graphify-out/graph.json"]
     }
   }

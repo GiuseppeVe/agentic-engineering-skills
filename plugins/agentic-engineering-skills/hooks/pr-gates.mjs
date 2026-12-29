@@ -2,15 +2,20 @@
 // PostToolUse hook: start the repository's gates:pr in the background after
 // a successful gh pr ready or non-draft gh pr create.
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = 'gates:pr';
 const SCRIPTS = [SCRIPT];
 const RUN_FLAG = '--run-gates';
 const ON_COMPLETE_TIMEOUT_MS = 30_000;
+const BOOTSTRAP_TIMEOUT_MS = 2_000;
+const LAUNCHER_MAX_AGE_MS = 30_000;
+const RUNNER_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const DYNAMIC = '\0';
 const PULL_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/i;
 // gh flags that consume the next word, so a value is never read as a flag.
@@ -436,49 +441,202 @@ export function gateScripts(root) {
   } catch { return []; }
 }
 
-// Start the gates in a detached copy of this script, which runs each script
-// in `scripts` with `npm run`, one after the other, with their output in one
-// log file. `ref` is reduced to a number or a GitHub pull URL and script names
-// come from a fixed list, so the Windows command line needs no quoting.
-export function launchGates(root, ref, { home = os.homedir(), now = new Date(), scripts = gateScripts(root) } = {}) {
+const HEAD_SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
+
+function commandOutput(command, args, cwd) {
+  const result = spawnSync(command, args, {
+    cwd, encoding: 'utf8', windowsHide: true, timeout: 4_000, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  return result.status === 0 ? result.stdout.trim() : '';
+}
+
+function resolvePull(root, ref, repo) {
+  const [commonDir, localHead] = commandOutput('git', ['rev-parse', '--path-format=absolute', '--git-common-dir', 'HEAD'], root).split(/\r?\n/);
+  const localRepo = commonDir || root;
+  const origin = commonDir && commandOutput('git', ['remote', 'get-url', 'origin'], root);
+  let pr = ref?.match(/(\d+)$/)?.[1] ?? null;
+  let remote = ref?.match(/^https:\/\/([^/]+\/[^/]+\/[^/]+)\/pull\//i)?.[1]
+    ?? (repo || process.env.GH_REPO)?.replace(/^(?=[^/]+\/[^/]+$)/, 'github.com/')
+    ?? (origin || '').match(/^(?:https?:\/\/|ssh:\/\/(?:git@)?|git@)([^/:]+)[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/i)?.slice(1).join('/');
+  let headSha = HEAD_SHA.test(localHead) ? localHead : null;
+  let resolvedRef = ref;
+  if (commonDir) {
+    const args = ['pr', 'view', ...(ref ? [ref] : []), ...(repo && !ref?.startsWith('https://') ? ['--repo', repo] : []), '--json', 'number,headRefOid,url'];
+    const output = commandOutput('gh', args, root);
+    let metadata;
+    try { metadata = JSON.parse(output); } catch { /* gh may be offline or unavailable. */ }
+    if (Number.isSafeInteger(metadata?.number) && metadata.number > 0) {
+      pr = String(metadata.number);
+      headSha = HEAD_SHA.test(metadata.headRefOid) ? metadata.headRefOid : headSha;
+      remote = metadata.url?.match(/^https:\/\/([^/]+\/[^/]+\/[^/]+)\/pull\//i)?.[1] ?? remote;
+      resolvedRef = ref && repo ? pullReference(metadata.url) ?? ref : ref;
+    }
+  }
+  return { repoKey: remote?.toLowerCase() || localRepo, remote: Boolean(remote), pr, headSha, ref: resolvedRef };
+}
+
+function bootstrapPid(log) {
+  let fd;
+  try { fd = openSync(log, 'r'); } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  const buffer = Buffer.alloc(256);
+  try {
+    const bytes = readSync(fd, buffer, 0, buffer.length, 0);
+    const match = /^\[pr-gates\] started pid=(\d+)\r?\n/.exec(buffer.toString('utf8', 0, bytes));
+    return match ? Number(match[1]) : null;
+  } finally { closeSync(fd); }
+}
+
+function alive(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (error) {
+    if (error.code === 'ESRCH') return false;
+    if (error.code === 'EPERM') return true;
+    throw error;
+  }
+}
+
+function removeOwner(lock, owner) {
+  try { unlinkSync(path.join(lock, owner)); } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  try { rmdirSync(lock); } catch (error) {
+    if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error;
+  }
+}
+
+// Publish a nonempty directory atomically. Stale cleanup only unlinks the
+// observed owner's unique file, so a concurrent recovery cannot remove its replacement.
+function claimLock(active, key, state) {
+  mkdirSync(active, { recursive: true });
+  const lock = path.join(active, key);
+  const pending = mkdtempSync(path.join(active, '.pending-'));
+  const owner = path.basename(pending) + '.json';
+  try {
+    writeFileSync(path.join(pending, owner), JSON.stringify({ ...state, launcherPid: process.pid }));
+    for (;;) {
+      try {
+        renameSync(pending, lock);
+        return { lock, owner };
+      } catch (error) {
+        if (!['EEXIST', 'ENOTEMPTY', 'EPERM'].includes(error.code) || !existsSync(lock)) throw error;
+      }
+      try {
+        const [current] = readdirSync(lock);
+        if (!current) {
+          rmdirSync(lock);
+          continue;
+        }
+        const previous = JSON.parse(readFileSync(path.join(lock, current), 'utf8'));
+        const age = Date.now() - Date.parse(previous.launchedAt);
+        const pid = bootstrapPid(previous.logPath);
+        if ((age < RUNNER_MAX_AGE_MS && alive(pid)) || (age < LAUNCHER_MAX_AGE_MS && alive(previous.launcherPid))) {
+          return { existing: { ...previous, pid, status: pid ? 'launched' : 'starting' } };
+        }
+        removeOwner(lock, current);
+      } catch (error) {
+        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error;
+      }
+    }
+  } finally { removeOwner(pending, owner); }
+}
+
+function saveStatus(latest, state) {
+  const temporary = latest + '.' + randomUUID() + '.tmp';
+  try {
+    writeFileSync(temporary, JSON.stringify(state, null, 2) + '\n');
+    renameSync(temporary, latest);
+  } finally {
+    try { unlinkSync(temporary); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+}
+
+// Bootstrap is confirmed by the detached runner before npm starts.
+export async function launchGates(root, ref, {
+  home = os.homedir(), now = new Date(), scripts = gateScripts(root), repo, lookup = resolvePull, launch = startDetached,
+} = {}) {
   const safeRef = pullReference(ref);
+  const identity = lookup(root, safeRef, repo);
   const names = scripts.filter(name => SCRIPTS.includes(name));
   const directory = path.join(home, '.agentic', 'pr-gates');
   mkdirSync(directory, { recursive: true });
-  const name = path.basename(root).replace(/[^\w.-]/g, '_').slice(0, 80) || 'repo';
+  const slug = value => value.replace(/[^\w.-]/g, '_').slice(0, 100) || 'repo';
+  const name = slug(path.basename(root));
+  const digest = value => createHash('sha256').update(value).digest('hex');
+  const repoSlug = identity.remote ? slug(identity.repoKey.replace(/^github\.com\//, '')) : name + '-' + digest(identity.repoKey).slice(0, 12);
+  const latest = path.join(directory, 'latest-' + repoSlug + '-pr' + (identity.pr ?? 'unknown') + '.json');
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const log = path.join(directory, `${name}-${stamp}-${process.pid}.log`);
-  closeSync(openSync(log, 'a'));
-  startDetached([fileURLToPath(import.meta.url), RUN_FLAG, log, names.join(','), ...(safeRef ? [safeRef] : [])], root);
-  return { log, ref: safeRef, scripts: names };
+  const logPath = path.join(directory, [name, stamp, process.pid, randomUUID().slice(0, 8)].join('-') + '.log');
+  const state = { pid: null, pr: identity.pr, headSha: identity.headSha, launchedAt: now.toISOString(), logPath, status: 'starting' };
+  const result = { ref: identity.ref, latest };
+  let claim;
+  try {
+    closeSync(openSync(logPath, 'wx'));
+    if (state.pr && state.headSha) {
+      const key = digest(JSON.stringify([identity.repoKey, state.pr, state.headSha.toLowerCase()]));
+      claim = claimLock(path.join(directory, 'active'), key, state);
+      if (claim.existing) {
+        unlinkSync(logPath);
+        return { ...result, ...claim.existing, duplicate: true };
+      }
+    }
+    saveStatus(latest, state);
+    state.pid = await launch([fileURLToPath(import.meta.url), RUN_FLAG, logPath, names.join(','), ...(identity.ref ? [identity.ref] : [])], root);
+    const deadline = Date.now() + BOOTSTRAP_TIMEOUT_MS;
+    while (bootstrapPid(logPath) !== state.pid && alive(state.pid) && Date.now() < deadline) {
+      await delay(50);
+    }
+    if (bootstrapPid(logPath) !== state.pid) {
+      throw new Error('Runner pid=' + state.pid + ' did not confirm bootstrap within ' + BOOTSTRAP_TIMEOUT_MS + ' ms. See ' + logPath);
+    }
+    state.status = 'launched';
+  } catch (error) {
+    state.status = 'failed';
+    state.error = error.message;
+    if (claim?.owner) removeOwner(claim.lock, claim.owner);
+  }
+  saveStatus(latest, state);
+  return { ...result, ...state };
 }
 
-// Codex runs hook commands on Windows through PowerShell. A child that the
-// hook starts there with spawn() inherits the hook's stdout pipe, so the host
-// waits for the whole gates run and kills it at the hook timeout. On Windows
-// the gates are therefore started by a short-lived PowerShell with
-// Start-Process, which creates them through ShellExecute and passes no
-// handles. The hook waits for that PowerShell (a detached one dies before it
-// starts anything) and falls back to plain spawn() only when PowerShell
-// itself cannot be started, so the gates never start twice. Plain spawn()
-// is the path on the other platforms.
+// PowerShell's Start-Process prevents the detached runner from retaining
+// the host's output pipe. Fall back only if PowerShell itself is missing.
 const START_PROCESS = [
-  "$list = $env:PR_GATES_ARGS -split \"`n\" | ForEach-Object { '\"' + $_ + '\"' }",
-  "Start-Process -FilePath $env:PR_GATES_NODE -ArgumentList ($list -join ' ') -WorkingDirectory $env:PR_GATES_CWD -WindowStyle Hidden",
+  "$ErrorActionPreference = 'Stop'",
+  "$list = $env:PR_GATES_ARGS -split \"\x60n\" | ForEach-Object { '\"' + $_ + '\"' }",
+  "(Start-Process -FilePath $env:PR_GATES_NODE -ArgumentList ($list -join ' ') -WorkingDirectory $env:PR_GATES_CWD -WindowStyle Hidden -PassThru).Id",
 ].join('; ');
 
-function startDetached(args, cwd) {
-  const direct = () => {
-    const child = spawn(process.execPath, args, { cwd, detached: true, windowsHide: true, stdio: 'ignore' });
-    child.on('error', () => {});
-    child.unref();
-  };
-  if (process.platform !== 'win32') return direct();
-  const env = { ...process.env, PR_GATES_NODE: process.execPath, PR_GATES_ARGS: args.join('\n'), PR_GATES_CWD: cwd };
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', START_PROCESS], {
-    env, windowsHide: true, stdio: 'ignore', timeout: 15_000,
+export async function startDetached(args, cwd, {
+  platform = process.platform, executable = process.execPath, spawnLauncher = spawnSync,
+} = {}) {
+  if (platform === 'win32') {
+    const env = { ...process.env, PR_GATES_NODE: executable, PR_GATES_ARGS: args.join('\n'), PR_GATES_CWD: cwd };
+    const result = spawnLauncher('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', START_PROCESS], {
+      env, windowsHide: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15_000,
+    });
+    if (result.error?.code !== 'ENOENT') {
+      if (result.error) throw result.error;
+      const stderr = result.stderr.trim();
+      const pid = Number(result.stdout.trim());
+      if (result.status !== 0 || stderr || !Number.isSafeInteger(pid) || pid <= 0) {
+        throw new Error('PowerShell Start-Process failed (' + (result.status ?? result.signal) + ')' + (stderr ? ': ' + stderr : ''));
+      }
+      return pid;
+    }
+  }
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, args, { cwd, detached: true, windowsHide: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve(child.pid);
+    });
   });
-  if (result.error?.code === 'ENOENT') direct();
 }
 
 // The detached side: npm is a .cmd file on Windows and needs a shell there.
@@ -495,6 +653,7 @@ export function runGates(log, list, ref) {
     : options;
   let exitCode = 0;
   try {
+    appendFileSync(descriptor, '[pr-gates] started pid=' + process.pid + '\n');
     for (const name of names) {
       const args = ['run', name, ...(name === SCRIPT && safeRef ? ['--', '--pr', safeRef] : [])];
       const result = process.platform === 'win32'
@@ -534,7 +693,7 @@ export function runGates(log, list, ref) {
   }
 }
 
-export function run(text, options) {
+export async function run(text, options) {
   let input;
   try { input = JSON.parse(text); } catch { return null; }
   const camelCase = isCamelCaseToolCall(input);
@@ -545,10 +704,15 @@ export function run(text, options) {
   if (!root) return noop();
   const scripts = gateScripts(root);
   if (!scripts.length) return noop();
-  const { log, ref } = launchGates(root, event.ref, { ...options, scripts });
+  const { logPath, ref, status, error, duplicate, latest } = await launchGates(root, event.ref, { ...options, repo: event.repo, scripts });
+  if (error) process.stderr.write('[pr-gates] ' + error + '\n');
   if (camelCase) return {};
   const launched = scripts.map(name => `\`npm run ${name}\``).join(', then ');
-  const context = `[pr-gates] Launched ${launched} in the background${ref ? ` for PR ${ref}` : ''} from ${root}. Log: ${log}. The launch is not a result: wait for the final outcome of each script and react to it.`;
+  const target = ref ? ' for PR ' + ref : '';
+  let context;
+  if (status === 'failed') context = '[pr-gates] Launch failed' + target + ': ' + error + '. State: ' + latest;
+  else if (duplicate) context = '[pr-gates] A gate launch is already active' + target + '. State: ' + latest;
+  else context = '[pr-gates] Launched ' + launched + ' in the background' + target + ' from ' + root + '. Log: ' + logPath + '. Wait for the final outcome of each script and react to it.';
   return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: context } };
 }
 
@@ -556,9 +720,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     if (process.argv[2] === RUN_FLAG) runGates(process.argv[3], process.argv[4], process.argv[5]);
     else {
-      const output = run(readFileSync(0, 'utf8'));
+      const output = await run(readFileSync(0, 'utf8'));
       if (output) process.stdout.write(JSON.stringify(output));
     }
-  } catch { /* A hook failure must never break a completed tool call. */ }
+  } catch (error) { process.stderr.write('[pr-gates] ' + error.message + '\n'); }
   process.exitCode = 0;
 }
