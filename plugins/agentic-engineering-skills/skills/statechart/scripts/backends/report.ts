@@ -4,6 +4,7 @@ import {
   type Chart,
   type Graph,
   hasSection,
+  KINDS,
   list,
   must,
   type Property,
@@ -12,6 +13,7 @@ import {
   type Spec,
   type Stop,
   type Story,
+  type Topic,
   type Verdict,
 } from "../ir.ts";
 
@@ -61,6 +63,8 @@ export function report(
   found: Bug[],
   chart: Chart | undefined,
   stories: Map<Bug, Story>,
+  topics: Topic[] = [],
+  unsplit = false,
 ) {
   let size = 0;
   let arrows = 0;
@@ -127,6 +131,19 @@ export function report(
     out.push(
       `With ${list(merged)}, TLC keeps one representative for each group of states that it counts as the same. An arrow can lead to the representative rather than to the state that the step reaches.`,
     );
+  if (unsplit)
+    out.push(
+      `The model is above the chart budget of ${CHART_STATES} states, so the command wrote no topics. Make the model smaller.`,
+    );
+  if (topics.length) {
+    out.push("", "## Topics", "Every step that changes the chart is in at least one topic.");
+    for (const [i, t] of topics.entries())
+      out.push(
+        `${i + 1}. ${t.title} (topic-${i + 1}.mmd, ${t.states.length} states, ${t.arrows.length} arrows): ${t.outcome}`,
+      );
+    const legend = Object.entries(KINDS).map(([kind, { legend }]) => `${kind} ${legend}`);
+    out.push("", `Arrows: ${legend.join("; ")}.`);
+  }
   for (const bug of found) {
     const steps = `${bug.path.length} step${bug.path.length === 1 ? "" : "s"}`;
     out.push("", `## ${bug.rule.name} breaks`);

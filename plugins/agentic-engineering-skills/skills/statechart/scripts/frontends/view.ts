@@ -53,9 +53,14 @@ const isPlainObject = (v: unknown): v is { [key: string]: unknown } => {
   return proto === Object.prototype || proto === null;
 };
 
-const isString = (v: unknown) => typeof v === "string";
+const isString = (v: unknown): v is string => typeof v === "string";
 
-const VIEW_EXPORTS = ["state", "step", "group", "colors", "title"];
+const isOutcomes = (v: unknown): v is { [title: string]: string } =>
+  isPlainObject(v) &&
+  Object.keys(v).length > 0 &&
+  Object.entries(v).every(([title, outcome]) => title.trim() && isString(outcome) && outcome.trim());
+
+const VIEW_EXPORTS = ["state", "step", "group", "colors", "title", "topics", "topic", "kind"];
 
 type Inspect = (value: unknown, options: { breakLength: number }) => string;
 
@@ -83,9 +88,15 @@ export function checkView(
   const group = pick("group", "a function", isFunction);
   const exported = pick("colors", "a plain object", isPlainObject);
   const title = pick("title", "a string", isString);
+  const topic = pick("topic", "a function", isFunction);
+  const kind = pick("kind", "a function", isFunction);
+  const topics = pick("topics", "a plain object of titles and expected outcomes", isOutcomes);
   if (wrong.length) throw new Error(`The view's ${list(wrong)}.`);
   if (group !== undefined && exported === undefined)
     throw new Error("The view exports group() but no colors. Give each group a color in colors.");
+  const split = [topics, topic, kind, step].filter((v) => v !== undefined).length;
+  if ((topics || topic || kind) && split < 4)
+    throw new Error("To split the chart, the view must export topics, topic(), kind(), and step().");
   const colors: { [group: string]: string } = Object.create(null);
   const bad: string[] = [];
   for (const [name, color] of Object.entries(exported ?? {})) {
@@ -106,11 +117,14 @@ export function checkView(
         );
       return g;
     });
+  const onStep = (f: ((...args: unknown[]) => unknown) | undefined) =>
+    f && ((action: string, from: Vars, to: Vars) => f(action, jsonVars(from), jsonVars(to)));
   return {
-    state: state && ((vars: Vars) => state(jsonVars(vars))),
-    step:
-      step &&
-      ((action: string, from: Vars, to: Vars) => step(action, jsonVars(from), jsonVars(to))),
+    state: state && ((vars: Vars, title?: string) => state(jsonVars(vars), title)),
+    step: onStep(step),
+    topics,
+    topic: onStep(topic),
+    kind: onStep(kind),
     group: named,
     colors,
     title,

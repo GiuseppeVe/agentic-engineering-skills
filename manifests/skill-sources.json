@@ -274,7 +274,7 @@
       "upstreamPath": "pstack/skills/statechart/",
       "localRoot": "projectSkills",
       "localPath": "statechart/",
-      "changeNotice": "Packaged from cursor/plugins (pstack) with explicit-invocation Codex metadata and without the upstream internal test corpus.",
+      "changeNotice": "Packaged from cursor/plugins (pstack) with explicit-invocation Codex metadata, without the upstream internal test corpus, and extended with small topic diagrams and a fixed arrow legend.",
       "patchPath": "manifests/patches/statechart.patch",
       "excludePaths": [
         "scripts/test/"

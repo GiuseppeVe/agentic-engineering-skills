@@ -24,7 +24,7 @@ import {
 const isLabel = (l: unknown): l is string =>
   typeof l === "string" && l !== "" && !/\bundefined\b|\bNaN\b|\[object Object\]/.test(l);
 
-const shapeOf = (shape: unknown, vars: Vars): Shape => {
+export const shapeOf = (shape: unknown, vars: Vars): Shape => {
   function fail(): never {
     throw new Error(
       `The view's state() returned ${JSON.stringify(shape) ?? "undefined"} for the state ${stateText(vars)}. Return a string, an array of strings, or an object of those.`,

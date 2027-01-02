@@ -16,7 +16,9 @@ draws only the paths to the rules that break, and with no rule broken there is n
                  group(vars), colors, and title. state() returns a string for a flat chart, an
                  array for parent states, or an object for regions. Default: each state's values.
                  colors gives each group blue, orange, purple, yellow, teal, tan, or pink.
-  --out DIR      Where to write report.md, chart.mmd, tlc.out, and tlc-RULE.out for each
+                 With topics, topic(action, from, to), and kind(action, from, to), the command
+                 also writes one small diagram per topic, and fails when no topic draws a step.
+  --out DIR      Where to write report.md, chart.mmd, topic-N.mmd, tlc.out, and tlc-RULE.out for each
                  property that breaks and each rule that breaks off the chart. The folder must
                  be new or empty. Default: SPEC-chart.
 Exit code: TLC's own on the config as written: 0 when every rule holds, 1 when a rule breaks,

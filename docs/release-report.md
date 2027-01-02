@@ -1,5 +1,13 @@
 # Release verification report
 
+## v1.15.0 release: 2027-01-02
+
+Bumps the plugin, both marketplaces, and the package to `1.15.0`. The behavior model asked for one chart with every transition. On a real flow it had 10 states and 28 arrows, and the owner could not judge it quickly.
+
+- `statechart` splits the chart into topics: small diagrams, at most 6 states and 8 arrows each, that answer one question the owner can accept or reject. The command fails when a step that changes the full chart is in no topic. The full chart stays as a technical attachment.
+- The arrows have one legend in every project: blue for the user, purple for the agent, dotted gray for automatic steps, dashed red for errors and interruptions.
+- `behavior-model.md` asks for approval topic by topic and records the hash of every diagram. Models approved before stay approved until they change. See ADR 0013.
+
 ## v1.14.1 release: 2026-12-28
 
 Bumps the plugin, both marketplaces, and the package to `1.14.1`. The PR phase described hosted CI as the main path and explained one reason for its red checks, so agents kept checking and reporting a hosted service that a repository had already put out of use.

@@ -1,6 +1,7 @@
 import { mermaidLines } from "./backends/mermaid.ts";
 import { plainText } from "./backends/plain-text.ts";
 import { report } from "./backends/report.ts";
+import { topicLines } from "./backends/topics.ts";
 import {
   type Answers,
   type Bug,
@@ -14,12 +15,13 @@ import {
   type View,
   type Walk,
 } from "./ir.ts";
-import { asParents, ask, labelGraph, storiesOf } from "./passes/label.ts";
+import { asParents, ask, labelGraph, shapeOf, storiesOf } from "./passes/label.ts";
 import { lift } from "./passes/lift.ts";
 import { loopCheck } from "./passes/loop-check.ts";
 import { bugs, drawOrder, walk } from "./passes/reach.ts";
 import { regionsLie } from "./passes/region-check.ts";
 import { drawRegions } from "./passes/regions.ts";
+import { drawTopics } from "./passes/topics.ts";
 
 function* inParts(lines: string[]) {
   let start = 0;
@@ -37,7 +39,13 @@ function* inParts(lines: string[]) {
 const shortestFirst = (a: { path: unknown[] }, b: { path: unknown[] }) =>
   a.path.length - b.path.length;
 
-export function project(graph: Graph, walked: Walk, view: View, found: Bug[]) {
+export function project(
+  graph: Graph,
+  walked: Walk,
+  view: View,
+  found: Bug[],
+  split = false,
+) {
   const { order, rank } = drawOrder(walked);
   const draw = (answers: Answers) => {
     const labels = labelGraph(graph, walked, answers, rank, found);
@@ -51,6 +59,15 @@ export function project(graph: Graph, walked: Walk, view: View, found: Bug[]) {
   return {
     chart: lift(lie ? { ...chart, lie } : chart),
     stories: storiesOf(graph, found, walked, first.labels),
+    topics: split
+      ? drawTopics(
+          graph.steps.map((s) => s.action),
+          walked,
+          answers,
+          view,
+          shapeOf,
+        )
+      : [],
   };
 }
 
@@ -58,13 +75,16 @@ export function compile(result: CheckResult, view: CheckedView) {
   const walked = walk(result.graph);
   const found = [...(result.paths ?? bugs(result.graph, walked))].sort(shortestFirst);
   for (const p of result.properties) if (p.bug) found.push({ rule: p.rule, ...p.bug });
-  const { chart, stories } =
+  const { chart, stories, topics } =
     found.length || !result.paths
-      ? project(result.graph, walked, view, found)
-      : { chart: undefined, stories: new Map<Bug, Story>() };
-  const text = report(result, found, chart, stories);
+      ? project(result.graph, walked, view, found, !result.paths)
+      : { chart: undefined, stories: new Map<Bug, Story>(), topics: [] };
+  const unsplit = view.topics !== undefined && result.paths !== undefined;
+  const text = report(result, found, chart, stories, topics, unsplit);
   const files = new Map<string, Iterable<string | Uint8Array>>();
   if (chart) files.set("chart.mmd", inParts(mermaidLines(chart)));
+  for (const [i, topic] of topics.entries())
+    files.set(`topic-${i + 1}.mmd`, inParts(topicLines(topic, view.colors ?? {})));
   files.set("report.md", [text]);
   files.set("tlc.out", plainText(result.messages));
   const drawn = new Set<string>();
