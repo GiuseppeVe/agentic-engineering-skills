@@ -82,7 +82,7 @@ const code = (s: string, ref: (n: number) => string) =>
   encode(s, ref)
     .replace(MARKER, `${ref(0x2060)}"`)
     .replace(HAZARD, (c) => ref(c.charCodeAt(0)));
-const esc = (s: string, quoted = false) => {
+export const esc = (s: string, quoted = false) => {
   const plain = code(s, (n) => `#${n};`);
   const out = quoted ? plain.replaceAll('"', "#34;") : plain;
   if (!out.trim()) return "#32;";
@@ -139,9 +139,14 @@ export function drawnEdges(r: Region): Edge[] {
   return out;
 }
 
-const MARK_STYLES = {
+export const MARK_STYLES = {
   breaks: "fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834",
   mayBreak: "fill:#fff3e6,stroke:#e8730c,stroke-width:2.5px,color:#b85a06",
+};
+
+export const titleLines = (text: string | undefined) => {
+  const title = text && code(text, (n) => `ﬂ°°${n}¶ß`).replaceAll("<", "ﬂ°°60¶ß");
+  return title ? ["---", `title: ${JSON.stringify(title)}`, "---"] : [];
 };
 
 export function mermaidLines(chart: Chart) {
@@ -229,8 +234,7 @@ export function mermaidLines(chart: Chart) {
   ])
     if (used.has(entry[1])) legend.push(entry);
   const lines: string[] = [];
-  const title = chart.title && code(chart.title, (n) => `ﬂ°°${n}¶ß`).replaceAll("<", "ﬂ°°60¶ß");
-  if (title) lines.push("---", `title: ${JSON.stringify(title)}`, "---");
+  lines.push(...titleLines(chart.title));
   lines.push("stateDiagram-v2");
   if (chart.regions.length > 1) lines.push("  direction LR");
   if (legend.length) {

@@ -1,10 +1,51 @@
 diff --git a/statechart/SKILL.md b/statechart/SKILL.md
-index 18d653a..365b170 100644
+index 18d653a..b7d557c 100644
 --- a/statechart/SKILL.md
 +++ b/statechart/SKILL.md
 @@ -6,0 +7,2 @@
-+> **Adaptation:** Based on pinned `cursor/plugins` (`pstack/skills/statechart`); packaged with explicit-invocation Codex metadata and without the upstream internal test corpus.
++> **Adaptation:** Based on pinned `cursor/plugins` (`pstack/skills/statechart`); packaged with explicit-invocation Codex metadata and without the upstream internal test corpus, and extended with small topic diagrams and a fixed arrow legend.
 +
+@@ -51 +53 @@
+-The command calls `state()` and `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
++The command calls `state()` at most once for each model state, plus once for each topic, `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
+@@ -53 +55 @@
+-The chart does not draw a step that stays in one label. Split a label when the reader must see such a step.
++The chart does not draw a step that stays in one label, except a step on the path to a broken rule: that one is an arrow back to the same state, and with topics it must be in a topic too. Split a label when the reader must see such a step.
+@@ -58,0 +61 @@
++- With topics, do not hide a step that changes the chart.
+@@ -61,0 +65,27 @@
++## Split the chart into topics
++
++A reader judges several small diagrams faster than one full chart. When a person must approve the behavior, or the full chart has more than 8 arrows, split it. A topic answers one question that the reader can accept or reject, such as "How does the player come back after a pause?". Put the main topics first, then errors and interruptions.
++
++The view exports these together with `step()`:
++
++- `topics` is an object. Each key is the title of a diagram, and each value is its expected outcome in one sentence.
++- `topic(action, from, to)` returns the title of the diagram that draws the step, or an array of titles.
++- `kind(action, from, to)` returns who causes the step: `user`, `agent`, `automatic`, or `failure`.
++
++The command writes one `topic-N.mmd` for each topic, in the order of `topics`, and still writes the full `chart.mmd`. Every step that the full chart draws must be in a topic, otherwise the command fails and lists the missing steps. So do not return `null` from `step()` for such a step. A topic has at most 6 states and 8 arrows. Above that the command fails: split the topic.
++
++- Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
++- A topic can have more than one way through, as long as all of them answer its question.
++- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
++- Use the same label for the same state in every topic, unless you make it coarser.
++- A topic needs a flat chart or parent states. Regions cannot be split.
++
++The arrows have one legend, the same in every project. Do not change it:
++
++| Arrow | `kind()` | Meaning |
++| --- | --- | --- |
++| Blue, solid | `user` | The user does something |
++| Purple, thick | `agent` | The agent or assistant does something |
++| Gray, dotted | `automatic` | Time passes, or the system acts alone |
++| Red, dashed | `failure` | An error, a cancellation, or an interruption |
++
+@@ -74 +104,3 @@
+-Show `chart.mmd` to the user as a `mermaid` code block. The chart has a budget of 500 states, counted by TLC on the config as written. Above that, the chart draws only the paths to the rules that break, and when no rule breaks, the command writes no `chart.mmd`. It still checks each rule, and the report gives the state count and each bug path. To see the whole graph, make the model smaller.
++When the chart has topics, show each `topic-N.mmd` as its own `mermaid` code block, with its title and expected outcome above it. Show the legend once, before the first diagram, in the reader's language. Link the full `chart.mmd` as a technical attachment and do not show it unless the user asks. Without topics, show `chart.mmd` as a `mermaid` code block.
++
++The chart has a budget of 500 states, counted by TLC on the config as written. Above that, the command writes no topics and the chart draws only the paths to the rules that break, and when no rule breaks, the command writes no `chart.mmd`. It still checks each rule, and the report gives the state count and each bug path. To see the whole graph, make the model smaller.
 diff --git b/statechart/agents/openai.yaml b/statechart/agents/openai.yaml
 new file mode 100644
 index 0000000..68ddae3
@@ -16,3 +57,438 @@ index 0000000..68ddae3
 +  short_description: Invoke statechart explicitly
 +policy:
 +  allow_implicit_invocation: false
+diff --git a/statechart/references/render.md b/statechart/references/render.md
+index 5ef0519..0b40c88 100644
+--- a/statechart/references/render.md
++++ b/statechart/references/render.md
+@@ -6,0 +7,2 @@
++A `topic-N.mmd` file carries all its colors, so any Mermaid viewer shows them. The rest of this section is about the full chart.
++
+@@ -9 +11 @@
+-The `.mmd` file has a `classDef` line for `breaks` and for `mayBreak`, so that any Mermaid viewer shows the bug marks. It has no `classDef` for the group colors, `bugPath`, or `repeats`. Pele writes each `classDef` color as a `style` attribute on the node, and a `style` attribute wins over a normal CSS rule. So the rules for the marks below use `!important`. Without it, a dark theme keeps the light mark colors. A bug mark sets the fill and the text, and `bugPath` and `repeats` set the border. Put the mark rules after the group colors, so that a mark shows over the group color.
++The full chart's `.mmd` file has a `classDef` line for `breaks` and for `mayBreak`, so that any Mermaid viewer shows the bug marks. It has no `classDef` for the group colors, `bugPath`, or `repeats`. Pele writes each `classDef` color as a `style` attribute on the node, and a `style` attribute wins over a normal CSS rule. So the rules for the marks below use `!important`. Without it, a dark theme keeps the light mark colors. A bug mark sets the fill and the text, and `bugPath` and `repeats` set the border. Put the mark rules after the group colors, so that a mark shows over the group color.
+diff --git a/statechart/scripts/backends/mermaid.ts b/statechart/scripts/backends/mermaid.ts
+index 21ad39c..340a508 100644
+--- a/statechart/scripts/backends/mermaid.ts
++++ b/statechart/scripts/backends/mermaid.ts
+@@ -85 +85 @@
+-const esc = (s: string, quoted = false) => {
++export const esc = (s: string, quoted = false) => {
+@@ -142 +142 @@
+-const MARK_STYLES = {
++export const MARK_STYLES = {
+@@ -146,0 +147,5 @@
++export const titleLines = (text: string | undefined) => {
++  const title = text && code(text, (n) => `ﬂ°°${n}¶ß`).replaceAll("<", "ﬂ°°60¶ß");
++  return title ? ["---", `title: ${JSON.stringify(title)}`, "---"] : [];
++};
++
+@@ -232,2 +237 @@
+-  const title = chart.title && code(chart.title, (n) => `ﬂ°°${n}¶ß`).replaceAll("<", "ﬂ°°60¶ß");
+-  if (title) lines.push("---", `title: ${JSON.stringify(title)}`, "---");
++  lines.push(...titleLines(chart.title));
+diff --git a/statechart/scripts/backends/report.ts b/statechart/scripts/backends/report.ts
+index 62e2a85..9d2f486 100644
+--- a/statechart/scripts/backends/report.ts
++++ b/statechart/scripts/backends/report.ts
+@@ -6,0 +7 @@
++  KINDS,
+@@ -14,0 +16 @@
++  type Topic,
+@@ -63,0 +66,2 @@
++  topics: Topic[] = [],
++  unsplit = false,
+@@ -129,0 +134,13 @@
++  if (unsplit)
++    out.push(
++      `The model is above the chart budget of ${CHART_STATES} states, so the command wrote no topics. Make the model smaller.`,
++    );
++  if (topics.length) {
++    out.push("", "## Topics", "Every step that changes the chart is in at least one topic.");
++    for (const [i, t] of topics.entries())
++      out.push(
++        `${i + 1}. ${t.title} (topic-${i + 1}.mmd, ${t.states.length} states, ${t.arrows.length} arrows): ${t.outcome}`,
++      );
++    const legend = Object.entries(KINDS).map(([kind, { legend }]) => `${kind} ${legend}`);
++    out.push("", `Arrows: ${legend.join("; ")}.`);
++  }
+diff --git b/statechart/scripts/backends/topics.ts b/statechart/scripts/backends/topics.ts
+new file mode 100644
+index 0000000..9ff2ba6
+--- /dev/null
++++ b/statechart/scripts/backends/topics.ts
+@@ -0,0 +1,39 @@
++import { KINDS, type Topic } from "../ir.ts";
++import { esc, MARK_STYLES, titleLines } from "./mermaid.ts";
++
++const FILLS: { [color: string]: string } = {
++  blue: "fill:#c3e0ff,stroke:#4a7fb5,color:#1c1c1c",
++  orange: "fill:#f0d3bf,stroke:#b5713f,color:#1c1c1c",
++  purple: "fill:#e3d5ff,stroke:#8664c2,color:#1c1c1c",
++  yellow: "fill:#fff3c4,stroke:#b38600,color:#1c1c1c",
++  teal: "fill:#bfe3df,stroke:#2f7d74,color:#1c1c1c",
++  tan: "fill:#e5d9ce,stroke:#93775d,color:#1c1c1c",
++  pink: "fill:#ffcbe6,stroke:#b9578c,color:#1c1c1c",
++  ...MARK_STYLES,
++};
++
++export function topicLines(topic: Topic, colors: { [group: string]: string }) {
++  const ids = new Map(topic.states.map((s, i) => [s.name, `s${i}`]));
++  const lines = [...titleLines(topic.title), "flowchart TD"];
++  const classes: string[] = [];
++  const used = new Set<string>();
++  for (const s of topic.states) {
++    const rules = s.breaks.map((r) => esc(r, true)).join(", ");
++    const broken = s.mark ? `<br/>${s.mark}: ${rules}` : "";
++    lines.push(`  ${ids.get(s.name)}("${esc(s.name, true)}${broken}")`);
++    const color = s.mark ?? (s.group === undefined ? undefined : colors[String(s.group)]);
++    if (!color) continue;
++    used.add(color);
++    classes.push(`  class ${ids.get(s.name)} ${color}`);
++  }
++  for (const a of topic.arrows) {
++    const label = a.labels.map((l) => esc(l, true)).join("<br/>/ ");
++    lines.push(`  ${ids.get(a.from)} ${KINDS[a.kind].link}|"${label}"| ${ids.get(a.to)}`);
++  }
++  for (const [i, s] of topic.states.filter((s) => s.start).entries())
++    lines.push(`  start${i}((" ")) --> ${ids.get(s.name)}`);
++  for (const [i, a] of topic.arrows.entries())
++    lines.push(`  linkStyle ${i} ${KINDS[a.kind].style}`);
++  for (const color of used) lines.push(`  classDef ${color} ${FILLS[color]}`);
++  return [...lines, ...classes];
++}
+diff --git a/statechart/scripts/frontends/view.ts b/statechart/scripts/frontends/view.ts
+index ed8a1b5..e1b1a0c 100644
+--- a/statechart/scripts/frontends/view.ts
++++ b/statechart/scripts/frontends/view.ts
+@@ -56 +56 @@
+-const isString = (v: unknown) => typeof v === "string";
++const isString = (v: unknown): v is string => typeof v === "string";
+@@ -58 +58,6 @@
+-const VIEW_EXPORTS = ["state", "step", "group", "colors", "title"];
++const isOutcomes = (v: unknown): v is { [title: string]: string } =>
++  isPlainObject(v) &&
++  Object.keys(v).length > 0 &&
++  Object.entries(v).every(([title, outcome]) => title.trim() && isString(outcome) && outcome.trim());
++
++const VIEW_EXPORTS = ["state", "step", "group", "colors", "title", "topics", "topic", "kind"];
+@@ -85,0 +91,3 @@
++  const topic = pick("topic", "a function", isFunction);
++  const kind = pick("kind", "a function", isFunction);
++  const topics = pick("topics", "a plain object of titles and expected outcomes", isOutcomes);
+@@ -88,0 +97,3 @@
++  const split = [topics, topic, kind, step].filter((v) => v !== undefined).length;
++  if ((topics || topic || kind) && split < 4)
++    throw new Error("To split the chart, the view must export topics, topic(), kind(), and step().");
+@@ -108,0 +120,2 @@
++  const onStep = (f: ((...args: unknown[]) => unknown) | undefined) =>
++    f && ((action: string, from: Vars, to: Vars) => f(action, jsonVars(from), jsonVars(to)));
+@@ -110,4 +123,6 @@
+-    state: state && ((vars: Vars) => state(jsonVars(vars))),
+-    step:
+-      step &&
+-      ((action: string, from: Vars, to: Vars) => step(action, jsonVars(from), jsonVars(to))),
++    state: state && ((vars: Vars, title?: string) =>
++        title === undefined ? state(jsonVars(vars)) : state(jsonVars(vars), title)),
++    step: onStep(step),
++    topics,
++    topic: onStep(topic),
++    kind: onStep(kind),
+diff --git a/statechart/scripts/ir.ts b/statechart/scripts/ir.ts
+index 80fd403..6948046 100644
+--- a/statechart/scripts/ir.ts
++++ b/statechart/scripts/ir.ts
+@@ -140,0 +141,39 @@
++/** Who causes an arrow in a topic. The colors are the same in every chart. */
++export const KINDS = {
++  user: { link: "-->", style: "stroke:#1f6feb,stroke-width:2.5px", legend: "blue, solid" },
++  agent: { link: "==>", style: "stroke:#8250df,stroke-width:3.5px", legend: "purple, thick" },
++  automatic: {
++    link: "-.->",
++    style: "stroke:#808080,stroke-width:2.5px,stroke-dasharray:3 4",
++    legend: "gray, dotted",
++  },
++  failure: {
++    link: "-.->",
++    style: "stroke:#cf222e,stroke-width:2.5px,stroke-dasharray:8 4",
++    legend: "red, dashed",
++  },
++} as const;
++
++export type Kind = keyof typeof KINDS;
++
++export const TOPIC_STATES = 6;
++
++export const TOPIC_ARROWS = 8;
++
++export type TopicArrow = { from: string; to: string; kind: Kind; labels: string[] };
++
++export type TopicState = {
++  name: string;
++  start: boolean;
++  group: unknown;
++  breaks: string[];
++  mark: "breaks" | "mayBreak" | undefined;
++};
++
++export type Topic = {
++  title: string;
++  outcome: string;
++  states: TopicState[];
++  arrows: TopicArrow[];
++};
++
+@@ -142 +181 @@
+-  state?: (vars: Vars) => unknown;
++  state?: (vars: Vars, topic?: string) => unknown;
+@@ -146,0 +186,3 @@
++  topics?: { [title: string]: string };
++  topic?: (action: string, from: Vars, to: Vars) => unknown;
++  kind?: (action: string, from: Vars, to: Vars) => unknown;
+diff --git a/statechart/scripts/passes/label.ts b/statechart/scripts/passes/label.ts
+index cc8c197..cbcf113 100644
+--- a/statechart/scripts/passes/label.ts
++++ b/statechart/scripts/passes/label.ts
+@@ -27 +27 @@
+-const shapeOf = (shape: unknown, vars: Vars): Shape => {
++export const shapeOf = (shape: unknown, vars: Vars): Shape => {
+diff --git b/statechart/scripts/passes/topics.ts b/statechart/scripts/passes/topics.ts
+new file mode 100644
+index 0000000..87c2f37
+--- /dev/null
++++ b/statechart/scripts/passes/topics.ts
+@@ -0,0 +1,181 @@
++import {
++  type Answers,
++  isStrings,
++  type Kind,
++  KINDS,
++  list,
++  type Rule,
++  type Shape,
++  type Topic,
++  TOPIC_ARROWS,
++  TOPIC_STATES,
++  type TopicArrow,
++  type TopicState,
++  tupleKey,
++  unkey,
++  type Vars,
++  type View,
++  type Walk,
++} from "../ir.ts";
++
++const isKind = (k: unknown): k is Kind => typeof k === "string" && Object.hasOwn(KINDS, k);
++
++const keyOf = (shape: Shape) => {
++  const regions = Object.keys(shape);
++  if (regions.length !== 1 || regions[0] !== "")
++    throw new Error(
++      "The view exports topics, so state() must return a string or an array of strings. Regions cannot be split into topics.",
++    );
++  return tupleKey(shape[""]);
++};
++
++const textOf = (key: string) => unkey(key).join(": ");
++
++const hasCondition = (label: string) => /\[[^[\]]*[^[\]\s][^[\]]*\]\s*$/.test(label);
++
++/**
++ * Splits the chart into one small diagram per topic. Every step that the full chart draws must be in
++ * a topic, so the diagrams that the reader approves leave nothing out. `pathSteps` marks the steps on
++ * a bug path, which the full chart draws even inside one state.
++ */
++export function drawTopics(
++  actions: string[],
++  { states, from, to, depth }: Walk,
++  { shapes, labels, group, pathSteps }: Answers & { pathSteps: Uint8Array },
++  view: View,
++  shapeOf: (shape: unknown, vars: Vars) => Shape,
++): Topic[] {
++  const { topics, topic: topicOf, kind: kindOf } = view;
++  if (!topics || !topicOf || !kindOf) return [];
++  const full = shapes.map(keyOf);
++  const titles = Object.keys(topics);
++  const named = new Map<string, string[]>();
++  const namesIn = (title: string) => {
++    let names = named.get(title);
++    if (!names) {
++      const { state } = view;
++      names = state ? states.map(({ vars }) => keyOf(shapeOf(state(vars, title), vars))) : full;
++      named.set(title, names);
++    }
++    return names;
++  };
++
++  const kinds = new Map<number, Kind>();
++  const kindAt = (j: number) => {
++    let kind = kinds.get(j);
++    if (!kind) {
++      const [f, t] = [from[j], to[j]];
++      const answer = kindOf(actions[j], states[f].vars, states[t].vars);
++      if (!isKind(answer))
++        throw new Error(
++          `The view's kind() returned ${JSON.stringify(answer)} for "${textOf(full[f])}" to "${textOf(full[t])}" (${labels[j]}). Return ${list(Object.keys(KINDS), "or")}.`,
++        );
++      kinds.set(j, (kind = answer));
++    }
++    return kind;
++  };
++
++  const arrows = new Map<string, Map<string, TopicArrow>>();
++  const missing = new Set<string>();
++  const order = Array.from(from.keys()).sort((a, b) => depth[from[a]] - depth[from[b]] || a - b);
++  for (const j of order) {
++    const [f, t] = [from[j], to[j]];
++    const loops = full[f] === full[t];
++    if (loops && !pathSteps[j]) continue;
++    const label = labels[j];
++    const text = `"${textOf(full[f])}" to "${textOf(full[t])}" (${label ?? `${actions[j]}, which step() hides`})`;
++    const answer = label === null ? [] : topicOf(actions[j], states[f].vars, states[t].vars);
++    // Array.from turns a hole into undefined, which isStrings then rejects.
++    const chosen = Array.isArray(answer) ? Array.from(answer) : [answer ?? []].flat();
++    if (!isStrings(chosen) || chosen.some((title) => !Object.hasOwn(topics, title)))
++      throw new Error(
++        `The view's topic() returned ${JSON.stringify(answer)} for ${text}. Return ${list(titles.map((n) => JSON.stringify(n)), "or")}, or an array of those.`,
++      );
++    if (label === null || !chosen.length) {
++      missing.add(text);
++      continue;
++    }
++    const kind = kindAt(j);
++    for (const title of new Set(chosen)) {
++      const names = namesIn(title);
++      if (names[f] === names[t] && !loops)
++        throw new Error(
++          `The topic ${JSON.stringify(title)} gives one label to both ends of ${text}, so it cannot draw the step. Split the label or move the step to another topic.`,
++        );
++      let drawn = arrows.get(title);
++      if (!drawn) arrows.set(title, (drawn = new Map()));
++      const k = tupleKey([names[f], names[t], kind]);
++      const prior = drawn.get(k);
++      if (!prior) drawn.set(k, { from: names[f], to: names[t], kind, labels: [label] });
++      else if (!prior.labels.includes(label)) prior.labels.push(label);
++    }
++  }
++  if (missing.size)
++    throw new Error(`No topic draws these steps:\n${[...missing].map((s) => `- ${s}`).join("\n")}`);
++
++  const checkMerged = (title: string, { from: a, to: b, kind, labels: texts }: TopicArrow) => {
++    const names = namesIn(title);
++    const behind = new Set(full.filter((_, i) => names[i] === a));
++    if (behind.size < 2) return;
++    for (const label of texts) {
++      if (hasCondition(label)) continue;
++      const without = new Set(behind);
++      for (const j of order)
++        if (
++          labels[j] === label &&
++          names[from[j]] === a &&
++          names[to[j]] === b &&
++          kindAt(j) === kind
++        )
++          without.delete(full[from[j]]);
++      if (without.size)
++        throw new Error(
++          `The topic ${JSON.stringify(title)} draws "${label}" from "${textOf(a)}", but it does not occur from ${list([...without].map((k) => `"${textOf(k)}"`))}. Split the label "${textOf(a)}", or end the step label with the condition in brackets.`,
++        );
++    }
++  };
++
++  return titles.map((title) => {
++    const drawn = [...(arrows.get(title)?.values() ?? [])];
++    if (!drawn.length)
++      throw new Error(`The topic ${JSON.stringify(title)} has no steps. Remove it from topics.`);
++    const found = new Map<string, TopicState>();
++    for (const { from: a, to: b } of drawn)
++      for (const name of [a, b])
++        if (!found.has(name))
++          found.set(name, { name, start: false, group: undefined, breaks: [], mark: undefined });
++    if (found.size > TOPIC_STATES || drawn.length > TOPIC_ARROWS)
++      throw new Error(
++        `The topic ${JSON.stringify(title)} has ${found.size} states and ${drawn.length} arrows. The limit is ${TOPIC_STATES} states and ${TOPIC_ARROWS} arrows. Split it, or return coarser labels from state(vars, topic).`,
++      );
++    const texts = new Set<string>();
++    for (const key of found.keys()) {
++      if (texts.has(textOf(key)))
++        throw new Error(
++          `The topic ${JSON.stringify(title)} gives two different states the same text "${textOf(key)}". Give each state its own label.`,
++        );
++      texts.add(textOf(key));
++    }
++    for (const arrow of drawn) checkMerged(title, arrow);
++    const names = namesIn(title);
++    for (const s of found.values()) {
++      const members = states.filter((_, i) => names[i] === s.name);
++      const groups = new Set(names.flatMap((n, i) => (n === s.name ? [group(i)] : [])));
++      const rules = new Map<string, Rule>();
++      for (const m of members) for (const r of m.breaks) rules.set(r.name, r);
++      if (groups.size === 1) [s.group] = groups;
++      s.start = members.some((m) => m.start);
++      s.breaks = [...rules.keys()].sort();
++      if (rules.size)
++        s.mark = s.breaks.some((n) => members.every((m) => m.breaks.some((r) => r.name === n)))
++          ? "breaks"
++          : "mayBreak";
++    }
++    return {
++      title,
++      outcome: topics[title],
++      states: [...found.values()].map((s) => ({ ...s, name: textOf(s.name) })),
++      arrows: drawn.map((a) => ({ ...a, from: textOf(a.from), to: textOf(a.to) })),
++    };
++  });
++}
+diff --git a/statechart/scripts/pipeline.ts b/statechart/scripts/pipeline.ts
+index f12a2e0..4893eb0 100644
+--- a/statechart/scripts/pipeline.ts
++++ b/statechart/scripts/pipeline.ts
+@@ -3,0 +4 @@
++import { topicLines } from "./backends/topics.ts";
+@@ -17 +18 @@
+-import { asParents, ask, labelGraph, storiesOf } from "./passes/label.ts";
++import { asParents, ask, labelGraph, shapeOf, storiesOf } from "./passes/label.ts";
+@@ -22,0 +24 @@
++import { drawTopics } from "./passes/topics.ts";
+@@ -40 +42,7 @@
+-export function project(graph: Graph, walked: Walk, view: View, found: Bug[]) {
++export function project(
++  graph: Graph,
++  walked: Walk,
++  view: View,
++  found: Bug[],
++  split = false,
++) {
+@@ -53,0 +62,9 @@
++    topics: split
++      ? drawTopics(
++          graph.steps.map((s) => s.action),
++          walked,
++          { ...answers, pathSteps: labels.pathSteps },
++          view,
++          shapeOf,
++        )
++      : [],
+@@ -61 +78 @@
+-  const { chart, stories } =
++  const { chart, stories, topics } =
+@@ -63,3 +80,4 @@
+-      ? project(result.graph, walked, view, found)
+-      : { chart: undefined, stories: new Map<Bug, Story>() };
+-  const text = report(result, found, chart, stories);
++      ? project(result.graph, walked, view, found, !result.paths)
++      : { chart: undefined, stories: new Map<Bug, Story>(), topics: [] };
++  const unsplit = view.topics !== undefined && result.paths !== undefined;
++  const text = report(result, found, chart, stories, topics, unsplit);
+@@ -67,0 +86,2 @@
++  for (const [i, topic] of topics.entries())
++    files.set(`topic-${i + 1}.mmd`, inParts(topicLines(topic, view.colors ?? {})));
+diff --git a/statechart/scripts/statechart.ts b/statechart/scripts/statechart.ts
+index 43ee983..0711edb 100644
+--- a/statechart/scripts/statechart.ts
++++ b/statechart/scripts/statechart.ts
+@@ -19 +19,3 @@
+-  --out DIR      Where to write report.md, chart.mmd, tlc.out, and tlc-RULE.out for each
++                 With topics, topic(action, from, to), and kind(action, from, to), the command
++                 also writes one small diagram per topic, and fails when no topic draws a step.
++  --out DIR      Where to write report.md, chart.mmd, topic-N.mmd, tlc.out, and tlc-RULE.out for each

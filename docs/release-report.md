@@ -1,5 +1,15 @@
 # Release verification report
 
+## v1.15.0 release: 2027-01-02
+
+Bumps the plugin, both marketplaces, and the package to `1.15.0`. The behavior model asked for one chart with every transition. On a real flow it had 10 states and 28 arrows, and the owner could not judge it quickly.
+
+- `statechart` splits the chart into topics: small diagrams, at most 6 states and 8 arrows each, that answer one question the owner can accept or reject. The command fails when a step that the full chart draws is in no topic, and when a topic merges states that do not all have the step it draws. The full chart stays as a technical attachment.
+- The arrows have one legend in every project: blue for the user, purple for the agent, dotted gray for automatic steps, dashed red for errors and interruptions.
+- `behavior-model.md` asks for approval topic by topic and records the hash of every diagram. Models approved before stay approved until they change. See ADR 0013.
+
+No hook changed, so Codex keeps its approval. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:fa9c7e9e940629a40f3fb1da059e6c65df5cee56ad5b0b565e179d9cff19e016`, Claude Code `sha256:128c67d004e125da0e6ca5dabb8fbb31b3284a386d151b1eb6d095e2710b9736`, and full tree `sha256:8d32002639b79779cbf2644bcf3f99a944382d672aaa546060f1090c452398d9`. These installs check packaging only: they run no hook and no model.
+
 ## v1.14.1 release: 2026-12-28
 
 Bumps the plugin, both marketplaces, and the package to `1.14.1`. The PR phase described hosted CI as the main path and explained one reason for its red checks, so agents kept checking and reporting a hosted service that a repository had already put out of use.

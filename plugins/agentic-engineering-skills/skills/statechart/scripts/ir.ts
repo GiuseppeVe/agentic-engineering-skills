@@ -138,12 +138,54 @@ export const RERUN_STATES = 100_000;
 
 export const CHART_STATES = 500;
 
+/** Who causes an arrow in a topic. The colors are the same in every chart. */
+export const KINDS = {
+  user: { link: "-->", style: "stroke:#1f6feb,stroke-width:2.5px", legend: "blue, solid" },
+  agent: { link: "==>", style: "stroke:#8250df,stroke-width:3.5px", legend: "purple, thick" },
+  automatic: {
+    link: "-.->",
+    style: "stroke:#808080,stroke-width:2.5px,stroke-dasharray:3 4",
+    legend: "gray, dotted",
+  },
+  failure: {
+    link: "-.->",
+    style: "stroke:#cf222e,stroke-width:2.5px,stroke-dasharray:8 4",
+    legend: "red, dashed",
+  },
+} as const;
+
+export type Kind = keyof typeof KINDS;
+
+export const TOPIC_STATES = 6;
+
+export const TOPIC_ARROWS = 8;
+
+export type TopicArrow = { from: string; to: string; kind: Kind; labels: string[] };
+
+export type TopicState = {
+  name: string;
+  start: boolean;
+  group: unknown;
+  breaks: string[];
+  mark: "breaks" | "mayBreak" | undefined;
+};
+
+export type Topic = {
+  title: string;
+  outcome: string;
+  states: TopicState[];
+  arrows: TopicArrow[];
+};
+
 export type View = {
-  state?: (vars: Vars) => unknown;
+  state?: (vars: Vars, topic?: string) => unknown;
   step?: (action: string, from: Vars, to: Vars) => unknown;
   group?: (vars: Vars) => unknown;
   colors?: { [group: string]: string };
   title?: string;
+  topics?: { [title: string]: string };
+  topic?: (action: string, from: Vars, to: Vars) => unknown;
+  kind?: (action: string, from: Vars, to: Vars) => unknown;
 };
 
 export const checked = Symbol("checked");

@@ -4,7 +4,7 @@ description: "Check a TLA+ model of a system that moves between states, such as 
 disable-model-invocation: true
 ---
 
-> **Adaptation:** Based on pinned `cursor/plugins` (`pstack/skills/statechart`); packaged with explicit-invocation Codex metadata and without the upstream internal test corpus.
+> **Adaptation:** Based on pinned `cursor/plugins` (`pstack/skills/statechart`); packaged with explicit-invocation Codex metadata and without the upstream internal test corpus, and extended with small topic diagrams and a fixed arrow legend.
 
 # Statechart
 
@@ -50,16 +50,44 @@ The view can also export these:
 - `colors` gives each group name a color class.
 - `title` is a string that the chart shows at the top.
 
-The command calls `state()` and `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
+The command calls `state()` at most once for each model state, plus once for each topic, `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
 
-The chart does not draw a step that stays in one label. Split a label when the reader must see such a step.
+The chart does not draw a step that stays in one label, except a step on the path to a broken rule: that one is an arrow back to the same state, and with topics it must be in a topic too. Split a label when the reader must see such a step.
 
 Aim for about 20 arrows or fewer, because a busier chart is hard to read. First return coarser labels from `state()`. Give one label to values that act the same, and leave out a detail that the reader does not need, such as a call in flight whose return changes nothing. Keep each state of a bug path, and keep each mark. When a merge changes a `breaks` state to `mayBreak`, it hides where a rule breaks. Do not merge two states that break different rules, because the reader then cannot see which rule breaks where. If the chart is still too busy, return `null` from `step()` for the steps that the reader does not need, such as a reset that every state has, or a step whose arrow repeats what other arrows show. Obey these rules when you hide steps:
 
 - Keep each chart state reachable by arrows from a start state.
 - Keep at least one arrow out of each chart state that has a step out in the model.
+- With topics, do not hide a step that changes the chart.
 - Hide all the steps of an arrow, or none of them. When you hide only some, its condition gets narrower.
 - In the hand-off, say which steps the chart hides.
+
+## Split the chart into topics
+
+A reader judges several small diagrams faster than one full chart. When a person must approve the behavior, or the full chart has more than 8 arrows, split it. A topic answers one question that the reader can accept or reject, such as "How does the player come back after a pause?". Put the main topics first, then errors and interruptions.
+
+The view exports these together with `step()`:
+
+- `topics` is an object. Each key is the title of a diagram, and each value is its expected outcome in one sentence.
+- `topic(action, from, to)` returns the title of the diagram that draws the step, or an array of titles.
+- `kind(action, from, to)` returns who causes the step: `user`, `agent`, `automatic`, or `failure`.
+
+The command writes one `topic-N.mmd` for each topic, in the order of `topics`, and still writes the full `chart.mmd`. Every step that the full chart draws must be in a topic, otherwise the command fails and lists the missing steps. So do not return `null` from `step()` for such a step. A topic has at most 6 states and 8 arrows. Above that the command fails: split the topic.
+
+- Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
+- A topic can have more than one way through, as long as all of them answer its question.
+- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
+- Use the same label for the same state in every topic, unless you make it coarser.
+- A topic needs a flat chart or parent states. Regions cannot be split.
+
+The arrows have one legend, the same in every project. Do not change it:
+
+| Arrow | `kind()` | Meaning |
+| --- | --- | --- |
+| Blue, solid | `user` | The user does something |
+| Purple, thick | `agent` | The agent or assistant does something |
+| Gray, dotted | `automatic` | Time passes, or the system acts alone |
+| Red, dashed | `failure` | An error, a cancellation, or an interruption |
 
 ## Read the report
 
@@ -73,7 +101,9 @@ Aim for about 20 arrows or fewer, because a busier chart is hard to read. First 
 
 ## Show the chart
 
-Show `chart.mmd` to the user as a `mermaid` code block. The chart has a budget of 500 states, counted by TLC on the config as written. Above that, the chart draws only the paths to the rules that break, and when no rule breaks, the command writes no `chart.mmd`. It still checks each rule, and the report gives the state count and each bug path. To see the whole graph, make the model smaller.
+When the chart has topics, show each `topic-N.mmd` as its own `mermaid` code block, with its title and expected outcome above it. Show the legend once, before the first diagram, in the reader's language. Link the full `chart.mmd` as a technical attachment and do not show it unless the user asks. Without topics, show `chart.mmd` as a `mermaid` code block.
+
+The chart has a budget of 500 states, counted by TLC on the config as written. Above that, the command writes no topics and the chart draws only the paths to the rules that break, and when no rule breaks, the command writes no `chart.mmd`. It still checks each rule, and the report gives the state count and each bug path. To see the whole graph, make the model smaller.
 
 Render charts with Pele. When the user asks for an image, or a chart is too large to read as text, follow `references/render.md`. Do not use a different renderer unless the user asks for it.
 
