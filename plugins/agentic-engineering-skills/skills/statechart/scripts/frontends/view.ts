@@ -120,7 +120,8 @@ export function checkView(
   const onStep = (f: ((...args: unknown[]) => unknown) | undefined) =>
     f && ((action: string, from: Vars, to: Vars) => f(action, jsonVars(from), jsonVars(to)));
   return {
-    state: state && ((vars: Vars, title?: string) => state(jsonVars(vars), title)),
+    state: state && ((vars: Vars, title?: string) =>
+        title === undefined ? state(jsonVars(vars)) : state(jsonVars(vars), title)),
     step: onStep(step),
     topics,
     topic: onStep(topic),

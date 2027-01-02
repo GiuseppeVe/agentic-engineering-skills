@@ -50,7 +50,7 @@ The view can also export these:
 - `colors` gives each group name a color class.
 - `title` is a string that the chart shows at the top.
 
-The command calls `state()` and `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
+The command calls `state()` at most once for each model state, plus once for each topic, `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
 
 The chart does not draw a step that stays in one label. Split a label when the reader must see such a step.
 
@@ -72,11 +72,11 @@ The view exports these together with `step()`:
 - `topic(action, from, to)` returns the title of the diagram that draws the step, or an array of titles.
 - `kind(action, from, to)` returns who causes the step: `user`, `agent`, `automatic`, or `failure`.
 
-The command writes one `topic-N.mmd` for each topic, in the order of `topics`, and still writes the full `chart.mmd`. Every step that changes the state of the full chart must be in a topic, otherwise the command fails and lists the missing steps. So do not return `null` from `step()` for such a step. A topic has at most 6 states and 8 arrows. Above that the command fails: split the topic.
+The command writes one `topic-N.mmd` for each topic, in the order of `topics`, and still writes the full `chart.mmd`. Every step that the full chart draws must be in a topic, otherwise the command fails and lists the missing steps. So do not return `null` from `step()` for such a step. A topic has at most 6 states and 8 arrows. Above that the command fails: split the topic.
 
 - Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
 - A topic can have more than one way through, as long as all of them answer its question.
-- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs from every state behind that label, or write the condition in brackets.
+- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
 - Use the same label for the same state in every topic, unless you make it coarser.
 - A topic needs a flat chart or parent states. Regions cannot be split.
 

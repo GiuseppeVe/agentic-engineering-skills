@@ -1,10 +1,13 @@
 diff --git a/statechart/SKILL.md b/statechart/SKILL.md
-index 18d653a..260763d 100644
+index 18d653a..6ba6504 100644
 --- a/statechart/SKILL.md
 +++ b/statechart/SKILL.md
 @@ -6,0 +7,2 @@
 +> **Adaptation:** Based on pinned `cursor/plugins` (`pstack/skills/statechart`); packaged with explicit-invocation Codex metadata and without the upstream internal test corpus, and extended with small topic diagrams and a fixed arrow legend.
 +
+@@ -51 +53 @@
+-The command calls `state()` and `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
++The command calls `state()` at most once for each model state, plus once for each topic, `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
 @@ -58,0 +61 @@
 +- With topics, do not hide a step that changes the chart.
 @@ -61,0 +65,27 @@
@@ -18,11 +21,11 @@ index 18d653a..260763d 100644
 +- `topic(action, from, to)` returns the title of the diagram that draws the step, or an array of titles.
 +- `kind(action, from, to)` returns who causes the step: `user`, `agent`, `automatic`, or `failure`.
 +
-+The command writes one `topic-N.mmd` for each topic, in the order of `topics`, and still writes the full `chart.mmd`. Every step that changes the state of the full chart must be in a topic, otherwise the command fails and lists the missing steps. So do not return `null` from `step()` for such a step. A topic has at most 6 states and 8 arrows. Above that the command fails: split the topic.
++The command writes one `topic-N.mmd` for each topic, in the order of `topics`, and still writes the full `chart.mmd`. Every step that the full chart draws must be in a topic, otherwise the command fails and lists the missing steps. So do not return `null` from `step()` for such a step. A topic has at most 6 states and 8 arrows. Above that the command fails: split the topic.
 +
 +- Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
 +- A topic can have more than one way through, as long as all of them answer its question.
-+- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs from every state behind that label, or write the condition in brackets.
++- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
 +- Use the same label for the same state in every topic, unless you make it coarser.
 +- A topic needs a flat chart or parent states. Regions cannot be split.
 +
@@ -152,7 +155,7 @@ index 0000000..9ff2ba6
 +  return [...lines, ...classes];
 +}
 diff --git a/statechart/scripts/frontends/view.ts b/statechart/scripts/frontends/view.ts
-index ed8a1b5..1aa214b 100644
+index ed8a1b5..e1b1a0c 100644
 --- a/statechart/scripts/frontends/view.ts
 +++ b/statechart/scripts/frontends/view.ts
 @@ -56 +56 @@
@@ -177,12 +180,13 @@ index ed8a1b5..1aa214b 100644
 @@ -108,0 +120,2 @@
 +  const onStep = (f: ((...args: unknown[]) => unknown) | undefined) =>
 +    f && ((action: string, from: Vars, to: Vars) => f(action, jsonVars(from), jsonVars(to)));
-@@ -110,4 +123,5 @@
+@@ -110,4 +123,6 @@
 -    state: state && ((vars: Vars) => state(jsonVars(vars))),
 -    step:
 -      step &&
 -      ((action: string, from: Vars, to: Vars) => step(action, jsonVars(from), jsonVars(to))),
-+    state: state && ((vars: Vars, title?: string) => state(jsonVars(vars), title)),
++    state: state && ((vars: Vars, title?: string) =>
++        title === undefined ? state(jsonVars(vars)) : state(jsonVars(vars), title)),
 +    step: onStep(step),
 +    topics,
 +    topic: onStep(topic),
@@ -247,10 +251,10 @@ index cc8c197..cbcf113 100644
 +export const shapeOf = (shape: unknown, vars: Vars): Shape => {
 diff --git b/statechart/scripts/passes/topics.ts b/statechart/scripts/passes/topics.ts
 new file mode 100644
-index 0000000..02229f6
+index 0000000..654803f
 --- /dev/null
 +++ b/statechart/scripts/passes/topics.ts
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,165 @@
 +import {
 +  type Answers,
 +  isStrings,
@@ -265,6 +269,7 @@ index 0000000..02229f6
 +  type TopicArrow,
 +  type TopicState,
 +  tupleKey,
++  unkey,
 +  type Vars,
 +  type View,
 +  type Walk,
@@ -272,36 +277,41 @@ index 0000000..02229f6
 +
 +const isKind = (k: unknown): k is Kind => typeof k === "string" && Object.hasOwn(KINDS, k);
 +
-+const nameOf = (shape: Shape) => {
++const keyOf = (shape: Shape) => {
 +  const regions = Object.keys(shape);
 +  if (regions.length !== 1 || regions[0] !== "")
 +    throw new Error(
 +      "The view exports topics, so state() must return a string or an array of strings. Regions cannot be split into topics.",
 +    );
-+  return shape[""].join(": ");
++  return tupleKey(shape[""]);
 +};
 +
++const textOf = (key: string) => unkey(key).join(": ");
++
++const hasCondition = (label: string) => /\]\s*$/.test(label);
++
 +/**
-+ * Splits the chart into one small diagram per topic. Every step that changes the state of the full
-+ * chart must be in a topic, so the diagrams that the reader approves leave nothing out.
++ * Splits the chart into one small diagram per topic. Every step that the full chart draws must be in
++ * a topic, so the diagrams that the reader approves leave nothing out. `pathSteps` marks the steps on
++ * a bug path, which the full chart draws even inside one state.
 + */
 +export function drawTopics(
 +  actions: string[],
 +  { states, from, to, depth }: Walk,
-+  { shapes, labels, group }: Answers,
++  { shapes, labels, group, pathSteps }: Answers & { pathSteps: Uint8Array },
 +  view: View,
 +  shapeOf: (shape: unknown, vars: Vars) => Shape,
 +): Topic[] {
 +  const { topics, topic: topicOf, kind: kindOf } = view;
 +  if (!topics || !topicOf || !kindOf) return [];
-+  const full = shapes.map(nameOf);
++  const full = shapes.map(keyOf);
 +  const titles = Object.keys(topics);
 +  const named = new Map<string, string[]>();
 +  const namesIn = (title: string) => {
 +    let names = named.get(title);
 +    if (!names) {
 +      const { state } = view;
-+      names = state ? states.map(({ vars }) => nameOf(shapeOf(state(vars, title), vars))) : full;
++      names = state ? states.map(({ vars }) => keyOf(shapeOf(state(vars, title), vars))) : full;
 +      named.set(title, names);
 +    }
 +    return names;
@@ -312,11 +322,13 @@ index 0000000..02229f6
 +  const order = Array.from(from.keys()).sort((a, b) => depth[from[a]] - depth[from[b]] || a - b);
 +  for (const j of order) {
 +    const [f, t] = [from[j], to[j]];
-+    if (full[f] === full[t]) continue;
++    const loops = full[f] === full[t];
++    if (loops && !pathSteps[j]) continue;
 +    const label = labels[j];
-+    const text = `"${full[f]}" to "${full[t]}" (${label ?? `${actions[j]}, which step() hides`})`;
++    const text = `"${textOf(full[f])}" to "${textOf(full[t])}" (${label ?? `${actions[j]}, which step() hides`})`;
 +    const answer = label === null ? [] : topicOf(actions[j], states[f].vars, states[t].vars);
-+    const chosen = typeof answer === "string" ? [answer] : (answer ?? []);
++    // Array.from turns a hole into undefined, which isStrings then rejects.
++    const chosen = Array.isArray(answer) ? Array.from(answer) : [answer ?? []].flat();
 +    if (!isStrings(chosen) || chosen.some((title) => !Object.hasOwn(topics, title)))
 +      throw new Error(
 +        `The view's topic() returned ${JSON.stringify(answer)} for ${text}. Return ${list(titles.map((n) => JSON.stringify(n)), "or")}, or an array of those.`,
@@ -332,7 +344,7 @@ index 0000000..02229f6
 +      );
 +    for (const title of new Set(chosen)) {
 +      const names = namesIn(title);
-+      if (names[f] === names[t])
++      if (names[f] === names[t] && !loops)
 +        throw new Error(
 +          `The topic ${JSON.stringify(title)} gives one label to both ends of ${text}, so it cannot draw the step. Split the label or move the step to another topic.`,
 +        );
@@ -347,6 +359,23 @@ index 0000000..02229f6
 +  if (missing.size)
 +    throw new Error(`No topic draws these steps:\n${[...missing].map((s) => `- ${s}`).join("\n")}`);
 +
++  const checkMerged = (title: string, { from: a, to: b, labels: texts }: TopicArrow) => {
++    const names = namesIn(title);
++    const behind = new Set(full.filter((_, i) => names[i] === a));
++    if (behind.size < 2) return;
++    for (const label of texts) {
++      if (hasCondition(label)) continue;
++      const without = new Set(behind);
++      for (const j of order)
++        if (labels[j] === label && names[from[j]] === a && names[to[j]] === b)
++          without.delete(full[from[j]]);
++      if (without.size)
++        throw new Error(
++          `The topic ${JSON.stringify(title)} draws "${label}" from "${textOf(a)}", but it does not occur from ${list([...without].map((k) => `"${textOf(k)}"`))}. Split the label "${textOf(a)}", or end the step label with the condition in brackets.`,
++        );
++    }
++  };
++
 +  return titles.map((title) => {
 +    const drawn = [...(arrows.get(title)?.values() ?? [])];
 +    if (!drawn.length)
@@ -360,6 +389,15 @@ index 0000000..02229f6
 +      throw new Error(
 +        `The topic ${JSON.stringify(title)} has ${found.size} states and ${drawn.length} arrows. The limit is ${TOPIC_STATES} states and ${TOPIC_ARROWS} arrows. Split it, or return coarser labels from state(vars, topic).`,
 +      );
++    const texts = new Set<string>();
++    for (const key of found.keys()) {
++      if (texts.has(textOf(key)))
++        throw new Error(
++          `The topic ${JSON.stringify(title)} gives two different states the same text "${textOf(key)}". Give each state its own label.`,
++        );
++      texts.add(textOf(key));
++    }
++    for (const arrow of drawn) checkMerged(title, arrow);
 +    const names = namesIn(title);
 +    for (const s of found.values()) {
 +      const members = states.filter((_, i) => names[i] === s.name);
@@ -374,11 +412,16 @@ index 0000000..02229f6
 +          ? "breaks"
 +          : "mayBreak";
 +    }
-+    return { title, outcome: topics[title], states: [...found.values()], arrows: drawn };
++    return {
++      title,
++      outcome: topics[title],
++      states: [...found.values()].map((s) => ({ ...s, name: textOf(s.name) })),
++      arrows: drawn.map((a) => ({ ...a, from: textOf(a.from), to: textOf(a.to) })),
++    };
 +  });
 +}
 diff --git a/statechart/scripts/pipeline.ts b/statechart/scripts/pipeline.ts
-index f12a2e0..a1fd342 100644
+index f12a2e0..4893eb0 100644
 --- a/statechart/scripts/pipeline.ts
 +++ b/statechart/scripts/pipeline.ts
 @@ -3,0 +4 @@
@@ -402,7 +445,7 @@ index f12a2e0..a1fd342 100644
 +      ? drawTopics(
 +          graph.steps.map((s) => s.action),
 +          walked,
-+          answers,
++          { ...answers, pathSteps: labels.pathSteps },
 +          view,
 +          shapeOf,
 +        )

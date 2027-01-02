@@ -12,6 +12,7 @@ import {
   type TopicArrow,
   type TopicState,
   tupleKey,
+  unkey,
   type Vars,
   type View,
   type Walk,
@@ -19,36 +20,41 @@ import {
 
 const isKind = (k: unknown): k is Kind => typeof k === "string" && Object.hasOwn(KINDS, k);
 
-const nameOf = (shape: Shape) => {
+const keyOf = (shape: Shape) => {
   const regions = Object.keys(shape);
   if (regions.length !== 1 || regions[0] !== "")
     throw new Error(
       "The view exports topics, so state() must return a string or an array of strings. Regions cannot be split into topics.",
     );
-  return shape[""].join(": ");
+  return tupleKey(shape[""]);
 };
 
+const textOf = (key: string) => unkey(key).join(": ");
+
+const hasCondition = (label: string) => /\]\s*$/.test(label);
+
 /**
- * Splits the chart into one small diagram per topic. Every step that changes the state of the full
- * chart must be in a topic, so the diagrams that the reader approves leave nothing out.
+ * Splits the chart into one small diagram per topic. Every step that the full chart draws must be in
+ * a topic, so the diagrams that the reader approves leave nothing out. `pathSteps` marks the steps on
+ * a bug path, which the full chart draws even inside one state.
  */
 export function drawTopics(
   actions: string[],
   { states, from, to, depth }: Walk,
-  { shapes, labels, group }: Answers,
+  { shapes, labels, group, pathSteps }: Answers & { pathSteps: Uint8Array },
   view: View,
   shapeOf: (shape: unknown, vars: Vars) => Shape,
 ): Topic[] {
   const { topics, topic: topicOf, kind: kindOf } = view;
   if (!topics || !topicOf || !kindOf) return [];
-  const full = shapes.map(nameOf);
+  const full = shapes.map(keyOf);
   const titles = Object.keys(topics);
   const named = new Map<string, string[]>();
   const namesIn = (title: string) => {
     let names = named.get(title);
     if (!names) {
       const { state } = view;
-      names = state ? states.map(({ vars }) => nameOf(shapeOf(state(vars, title), vars))) : full;
+      names = state ? states.map(({ vars }) => keyOf(shapeOf(state(vars, title), vars))) : full;
       named.set(title, names);
     }
     return names;
@@ -59,11 +65,13 @@ export function drawTopics(
   const order = Array.from(from.keys()).sort((a, b) => depth[from[a]] - depth[from[b]] || a - b);
   for (const j of order) {
     const [f, t] = [from[j], to[j]];
-    if (full[f] === full[t]) continue;
+    const loops = full[f] === full[t];
+    if (loops && !pathSteps[j]) continue;
     const label = labels[j];
-    const text = `"${full[f]}" to "${full[t]}" (${label ?? `${actions[j]}, which step() hides`})`;
+    const text = `"${textOf(full[f])}" to "${textOf(full[t])}" (${label ?? `${actions[j]}, which step() hides`})`;
     const answer = label === null ? [] : topicOf(actions[j], states[f].vars, states[t].vars);
-    const chosen = typeof answer === "string" ? [answer] : (answer ?? []);
+    // Array.from turns a hole into undefined, which isStrings then rejects.
+    const chosen = Array.isArray(answer) ? Array.from(answer) : [answer ?? []].flat();
     if (!isStrings(chosen) || chosen.some((title) => !Object.hasOwn(topics, title)))
       throw new Error(
         `The view's topic() returned ${JSON.stringify(answer)} for ${text}. Return ${list(titles.map((n) => JSON.stringify(n)), "or")}, or an array of those.`,
@@ -79,7 +87,7 @@ export function drawTopics(
       );
     for (const title of new Set(chosen)) {
       const names = namesIn(title);
-      if (names[f] === names[t])
+      if (names[f] === names[t] && !loops)
         throw new Error(
           `The topic ${JSON.stringify(title)} gives one label to both ends of ${text}, so it cannot draw the step. Split the label or move the step to another topic.`,
         );
@@ -94,6 +102,23 @@ export function drawTopics(
   if (missing.size)
     throw new Error(`No topic draws these steps:\n${[...missing].map((s) => `- ${s}`).join("\n")}`);
 
+  const checkMerged = (title: string, { from: a, to: b, labels: texts }: TopicArrow) => {
+    const names = namesIn(title);
+    const behind = new Set(full.filter((_, i) => names[i] === a));
+    if (behind.size < 2) return;
+    for (const label of texts) {
+      if (hasCondition(label)) continue;
+      const without = new Set(behind);
+      for (const j of order)
+        if (labels[j] === label && names[from[j]] === a && names[to[j]] === b)
+          without.delete(full[from[j]]);
+      if (without.size)
+        throw new Error(
+          `The topic ${JSON.stringify(title)} draws "${label}" from "${textOf(a)}", but it does not occur from ${list([...without].map((k) => `"${textOf(k)}"`))}. Split the label "${textOf(a)}", or end the step label with the condition in brackets.`,
+        );
+    }
+  };
+
   return titles.map((title) => {
     const drawn = [...(arrows.get(title)?.values() ?? [])];
     if (!drawn.length)
@@ -107,6 +132,15 @@ export function drawTopics(
       throw new Error(
         `The topic ${JSON.stringify(title)} has ${found.size} states and ${drawn.length} arrows. The limit is ${TOPIC_STATES} states and ${TOPIC_ARROWS} arrows. Split it, or return coarser labels from state(vars, topic).`,
       );
+    const texts = new Set<string>();
+    for (const key of found.keys()) {
+      if (texts.has(textOf(key)))
+        throw new Error(
+          `The topic ${JSON.stringify(title)} gives two different states the same text "${textOf(key)}". Give each state its own label.`,
+        );
+      texts.add(textOf(key));
+    }
+    for (const arrow of drawn) checkMerged(title, arrow);
     const names = namesIn(title);
     for (const s of found.values()) {
       const members = states.filter((_, i) => names[i] === s.name);
@@ -121,6 +155,11 @@ export function drawTopics(
           ? "breaks"
           : "mayBreak";
     }
-    return { title, outcome: topics[title], states: [...found.values()], arrows: drawn };
+    return {
+      title,
+      outcome: topics[title],
+      states: [...found.values()].map((s) => ({ ...s, name: textOf(s.name) })),
+      arrows: drawn.map((a) => ({ ...a, from: textOf(a.from), to: textOf(a.to) })),
+    };
   });
 }

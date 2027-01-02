@@ -52,17 +52,22 @@ test("each topic gets its own diagram beside the full chart, in the order of top
   assert.match(report, /1\. Playback \(topic-1\.mmd, 3 states, 4 arrows\): Stop always works\./);
 });
 
-test("the kind of a step sets the line and the color of its arrow", () => {
-  const { text } = run();
-  const lines = text("topic-1.mmd").split("\n");
-  const styleOf = label => {
-    const i = arrows(text("topic-1.mmd")).findIndex(a => a.includes(label));
-    return lines.find(line => line.startsWith(`  linkStyle ${i} `));
+test("the kind of a step sets the line, the color, the width, and the dashes of its arrow", () => {
+  const legend = {
+    user: ["-->", "stroke:#1f6feb,stroke-width:2.5px"],
+    agent: ["==>", "stroke:#8250df,stroke-width:3.5px"],
+    automatic: ["-.->", "stroke:#808080,stroke-width:2.5px,stroke-dasharray:3 4"],
+    failure: ["-.->", "stroke:#cf222e,stroke-width:2.5px,stroke-dasharray:8 4"],
   };
-  assert.match(styleOf("you press play"), /stroke:#1f6feb/);
-  assert.match(styleOf("the network slows"), /stroke:#808080/);
-  assert.match(text("topic-2.mmd"), /-\.->\|"it fails"\|[\s\S]*linkStyle 0 stroke:#cf222e/);
-  assert.match(run({ kind: () => "agent" }).text("topic-1.mmd"), /==>\|[\s\S]*linkStyle 0 stroke:#8250df/);
+  for (const [kind, [link, style]] of Object.entries(legend)) {
+    const lines = run({ kind: () => kind }).text("topic-1.mmd").split("\n").map(line => line.trim());
+    assert.ok(lines.includes(`s0 ${link}|"you press play"| s1`), kind);
+    assert.ok(lines.includes(`linkStyle 0 ${style}`), kind);
+  }
+  const { text } = run();
+  assert.match(text("topic-1.mmd"), /linkStyle 0 stroke:#1f6feb/);
+  assert.match(text("topic-1.mmd"), /linkStyle 1 stroke:#808080/);
+  assert.match(text("topic-2.mmd"), /linkStyle 0 stroke:#cf222e/);
 });
 
 test("a topic can merge states that share an arrow, and the full chart keeps them apart", () => {
@@ -119,4 +124,40 @@ test("above the chart budget, the report says that there are no topics", () => {
   const { names, report } = run({}, { result: { paths: [] } });
   assert.deepEqual(names, []);
   assert.match(report, /the command wrote no topics/);
+});
+
+const CHAIN = [["a", "b", "Play"], ["b", "c", "Stop"]];
+const one = { topics: { One: "x" }, topic: () => "One" };
+
+test("two different states that read the same stop the command", () => {
+  const state = v => ({ a: ["A", "B"], b: "A: B", c: "C" })[v.s];
+  assert.throws(() => run({ ...one, state }, { steps: CHAIN }), /two different states the same text "A: B"/);
+});
+
+test("a step on a bug path that stays in one label is drawn as a loop, as in the full chart", () => {
+  const state = v => (v.s === "c" ? "C" : "A");
+  const steps = CHAIN;
+  const { text } = run({ ...one, state }, { steps, broken: { b: ["Bad"] } });
+  assert.match(text("chart.mmd"), /you press play/);
+  assert.deepEqual(arrows(text("topic-1.mmd")), ['s0 -->|"you press play"| s0', 's0 -->|"you press stop"| s1']);
+  assert.throws(() => run({ ...one, state, topic: a => (a === "Play" ? [] : "One") }, { steps, broken: { b: ["Bad"] } }),
+    /No topic draws these steps:\n- "A" to "A" \(you press play\)$/);
+});
+
+test("a hole in the titles of a step stops the command", () => {
+  assert.throws(() => run({ topic: a => (a === "Stop" ? Array(1) : a === "Fail" ? "Errors" : "Playback") }), /topic\(\) returned \[null\]/);
+});
+
+test("a merged state has an arrow only when every state behind it has the step, or the label says when", () => {
+  const steps = STEPS.filter(([from, , action]) => !(from === "buffering" && action === "Fail"));
+  assert.throws(() => run({}, { steps }), /"it fails" from "playing", but it does not occur from "buffering"/);
+  const step = a => (a === "Fail" ? "it fails [when loaded]" : LABELS[a]);
+  assert.equal(arrows(run({ step }, { steps }).text("topic-2.mmd")).length, 1);
+});
+
+test("state() gets a second argument only for a topic", () => {
+  const seen = new Set();
+  const state = (...args) => { seen.add(args.length); return args[0].s; };
+  run({ state, topics: undefined, topic: undefined, kind: undefined });
+  assert.deepEqual([...seen], [1]);
 });

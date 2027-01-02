@@ -63,7 +63,7 @@ export function project(
       ? drawTopics(
           graph.steps.map((s) => s.action),
           walked,
-          answers,
+          { ...answers, pathSteps: labels.pathSteps },
           view,
           shapeOf,
         )
