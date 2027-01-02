@@ -76,7 +76,7 @@ The command writes one `topic-N.mmd` for each topic, in the order of `topics`, a
 
 - Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
 - A topic can have more than one way through, as long as all of them answer its question.
-- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
+- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step. This also covers a label that hides where the step occurs in the full chart.
 - Use the same label for the same state in every topic, unless you make it coarser.
 - A topic needs a flat chart or parent states. Regions cannot be split.
 

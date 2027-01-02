@@ -372,7 +372,7 @@
       "revision": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
       "upstreamPath": "pstack/skills/statechart/",
       "sha256": "449a47a353b821e62fa3c1196c9b427a3536cf2621b647a54bedc3d050b6399f",
-      "localSha256": "e493bf96bb27c165d1786c47d5073f47f0a8a62137a341a7bebbff7563e94087",
+      "localSha256": "ffcff87f57b119479eea8f872910f9d9bf1c44274d159d98ae324d1b09edde3a",
       "dependencies": [],
       "changeNotice": "Packaged from cursor/plugins (pstack) with explicit-invocation Codex metadata, without the upstream internal test corpus, and extended with small topic diagrams and a fixed arrow legend.",
       "patchPath": "manifests/patches/statechart.patch",

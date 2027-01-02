@@ -1,5 +1,5 @@
 diff --git a/statechart/SKILL.md b/statechart/SKILL.md
-index 18d653a..b7d557c 100644
+index 18d653a..44bbf93 100644
 --- a/statechart/SKILL.md
 +++ b/statechart/SKILL.md
 @@ -6,0 +7,2 @@
@@ -28,7 +28,7 @@ index 18d653a..b7d557c 100644
 +
 +- Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
 +- A topic can have more than one way through, as long as all of them answer its question.
-+- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
++- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step. This also covers a label that hides where the step occurs in the full chart.
 +- Use the same label for the same state in every topic, unless you make it coarser.
 +- A topic needs a flat chart or parent states. Regions cannot be split.
 +
@@ -254,10 +254,10 @@ index cc8c197..cbcf113 100644
 +export const shapeOf = (shape: unknown, vars: Vars): Shape => {
 diff --git b/statechart/scripts/passes/topics.ts b/statechart/scripts/passes/topics.ts
 new file mode 100644
-index 0000000..87c2f37
+index 0000000..950a1ab
 --- /dev/null
 +++ b/statechart/scripts/passes/topics.ts
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,190 @@
 +import {
 +  type Answers,
 +  isStrings,
@@ -271,6 +271,7 @@ index 0000000..87c2f37
 +  TOPIC_STATES,
 +  type TopicArrow,
 +  type TopicState,
++  stateText,
 +  tupleKey,
 +  unkey,
 +  type Vars,
@@ -375,8 +376,8 @@ index 0000000..87c2f37
 +
 +  const checkMerged = (title: string, { from: a, to: b, kind, labels: texts }: TopicArrow) => {
 +    const names = namesIn(title);
-+    const behind = new Set(full.filter((_, i) => names[i] === a));
-+    if (behind.size < 2) return;
++    const behind = names.flatMap((name, i) => (name === a ? [i] : []));
++    if (behind.length < 2) return;
 +    for (const label of texts) {
 +      if (hasCondition(label)) continue;
 +      const without = new Set(behind);
@@ -387,10 +388,18 @@ index 0000000..87c2f37
 +          names[to[j]] === b &&
 +          kindAt(j) === kind
 +        )
-+          without.delete(full[from[j]]);
-+      if (without.size)
++          without.delete(from[j]);
++      const supported = new Set(behind.filter((i) => !without.has(i)).map((i) => full[i]));
++      const lacking = new Set<string>();
++      for (const i of without)
++        lacking.add(
++          supported.has(full[i])
++            ? `"${textOf(full[i])}" when ${stateText(states[i].vars)}`
++            : `"${textOf(full[i])}"`,
++        );
++      if (lacking.size)
 +        throw new Error(
-+          `The topic ${JSON.stringify(title)} draws "${label}" from "${textOf(a)}", but it does not occur from ${list([...without].map((k) => `"${textOf(k)}"`))}. Split the label "${textOf(a)}", or end the step label with the condition in brackets.`,
++          `The topic ${JSON.stringify(title)} draws "${label}" from "${textOf(a)}", but it does not occur from ${list([...lacking])}. Split the label "${textOf(a)}", or end the step label with the condition in brackets.`,
 +        );
 +    }
 +  };

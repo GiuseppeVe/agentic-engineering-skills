@@ -1,5 +1,12 @@
 # Release verification report
 
+## v1.15.1 release: 2027-01-02
+
+Bumps the plugin, both marketplaces, and the package to `1.15.1`. Two defects found after `1.15.0`.
+
+- `statechart` checks every model state behind a topic arrow. Before, one label of the full chart could hide that a step occurs only in some of its states, and the topic drew the arrow with no condition. Now the command fails and names a state without the step, until the label is split or ends with the condition in brackets.
+- The tests of the gates hook drop the completion callback of the thread that runs them. Before, each run of the suite sent that thread eight notices about a fictional pull request.
+
 ## v1.15.0 release: 2027-01-02
 
 Bumps the plugin, both marketplaces, and the package to `1.15.0`. The behavior model asked for one chart with every transition. On a real flow it had 10 states and 28 arrows, and the owner could not judge it quickly.
