@@ -52,7 +52,7 @@ The view can also export these:
 
 The command calls `state()` at most once for each model state, plus once for each topic, `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
 
-The chart does not draw a step that stays in one label. Split a label when the reader must see such a step.
+The chart does not draw a step that stays in one label, except a step on the path to a broken rule: that one is an arrow back to the same state, and with topics it must be in a topic too. Split a label when the reader must see such a step.
 
 Aim for about 20 arrows or fewer, because a busier chart is hard to read. First return coarser labels from `state()`. Give one label to values that act the same, and leave out a detail that the reader does not need, such as a call in flight whose return changes nothing. Keep each state of a bug path, and keep each mark. When a merge changes a `breaks` state to `mayBreak`, it hides where a rule breaks. Do not merge two states that break different rules, because the reader then cannot see which rule breaks where. If the chart is still too busy, return `null` from `step()` for the steps that the reader does not need, such as a reset that every state has, or a step whose arrow repeats what other arrows show. Obey these rules when you hide steps:
 
@@ -76,7 +76,7 @@ The command writes one `topic-N.mmd` for each topic, in the order of `topics`, a
 
 - Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
 - A topic can have more than one way through, as long as all of them answer its question.
-- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
+- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
 - Use the same label for the same state in every topic, unless you make it coarser.
 - A topic needs a flat chart or parent states. Regions cannot be split.
 

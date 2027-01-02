@@ -1,5 +1,5 @@
 diff --git a/statechart/SKILL.md b/statechart/SKILL.md
-index 18d653a..6ba6504 100644
+index 18d653a..b7d557c 100644
 --- a/statechart/SKILL.md
 +++ b/statechart/SKILL.md
 @@ -6,0 +7,2 @@
@@ -8,6 +8,9 @@ index 18d653a..6ba6504 100644
 @@ -51 +53 @@
 -The command calls `state()` and `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
 +The command calls `state()` at most once for each model state, plus once for each topic, `group()` at most once for each model state, and `step()` at most once for each step. The chart and the report both use those answers. So make each function depend only on its arguments.
+@@ -53 +55 @@
+-The chart does not draw a step that stays in one label. Split a label when the reader must see such a step.
++The chart does not draw a step that stays in one label, except a step on the path to a broken rule: that one is an arrow back to the same state, and with topics it must be in a topic too. Split a label when the reader must see such a step.
 @@ -58,0 +61 @@
 +- With topics, do not hide a step that changes the chart.
 @@ -61,0 +65,27 @@
@@ -25,7 +28,7 @@ index 18d653a..6ba6504 100644
 +
 +- Choose the shape that the behavior has: branches, loops, and returns are welcome. A topic does not have to be one path in a row.
 +- A topic can have more than one way through, as long as all of them answer its question.
-+- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
++- Put an arrow that many states share, such as an interruption, in one topic of its own. `state(vars, topic)` gets the title of the topic as its second argument, and gets `undefined` for the full chart. Return a coarser label there, such as "Playing" for all the playing states. Do this only when the step occurs, with the same label and kind, from every state behind that label, or end the step label with the condition in brackets. Otherwise the command fails and names the states without the step.
 +- Use the same label for the same state in every topic, unless you make it coarser.
 +- A topic needs a flat chart or parent states. Regions cannot be split.
 +
@@ -251,10 +254,10 @@ index cc8c197..cbcf113 100644
 +export const shapeOf = (shape: unknown, vars: Vars): Shape => {
 diff --git b/statechart/scripts/passes/topics.ts b/statechart/scripts/passes/topics.ts
 new file mode 100644
-index 0000000..654803f
+index 0000000..87c2f37
 --- /dev/null
 +++ b/statechart/scripts/passes/topics.ts
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,181 @@
 +import {
 +  type Answers,
 +  isStrings,
@@ -288,7 +291,7 @@ index 0000000..654803f
 +
 +const textOf = (key: string) => unkey(key).join(": ");
 +
-+const hasCondition = (label: string) => /\]\s*$/.test(label);
++const hasCondition = (label: string) => /\[[^[\]]*[^[\]\s][^[\]]*\]\s*$/.test(label);
 +
 +/**
 + * Splits the chart into one small diagram per topic. Every step that the full chart draws must be in
@@ -317,6 +320,21 @@ index 0000000..654803f
 +    return names;
 +  };
 +
++  const kinds = new Map<number, Kind>();
++  const kindAt = (j: number) => {
++    let kind = kinds.get(j);
++    if (!kind) {
++      const [f, t] = [from[j], to[j]];
++      const answer = kindOf(actions[j], states[f].vars, states[t].vars);
++      if (!isKind(answer))
++        throw new Error(
++          `The view's kind() returned ${JSON.stringify(answer)} for "${textOf(full[f])}" to "${textOf(full[t])}" (${labels[j]}). Return ${list(Object.keys(KINDS), "or")}.`,
++        );
++      kinds.set(j, (kind = answer));
++    }
++    return kind;
++  };
++
 +  const arrows = new Map<string, Map<string, TopicArrow>>();
 +  const missing = new Set<string>();
 +  const order = Array.from(from.keys()).sort((a, b) => depth[from[a]] - depth[from[b]] || a - b);
@@ -337,11 +355,7 @@ index 0000000..654803f
 +      missing.add(text);
 +      continue;
 +    }
-+    const kind = kindOf(actions[j], states[f].vars, states[t].vars);
-+    if (!isKind(kind))
-+      throw new Error(
-+        `The view's kind() returned ${JSON.stringify(kind)} for ${text}. Return ${list(Object.keys(KINDS), "or")}.`,
-+      );
++    const kind = kindAt(j);
 +    for (const title of new Set(chosen)) {
 +      const names = namesIn(title);
 +      if (names[f] === names[t] && !loops)
@@ -359,7 +373,7 @@ index 0000000..654803f
 +  if (missing.size)
 +    throw new Error(`No topic draws these steps:\n${[...missing].map((s) => `- ${s}`).join("\n")}`);
 +
-+  const checkMerged = (title: string, { from: a, to: b, labels: texts }: TopicArrow) => {
++  const checkMerged = (title: string, { from: a, to: b, kind, labels: texts }: TopicArrow) => {
 +    const names = namesIn(title);
 +    const behind = new Set(full.filter((_, i) => names[i] === a));
 +    if (behind.size < 2) return;
@@ -367,7 +381,12 @@ index 0000000..654803f
 +      if (hasCondition(label)) continue;
 +      const without = new Set(behind);
 +      for (const j of order)
-+        if (labels[j] === label && names[from[j]] === a && names[to[j]] === b)
++        if (
++          labels[j] === label &&
++          names[from[j]] === a &&
++          names[to[j]] === b &&
++          kindAt(j) === kind
++        )
 +          without.delete(full[from[j]]);
 +      if (without.size)
 +        throw new Error(

@@ -31,7 +31,7 @@ const keyOf = (shape: Shape) => {
 
 const textOf = (key: string) => unkey(key).join(": ");
 
-const hasCondition = (label: string) => /\]\s*$/.test(label);
+const hasCondition = (label: string) => /\[[^[\]]*[^[\]\s][^[\]]*\]\s*$/.test(label);
 
 /**
  * Splits the chart into one small diagram per topic. Every step that the full chart draws must be in
@@ -60,6 +60,21 @@ export function drawTopics(
     return names;
   };
 
+  const kinds = new Map<number, Kind>();
+  const kindAt = (j: number) => {
+    let kind = kinds.get(j);
+    if (!kind) {
+      const [f, t] = [from[j], to[j]];
+      const answer = kindOf(actions[j], states[f].vars, states[t].vars);
+      if (!isKind(answer))
+        throw new Error(
+          `The view's kind() returned ${JSON.stringify(answer)} for "${textOf(full[f])}" to "${textOf(full[t])}" (${labels[j]}). Return ${list(Object.keys(KINDS), "or")}.`,
+        );
+      kinds.set(j, (kind = answer));
+    }
+    return kind;
+  };
+
   const arrows = new Map<string, Map<string, TopicArrow>>();
   const missing = new Set<string>();
   const order = Array.from(from.keys()).sort((a, b) => depth[from[a]] - depth[from[b]] || a - b);
@@ -80,11 +95,7 @@ export function drawTopics(
       missing.add(text);
       continue;
     }
-    const kind = kindOf(actions[j], states[f].vars, states[t].vars);
-    if (!isKind(kind))
-      throw new Error(
-        `The view's kind() returned ${JSON.stringify(kind)} for ${text}. Return ${list(Object.keys(KINDS), "or")}.`,
-      );
+    const kind = kindAt(j);
     for (const title of new Set(chosen)) {
       const names = namesIn(title);
       if (names[f] === names[t] && !loops)
@@ -102,7 +113,7 @@ export function drawTopics(
   if (missing.size)
     throw new Error(`No topic draws these steps:\n${[...missing].map((s) => `- ${s}`).join("\n")}`);
 
-  const checkMerged = (title: string, { from: a, to: b, labels: texts }: TopicArrow) => {
+  const checkMerged = (title: string, { from: a, to: b, kind, labels: texts }: TopicArrow) => {
     const names = namesIn(title);
     const behind = new Set(full.filter((_, i) => names[i] === a));
     if (behind.size < 2) return;
@@ -110,7 +121,12 @@ export function drawTopics(
       if (hasCondition(label)) continue;
       const without = new Set(behind);
       for (const j of order)
-        if (labels[j] === label && names[from[j]] === a && names[to[j]] === b)
+        if (
+          labels[j] === label &&
+          names[from[j]] === a &&
+          names[to[j]] === b &&
+          kindAt(j) === kind
+        )
           without.delete(full[from[j]]);
       if (without.size)
         throw new Error(

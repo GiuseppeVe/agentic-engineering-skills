@@ -153,6 +153,13 @@ test("a merged state has an arrow only when every state behind it has the step, 
   assert.throws(() => run({}, { steps }), /"it fails" from "playing", but it does not occur from "buffering"/);
   const step = a => (a === "Fail" ? "it fails [when loaded]" : LABELS[a]);
   assert.equal(arrows(run({ step }, { steps }).text("topic-2.mmd")).length, 1);
+  for (const label of ["it fails]", "it fails []", "it fails [ ]", "it fails [[]]"])
+    assert.throws(() => run({ step: a => (a === "Fail" ? label : LABELS[a]) }, { steps }), /does not occur from "buffering"/, label);
+});
+
+test("a merged state has an arrow only when every state behind it has the step of the same kind", () => {
+  const kind = (a, from) => (a === "Fail" && from.s === "buffering" ? "automatic" : KIND[a]);
+  assert.throws(() => run({ kind }), /"it fails" from "playing", but it does not occur from "buffering"/);
 });
 
 test("state() gets a second argument only for a topic", () => {
