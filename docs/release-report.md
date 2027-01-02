@@ -8,7 +8,7 @@ Bumps the plugin, both marketplaces, and the package to `1.15.0`. The behavior m
 - The arrows have one legend in every project: blue for the user, purple for the agent, dotted gray for automatic steps, dashed red for errors and interruptions.
 - `behavior-model.md` asks for approval topic by topic and records the hash of every diagram. Models approved before stay approved until they change. See ADR 0013.
 
-No hook changed, so Codex keeps its approval. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:38ee3f63e6d44d6ef72687c920f0d2e18ca82b6fbc174ff83315c8aef35df0cb`, Claude Code `sha256:d30ee6d9b7495e5f2b46b796b285115591f240870acf63e517687c706aaaa2f3`, and full tree `sha256:388699700674c98c8cfa52ecf5bd201a628a43c772a9b03fb57392630ac6bbf8`. These installs check packaging only: they run no hook and no model.
+No hook changed, so Codex keeps its approval. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:fa9c7e9e940629a40f3fb1da059e6c65df5cee56ad5b0b565e179d9cff19e016`, Claude Code `sha256:128c67d004e125da0e6ca5dabb8fbb31b3284a386d151b1eb6d095e2710b9736`, and full tree `sha256:8d32002639b79779cbf2644bcf3f99a944382d672aaa546060f1090c452398d9`. These installs check packaging only: they run no hook and no model.
 
 ## v1.14.1 release: 2026-12-28
 
