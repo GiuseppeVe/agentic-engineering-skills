@@ -11,6 +11,7 @@ import {
   TOPIC_STATES,
   type TopicArrow,
   type TopicState,
+  stateText,
   tupleKey,
   unkey,
   type Vars,
@@ -115,8 +116,8 @@ export function drawTopics(
 
   const checkMerged = (title: string, { from: a, to: b, kind, labels: texts }: TopicArrow) => {
     const names = namesIn(title);
-    const behind = new Set(full.filter((_, i) => names[i] === a));
-    if (behind.size < 2) return;
+    const behind = names.flatMap((name, i) => (name === a ? [i] : []));
+    if (behind.length < 2) return;
     for (const label of texts) {
       if (hasCondition(label)) continue;
       const without = new Set(behind);
@@ -127,10 +128,18 @@ export function drawTopics(
           names[to[j]] === b &&
           kindAt(j) === kind
         )
-          without.delete(full[from[j]]);
-      if (without.size)
+          without.delete(from[j]);
+      const supported = new Set(behind.filter((i) => !without.has(i)).map((i) => full[i]));
+      const lacking = new Set<string>();
+      for (const i of without)
+        lacking.add(
+          supported.has(full[i])
+            ? `"${textOf(full[i])}" when ${stateText(states[i].vars)}`
+            : `"${textOf(full[i])}"`,
+        );
+      if (lacking.size)
         throw new Error(
-          `The topic ${JSON.stringify(title)} draws "${label}" from "${textOf(a)}", but it does not occur from ${list([...without].map((k) => `"${textOf(k)}"`))}. Split the label "${textOf(a)}", or end the step label with the condition in brackets.`,
+          `The topic ${JSON.stringify(title)} draws "${label}" from "${textOf(a)}", but it does not occur from ${list([...lacking])}. Split the label "${textOf(a)}", or end the step label with the condition in brackets.`,
         );
     }
   };

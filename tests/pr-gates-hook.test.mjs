@@ -7,6 +7,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classifyGhCommand, findPullRequestCommand, launchGates, pullRequestEvent, splitCommands, startDetached } from '../plugins/agentic-engineering-skills/hooks/pr-gates.mjs';
 
+// A thread that runs this suite can have its own completion callback. The fake runs must not call it.
+delete process.env.AGENTIC_PR_GATES_ON_COMPLETE;
+delete process.env.AGENTIC_PR_GATES_CALLBACK_OWNED;
+
 const hook = fileURLToPath(new URL('../plugins/agentic-engineering-skills/hooks/pr-gates.mjs', import.meta.url));
 const pullUrl = 'https://github.com/acme/widgets/pull/12';
 const action = (command, options) => findPullRequestCommand(command, options)?.action ?? null;

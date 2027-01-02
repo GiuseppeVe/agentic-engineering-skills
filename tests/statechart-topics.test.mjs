@@ -137,9 +137,10 @@ test("two different states that read the same stop the command", () => {
 test("a step on a bug path that stays in one label is drawn as a loop, as in the full chart", () => {
   const state = v => (v.s === "c" ? "C" : "A");
   const steps = CHAIN;
-  const { text } = run({ ...one, state }, { steps, broken: { b: ["Bad"] } });
+  const step = a => ({ Play: "you press play [when stopped]", Stop: "you press stop [when playing]" })[a];
+  const { text } = run({ ...one, state, step }, { steps, broken: { b: ["Bad"] } });
   assert.match(text("chart.mmd"), /you press play/);
-  assert.deepEqual(arrows(text("topic-1.mmd")), ['s0 -->|"you press play"| s0', 's0 -->|"you press stop"| s1']);
+  assert.deepEqual(arrows(text("topic-1.mmd")), ['s0 -->|"you press play [when stopped]"| s0', 's0 -->|"you press stop [when playing]"| s1']);
   assert.throws(() => run({ ...one, state, topic: a => (a === "Play" ? [] : "One") }, { steps, broken: { b: ["Bad"] } }),
     /No topic draws these steps:\n- "A" to "A" \(you press play\)$/);
 });
@@ -160,6 +161,16 @@ test("a merged state has an arrow only when every state behind it has the step, 
 test("a merged state has an arrow only when every state behind it has the step of the same kind", () => {
   const kind = (a, from) => (a === "Fail" && from.s === "buffering" ? "automatic" : KIND[a]);
   assert.throws(() => run({ kind }), /"it fails" from "playing", but it does not occur from "buffering"/);
+});
+
+test("one label of the full chart that hides where a step occurs needs the condition too", () => {
+  const steps = STEPS.filter(([from, , action]) => !(from === "buffering" && action === "Fail"));
+  const state = v => (["ready", "buffering"].includes(v.s) ? "playing" : v.s);
+  const topic = a => (a === "Fail" ? "Errors" : "Playback");
+  const label = (fail, stop) => a => ({ ...LABELS, Fail: fail, Stop: stop })[a];
+  const stop = "you press stop [when loaded]";
+  assert.throws(() => run({ state, topic, step: label("it fails", stop) }, { steps }), /"it fails" from "playing", but it does not occur from "playing" when s = "buffering"/);
+  assert.equal(arrows(run({ state, topic, step: label("it fails [when loaded]", stop) }, { steps }).text("topic-2.mmd")).length, 1);
 });
 
 test("state() gets a second argument only for a topic", () => {
