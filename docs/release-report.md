@@ -7,6 +7,8 @@ Bumps the plugin, both marketplaces, and the package to `1.15.1`. Two defects fo
 - `statechart` checks every model state behind a topic arrow. Before, one label of the full chart could hide that a step occurs only in some of its states, and the topic drew the arrow with no condition. Now the command fails and names a state without the step, until the label is split or ends with the condition in brackets.
 - The tests of the gates hook drop the completion callback of the thread that runs them. Before, each run of the suite sent that thread eight notices about a fictional pull request.
 
+No hook changed, so Codex keeps its approval. Fresh isolated installs on Windows (Codex `codex-cli 0.180.0`, Claude Code `2.1.358`), each from the local marketplace of the release working tree, matched the source byte for byte. `manifests/native-discovery.json` records Codex `sha256:f329eb87b7048667b120599eedd3917824c00e52941489006535cf0648276bc9`, Claude Code `sha256:62c95d99feb887755604ac7b4a695748f31848191249e49d4af6c3f48d91393c`, and full tree `sha256:9c5253954fb8d2ba06c45067037df803142862d572a5a86676e9766936ab2df4`. These installs check packaging only: they run no hook and no model.
+
 ## v1.15.0 release: 2027-01-02
 
 Bumps the plugin, both marketplaces, and the package to `1.15.0`. The behavior model asked for one chart with every transition. On a real flow it had 10 states and 28 arrows, and the owner could not judge it quickly.
