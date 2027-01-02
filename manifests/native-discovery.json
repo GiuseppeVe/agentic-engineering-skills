@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "evidenceSource": "isolated-native-installs",
-  "capturedAt": "2026-12-29",
+  "capturedAt": "2027-01-02",
   "environment": {
     "isolation": "Separate temporary Windows profiles for Codex and Claude Code, each with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, CODEX_HOME, and CLAUDE_CONFIG_DIR redirected.",
     "commandNotation": "Both hosts installed from the local marketplace of the release working tree.",
@@ -111,8 +111,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:5a4279167af925c86e072475295188bcf31a8413125a1fed72f14997aaaf592f",
-        "fullTreeHash": "sha256:ce47742377b23006f7b7cad2cb92b0a30366d1e4053783e680abfeca0a9a2086"
+        "treeHash": "sha256:38ee3f63e6d44d6ef72687c920f0d2e18ca82b6fbc174ff83315c8aef35df0cb",
+        "fullTreeHash": "sha256:388699700674c98c8cfa52ecf5bd201a628a43c772a9b03fb57392630ac6bbf8"
       },
       "commands": [
         {
@@ -202,8 +202,8 @@
         "skillRoots": [
           "skills"
         ],
-        "treeHash": "sha256:b267f8509a129ddff848c096633a8861ad0331ff6b9bbac888022a0a278f9e8c",
-        "fullTreeHash": "sha256:ce47742377b23006f7b7cad2cb92b0a30366d1e4053783e680abfeca0a9a2086"
+        "treeHash": "sha256:d30ee6d9b7495e5f2b46b796b285115591f240870acf63e517687c706aaaa2f3",
+        "fullTreeHash": "sha256:388699700674c98c8cfa52ecf5bd201a628a43c772a9b03fb57392630ac6bbf8"
       },
       "commands": [
         {
